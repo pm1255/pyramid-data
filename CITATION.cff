@@ -1,0 +1,8 @@
+cff-version: 1.2.0
+type: software
+title: "Pyramid: An open toolkit for embodied data curation"
+message: "Use this software citation to reference the toolkit. Please cite the original datasets and models separately."
+authors:
+  - name: "Pyramid contributors"
+repository-code: "https://github.com/pm1255/pyramid-data"
+license: MIT

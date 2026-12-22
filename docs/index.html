@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pyramid · An open toolkit for embodied data curation</title>
+<meta name="description" content="Convert robot, UMI, simulated and first-person recordings. Check evidence, annotate subtasks and motion, and test gradient-informed sampling on 1,141 episodes.">
+<meta name="theme-color" content="#fbfaf6"><link rel="icon" href="mark.svg"><link rel="stylesheet" href="paper.css">
+</head>
+<body>
+<header><div class="wrap nav">
+ <a href="#top" class="brand"><img src="mark.svg" width="29" height="29" alt="">Pyramid</a>
+ <nav><a href="#abstract" data-zh="研究动机">Motivation</a><a href="#conversion" data-zh="转换与质检">Data</a><a href="#annotation" data-zh="标注架构">Annotation</a><a href="#results" data-zh="实验结果">Results</a><a href="#reproduce" data-zh="复现">Reproduce</a></nav>
+ <div class="tools"><button id="language" lang="zh-Hans">中文</button><a class="repo" href="https://github.com/pm1255/pyramid-data">GitHub ↗</a></div>
+</div></header>
+<main id="top" class="wrap">
+<section class="hero">
+ <h1>Pyramid</h1>
+ <h2 data-zh="从多源具身数据到可验证的训练样本">An open toolkit for embodied data curation</h2>
+ <p class="byline"><a href="https://github.com/pm1255">pm1255</a><span>·</span><span data-zh="开源研究项目">Open research project</span><span>·</span><a href="https://github.com/pm1255/pyramid-data/blob/main/LICENSE">MIT</a></p>
+ <div class="links">
+ <a class="solid" href="https://github.com/pm1255/pyramid-data"><svg viewBox="0 0 24 24"><path d="m8 6-6 6 6 6M16 6l6 6-6 6M14 3l-4 18"/></svg><span data-zh="开源代码">Code</span></a>
+ <a href="https://github.com/pm1255/pyramid-data/blob/main/guides/method.md"><svg viewBox="0 0 24 24"><path d="M5 2h10l5 5v15H5zM14 2v6h6M9 12h7M9 16h5"/></svg><span data-zh="技术报告">Method</span></a>
+ <a href="#results"><svg viewBox="0 0 24 24"><path d="M3 3v18h18M7 15l4-6 4 3 6-8"/></svg><span data-zh="交互实验">Results</span></a>
+ <a href="#reproduce"><svg viewBox="0 0 24 24"><path d="M6 4v16l13-8z"/></svg><span data-zh="运行示例">Try it</span></a>
+ </div>
+</section>
+<figure class="teaser" id="demo">
+ <div class="showcase">
+  <div id="scene"><div class="corner"><span class="dot"></span><span data-zh="合成演示">Synthetic example</span></div><svg id="arm" viewBox="0 0 630 342" role="img" aria-label="Schematic robot transferring a block between two marked table positions"></svg></div>
+  <div class="timeline">
+   <div class="row fixed"><span data-zh="双层标注">Two-level annotation</span><output id="timestamp"></output></div>
+   <h3 id="subgoal"></h3><div id="phaseBars"></div><div class="row current"><span>Motion CoT</span><b id="motion"></b></div>
+   <div class="trace"><svg id="plot" viewBox="0 0 400 98" aria-label="Height and aperture over time" role="img"></svg></div>
+   <div class="row legends"><span class="green" data-zh="末端高度">Tool height</span><span class="orange" data-zh="夹爪开度">Gripper aperture</span></div>
+  </div>
+ </div>
+ <div class="player"><button id="play" aria-label="Play or pause"></button><input aria-label="Scrub through the episode" type="range" min="0" max="600" value="309" id="scrub"><output id="frame"></output></div>
+</figure>
+<figcaption><b data-zh="图 1">Figure 1</b><span data-zh="拖动时间轴查看目标、动作与传感器信号如何对齐。此处的动作由程序生成，用于解释标注结构。">Scrub to see how a goal and its short motions align with sensor signals. This scripted example illustrates the label structure.</span></figcaption>
+<section class="intro" id="abstract">
+ <h2 data-zh="为什么要做 Pyramid？">Why build Pyramid?</h2>
+ <p data-zh="一段视频可以展示“把杯子放进水槽”，却可能没有夹爪读数。一条双手轨迹可以精确记录位移，却未必能证明杯子有没有被放下。混合这些来源时，训练代码需要知道每个字段能支持怎样的监督。">A video can show someone putting a cup in a sink without recording a single gripper command. A pair of tracked hands can tell us exactly how far they moved, yet leave us unsure whether the cup was released. When we train across sources, which signals should the learner trust?</p>
+ <p data-zh="我们开发 Pyramid，让真机、仿真、手持 UMI 和第一视角记录共用同一套索引。每个监督字段都要通过与其证据匹配的检查。这样可以追溯一条标注为什么被采用，也能用固定预算检验调整数据配比是否有帮助。">We built Pyramid to index physical robots, simulation, handheld UMI and first-person video together. Each supervision field must pass checks appropriate to its evidence. This lets us trace why a label was admitted and test whether changing the training mixture helps under a fixed budget.</p>
+</section>
+<section class="part" id="conversion">
+ <div class="kicker" data-zh="01 / 数据转换与质量控制">01 / Conversion &amp; quality control</div>
+ <h2 data-zh="统一时间轴，按来源质检">One timeline, source-specific checks</h2>
+ <p class="lead" data-zh="我们把六个来源写入按片段组织的 LeRobot v3 风格目录，再回读文件核对时间戳、有效性、视频和动作。选择一类输入，查看实际保留的字段和质检决定。">We write six sources into a LeRobot v3-style layout, then read the files back to check timing, validity, video and motion. Choose an input to see which signals survive conversion and what triggered review.</p>
+ <div class="numbers">
+ <div><b>1,141</b><small data-zh="去重片段">Unique episodes</small></div><div><b>486,731</b><small data-zh="转换帧">Frames converted</small></div><div><b>1,132</b><small data-zh="通过源质检">Passed source checks</small></div><div><b>9</b><small data-zh="保留待复核">Held for review</small></div>
+ </div>
+ <div class="paperBox">
+  <div id="sources" class="switches"></div>
+  <div class="profiles"><div id="profile" aria-live="polite"></div><div id="datasets"></div></div>
+ </div>
+ <p class="caption"><b data-zh="表 1">Table 1</b><span data-zh="HiFi 占 1,127 条。质检结果只代表本次样本和适配器，不能用来给数据集排名。">HiFi accounts for 1,127 episodes. These checks describe our sample and adapters. They cannot rank datasets.</span> <a href="https://github.com/pm1255/pyramid-data/blob/main/guides/data-sources.md" data-zh="数据来源 ↗">Sources ↗</a></p>
+</section>
+<section class="part" id="annotation">
+ <div class="kicker" data-zh="02 / 自动标注架构">02 / Annotation architecture</div>
+ <h2 data-zh="从子任务到每一次动作">From a subtask to its individual motions</h2>
+ <p class="lead" data-zh="我们希望模型能分别学习“当前要完成什么”和“双手具体怎样动”。标注流程无需人工逐帧精标。点击下图各阶段查看输入、核验方式和拒绝条件。">We want models to learn both what a person is trying to achieve and how each hand moves. The pipeline runs without manual frame labeling. Select a stage to inspect its evidence and rejection rules.</p>
+ <div class="flow" id="flow"></div><div id="stage" aria-live="polite"></div>
+ <div class="evidence">
+  <div><strong>26,271</strong><h3 data-zh="运动测量窗">Measured windows</h3><p data-zh="1,130 条双手轨迹具有可对齐的数值证据。">1,130 bimanual trajectories provided aligned measurements.</p></div>
+  <div><strong>2</strong><h3 data-zh="核验子任务">Verified subtasks</h3><p data-zh="仅 8 条片段关联了视频。2 条片段通过语义核验。">Only eight episodes had linked video. Two passed semantic verification.</p></div>
+  <div><strong>3</strong><h3>Motion CoT</h3><p data-zh="三个动作区间通过核验。没有传感器接触标签获准发布。">Three motion records passed verification. No sensor contacts were admitted.</p></div>
+ </div>
+ <p class="caption"><b data-zh="图 2">Figure 2</b><span data-zh="当前实验的生成与复核分别使用 Qwen3-VL-4B 和 8B。这些数字记录了覆盖情况，标注准确率还需要独立基准评估。">Qwen3-VL-4B proposed labels and Qwen3-VL-8B reviewed them. The counts measure coverage. Accuracy requires a separate benchmark.</span></p>
+</section>
+<section class="part" id="gradient">
+ <div class="kicker" data-zh="03 / 分布与样本梯度">03 / Coverage &amp; sample gradients</div>
+ <h2 data-zh="哪些技能在相互促进？">Which skills suggest similar updates?</h2>
+ <p class="lead" data-zh="指令匹配到 20 种技能和 47 类物体。我们另将双手轨迹聚为 12 簇。对预热后的位移预测器做反向传播后，904 条训练轨迹中有 22 条与验证集梯度方向相反。负值提示局部冲突，样本仍会保留。">Instructions matched 20 skills and 47 object categories. We independently grouped bimanual trajectories into 12 clusters. After warming up a displacement predictor, we found that 22 of 904 training episodes had gradients pointing away from the validation gradient. We retained those episodes for analysis.</p>
+ <div class="matrixWrap paperBox">
+  <div><div id="heatmap"></div><div class="scale"><span>−1</span><i></i><span>+1</span></div></div>
+  <div class="matrixInfo"><span class="fixed" data-zh="技能梯度余弦">Skill gradient cosine</span><div id="heatValue" aria-live="polite"></div><hr>
+   <p data-zh="选择任意方格，比较两类主技能的平均梯度。先按有效窗对数加权，再计算夹角余弦。接近 1 表示方向接近，低于 0 提示相反的更新趋势。">Choose any square to compare two primary skills. We average gradients by valid pair count before computing cosine similarity. Near 1 means alignment. Below 0 indicates a local conflict.</p>
+   <p data-zh="两种训练数据源的梯度余弦为 −0.177。Hy 只有 3 条训练片段，不能据此评估设备优劣。">Across the two training sources, cosine was −0.177. With only three Hy training episodes, this cannot establish a device effect.</p>
+  </div>
+ </div>
+ <p class="caption"><b data-zh="图 3">Figure 3</b><span data-zh="训练集中有 13 种单值主技能。多标签命中数可能更大。梯度只反映当前代理模型和预热时刻。">Training covers 13 primary skills. Multi-label counts can be larger. Gradients describe one proxy model at its warm-up checkpoint.</span></p>
+</section>
+<section class="part" id="results">
+ <div class="kicker" data-zh="04 / 数据配比实验">04 / Sampling study</div>
+ <h2 data-zh="重新分配采样概率有帮助吗？">Does reweighting improve prediction?</h2>
+ <p class="lead" data-zh="对同一条 UMI 轨迹内相邻的两个运动窗，用前一窗的双手位移和时长预测后一窗的双手位移。四种配方共享初始模型和训练预算，每个窗对最多可获得均匀采样概率的 3 倍。">Given a window of UMI motion, a small network predicts both hands’ displacement in the next window. We compare four recipes with the same starting model and training budget. Each window pair can receive at most three times its uniform probability.</p>
+ <div class="paperBox"><div id="recipes" class="switches"></div>
+ <div class="compare"><div><h3 data-zh="验证误差 · cm²">Validation error · cm²</h3><svg id="curves" viewBox="0 0 500 249" role="img" aria-label="Validation mean squared error over 200 training steps"></svg><div class="row legends" id="curveLegend"></div></div>
+ <div class="sharePanel"><h3 data-zh="技能抽样占比">Sampling by skill</h3><div id="weights"></div></div></div>
+ <div class="explain" id="recipeExplain" aria-live="polite"></div>
+ </div>
+ <p class="caption"><b data-zh="图 4">Figure 4</b><span data-zh="横轴为训练步数。划分后有 904 条训练轨迹，验证和测试各 113 条。验证、测试均只含 HiFi。">The horizontal axis shows training steps. We used 904 training, 113 validation and 113 test episodes. Both holdouts contain only HiFi.</span></p>
+ <div class="row tableHead"><h3 data-zh="四种配方的实际表现">Four recipes under equal compute</h3><a href="recipes.csv" download data-zh="下载 CSV ↓">Download CSV ↓</a></div>
+ <div class="overflow"><table><thead><tr><th data-zh="采样方案">Recipe</th><th data-zh="验证误差">Validation</th><th data-zh="5 次验证均值 ± 标准差">5 runs · mean ± SD</th><th data-zh="胜出">Wins</th><th data-zh="测试误差">Test</th></tr></thead><tbody id="scores"></tbody></table></div>
+ <p class="caption" data-zh="每轴位移均方误差，单位 cm²，越低越好。重复运行固定配比与划分，改变初始化及抽样。只对基线和主实验验证优选配方计算测试误差。">Per-axis displacement MSE in cm², lower is better. Repeats vary initialization and draws with fixed mixtures and splits. Only the baseline and validation winner were tested.</p>
+ <aside class="finding"><h3 data-zh="验证集领先，留出测试未见提升">A validation win that did not carry over</h3><p data-zh="联合配方在五次验证中四次胜出。测试误差从 35.4241 升至 35.4429 cm²。现有结果支持保留均匀采样作为对照。38 对近邻轨迹跨越不同划分，后续还需要核查重叠并增加独立设备的验证数据。">The combined recipe won four of five validation runs. Test error rose from 35.4241 to 35.4429 cm². We keep uniform sampling as the reference. Before drawing broader conclusions, we need to audit 38 cross-split near-neighbour pairs and add independent devices to evaluation.</p></aside>
+</section>
+<section class="part" id="reproduce">
+ <div class="kicker" data-zh="05 / 复现实验流程">05 / Reproduction</div>
+ <h2 data-zh="在 CPU 上跑通完整示例">Run the pipeline on a CPU</h2>
+ <p class="lead" data-zh="示例生成 13 条合成 UMI 轨迹，向其中一条注入 35 厘米跳变。运行后可在报告中查看隔离原因、运动测量与四种采样实验。此示例验证软件流程，复现上文的实测数值还需要原始数据。">Generate 13 synthetic UMI recordings, including one with a 35 cm position jump. Inspect its quarantine reason, the measured motions and four sampler trials. This demo checks the software path. Reproducing the study numbers requires the original inputs.</p>
+ <div class="terminal"><div class="row"><span>Python 3.12 · Linux / macOS</span><button id="copy" data-zh="复制命令">Copy commands</button></div>
+<pre><code id="commands">git clone https://github.com/pm1255/pyramid-data.git
+cd pyramid-data
+python3.12 -m venv .venv
+source .venv/bin/activate
+python -m pip install -r requirements.txt
+python -m scripts.demo_release</code></pre></div>
+ <p class="caption"><span data-zh="打开">Open</span> <code>demo-output/analysis/index.html</code> · <a href="https://github.com/pm1255/pyramid-data/blob/main/guides/quickstart.md" data-zh="示例说明 ↗">Quickstart ↗</a></p>
+ <h3 class="refs" data-zh="研究背景与来源">Research context</h3>
+ <p class="caption"><span data-zh="双层标注借鉴了">The annotation hierarchy draws on</span> <a href="https://www.pi.website/blog/pi1">π₁</a> <span data-zh="与">and</span> <a href="https://ego-lap.github.io/">EgoLAP</a>. <a href="https://www.spirit-ai.com/research/spirit-v1-8#section-2">Spirit v1.8</a> <span data-zh="启发了覆盖度与梯度对齐实验。本项目自行定义代理任务和配比公式。当前实验未评估 VLA 或真机任务成功率。">motivated our study of coverage and gradient alignment. We defined our own proxy task and weighting rules. This study did not evaluate a VLA policy or robot success.</span></p>
+</section>
+</main>
+<footer><div class="wrap row"><a href="#top" class="brand"><img src="mark.svg" width="23" height="23" alt="">Pyramid</a><a href="https://github.com/pm1255/pyramid-data/blob/main/guides/data-sources.md" data-zh="数据来源与致谢">Data &amp; credits</a><a href="https://github.com/pm1255/pyramid-data/blob/main/CITATION.cff" data-zh="引用软件">Cite software</a><a href="https://github.com/pm1255/pyramid-data/blob/main/LICENSE">MIT</a></div></footer>
+<script src="study.js"></script><script src="scene.js"></script><script src="paper.js"></script>
+</body></html>

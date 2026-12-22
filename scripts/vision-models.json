@@ -1,0 +1,92 @@
+{
+  "zj-hu/VAGA-ABD": {
+    "rev": "01eae634c6d810ed4e0d12e37777c348ab725596",
+    "files": {
+      "config.json": {
+        "bytes": 452,
+        "sha256": null,
+        "blob": "0d2695d1c0691e9d0c7956ea3c3674d41a5d0a22"
+      },
+      "model.safetensors": {
+        "bytes": 138693652,
+        "sha256": "b9e3a2e22e99ad51362ad7290042a29a43d74a221753446a1f8bb0c4dfc95b8e",
+        "blob": "eed0d3ca41c7bbf454d77af580c78f34f183fcc8"
+      }
+    }
+  },
+  "IDEA-Research/grounding-dino-tiny": {
+    "rev": "a2bb814dd30d776dcf7e30523b00659f4f141c71",
+    "files": {
+      "added_tokens.json": {
+        "bytes": 82,
+        "sha256": null,
+        "blob": "f84095a3e2962f44bdd2f865e4333c35ae95d73f"
+      },
+      "config.json": {
+        "bytes": 1644,
+        "sha256": null,
+        "blob": "521abd71ae4ca275a31ea98bc68bd3e41450188c"
+      },
+      "model.safetensors": {
+        "bytes": 689359096,
+        "sha256": "1a2412ef99bd74bcd3c2a246fa1e48581f8889a1300c9051974741314fc042f3",
+        "blob": "dd050db44671e25d7378d3d3bfdf66257ee778c6"
+      },
+      "preprocessor_config.json": {
+        "bytes": 457,
+        "sha256": null,
+        "blob": "5cb45d963917ed130ce46a93204b349cbec21131"
+      },
+      "special_tokens_map.json": {
+        "bytes": 125,
+        "sha256": null,
+        "blob": "a8b3208c2884c4efb86e49300fdd3dc877220cdf"
+      },
+      "tokenizer.json": {
+        "bytes": 711396,
+        "sha256": null,
+        "blob": "688882a79f44442ddc1f60d70334a7ff5df0fb47"
+      },
+      "tokenizer_config.json": {
+        "bytes": 1237,
+        "sha256": null,
+        "blob": "ed97a84add5f9b2091e756765ad3ba087a345e17"
+      },
+      "vocab.txt": {
+        "bytes": 231508,
+        "sha256": null,
+        "blob": "fb140275c155a9c7c5a3b3e0e77a9e839594a938"
+      }
+    }
+  },
+  "facebook/sam2.1-hiera-tiny": {
+    "rev": "de431c4043854a71d8101e17995dfe596bf101a5",
+    "files": {
+      "config.json": {
+        "bytes": 5695,
+        "sha256": null,
+        "blob": "e8fa1e6d6d31299bba32d2f5759c2d156c8a6bd1"
+      },
+      "model.safetensors": {
+        "bytes": 155908064,
+        "sha256": "48c14467e5cf9e51870511feb72c89688e82dd74523142c0538b663e193ac2a7",
+        "blob": "ab4d169b8fd1a8342e3f9cb4017d7a0f25ec7736"
+      },
+      "preprocessor_config.json": {
+        "bytes": 683,
+        "sha256": null,
+        "blob": "8499e53cb79bf1786a890021550e6994b9808f39"
+      },
+      "processor_config.json": {
+        "bytes": 95,
+        "sha256": null,
+        "blob": "7556f607c3581a19f545de09d8b3fc98502b9f36"
+      },
+      "video_preprocessor_config.json": {
+        "bytes": 705,
+        "sha256": null,
+        "blob": "aceb9b5b612e726cea11ae4db21c0964629aac3a"
+      }
+    }
+  }
+}

@@ -1,0 +1,9 @@
+{
+  "mode": "required",
+  "endpoint": "http://127.0.0.1:11563/api/chat",
+  "model": "qwen3-vl:2b-instruct",
+  "retries": 1,
+  "tracker": "opencv",
+  "abd": ".models/VAGA-ABD",
+  "evidence": "evidence"
+}

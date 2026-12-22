@@ -1,0 +1,19 @@
+{
+  "mode": "required",
+  "endpoint": "http://127.0.0.1:18181/api/chat",
+  "judge_endpoint": "http://127.0.0.1:18182/api/chat",
+  "model": "Qwen3-VL-4B-Instruct",
+  "judge_model": "Qwen3-VL-8B-Instruct",
+  "timeout": 180,
+  "retries": 1,
+  "tracker": "opencv",
+  "abd_cache": "workspace/gpu/abd-001",
+  "evidence": "evidence",
+  "video_workers": 4,
+  "group_windows": 4,
+  "motion_batch": 2,
+  "sheet_width": 320,
+  "separate_keyframes": true,
+  "phase_seconds": 4.0,
+  "action_vocabulary": true
+}

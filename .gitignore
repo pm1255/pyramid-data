@@ -1,0 +1,33 @@
+# Local data, third-party checkouts and generated reports
+/workspace/
+/demo-output/
+/demo-output-*/
+/sources/
+/evidence/
+/inbox/
+/.models/
+/third_party/
+/frontend/vendor/
+Qwen3-VL-*/
+4B.json
+8B.json
+*.safetensors
+*.pid
+*.part
+
+# Credentials and machine-local settings
+.env
+.env.*
+*.pem
+*.key
+*.log
+.DS_Store
+
+# Python and test caches
+.venv*/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+.coverage
+htmlcov/

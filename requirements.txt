@@ -1,0 +1,9 @@
+av>=13
+h5py>=3.11
+numpy>=1.26
+opencv-python-headless>=4.10
+pandas>=2.2,<3
+pyarrow>=16
+pytest>=8
+PyYAML>=6
+scipy>=1.13

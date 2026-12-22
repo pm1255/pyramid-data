@@ -1,0 +1,82 @@
+<h1 align="center"><img src="docs/mark.svg" width="40" alt=""> Pyramid</h1>
+<p align="center"><strong>An open toolkit for embodied data curation</strong></p>
+<p align="center">
+  <a href="https://pm1255.github.io/pyramid-data/">Project Page</a> ·
+  <a href="guides/quickstart.md">Quickstart</a> ·
+  <a href="guides/method.md">Method</a> ·
+  <a href="guides/data-sources.md">Data sources</a> ·
+  <a href="docs/recipes.csv">Results CSV</a> ·
+  <a href="README.zh-CN.md">简体中文</a>
+</p>
+
+A gripper closes. Did it pick up the cup? The trajectory tells us how far the fingers moved. A camera might show the cup lifting. A tactile sensor can establish contact. Training across these sources requires knowing which claims each recording supports.
+
+**Pyramid** converts heterogeneous recordings into traceable episodes, checks the saved files, verifies annotations field by field and tests how sampling changes a motion predictor. You can follow a training weight back to its motion windows, source recording and quality report.
+
+## Try it on a CPU
+
+Use Python 3.12 on Linux or macOS. After dependency installation the demo runs offline.
+
+```sh
+git clone https://github.com/pm1255/pyramid-data.git
+cd pyramid-data
+python3.12 -m venv .venv
+source .venv/bin/activate
+python -m pip install -r requirements.txt
+python -m scripts.demo_release
+```
+
+Open `demo-output/analysis/index.html`. In **数据配比** (sampling), adjust a skill weight and click **浏览器试训** (train in browser) to compare validation curves. The report interface is in Chinese.
+
+The [demo](guides/quickstart.md) generates 13 synthetic bimanual trajectories. A deliberately injected jump sends one to review. With visual inference disabled, the other 12 contribute motion measurements. Inspect the conversion and QA in `demo-output/index.html` and the annotations in `demo-output/annotations/index.html`. Use `--output demo-output-2` for a fresh run.
+
+## From recordings to supervision
+
+```mermaid
+flowchart TD
+    A[Robot · simulation · UMI · first-person video] --> B[Convert and read back]
+    B --> C{Source checks}
+    C -->|Review or fail| D[Diagnostics]
+    C -->|Pass| E[Time-aligned events]
+    E --> F[Measured motion]
+    E --> G[Verify visual subtask]
+    G --> H[Verify Motion CoT within subtask]
+    F --> I[Field checks and separate manifests]
+    G --> I
+    H --> I
+    I --> J[Skill labels and trajectory clusters]
+    I -->|Eligible UMI pairs| K[Episode gradients]
+    J --> L[Compare sampling recipes]
+    K --> L
+```
+
+**Conversion and QA.** Each episode has a LeRobot v3-style directory with Parquet tables, timing, metadata, checksums and available video. [Checks](pyramid/checks.py) cover timing and integrity across sources. Video checks include decoding and synchronization. Robot and simulation checks include joint units, command freezes and gripper limits. Supported bimanual UMI poses share a [reversible frame](pyramid/frames.py) anchored at the first valid right-hand pose. Uncertain axes trigger review.
+
+**Automatic annotation.** The [driver](pyramid/annotation/driver.py) uses motion, gripper and visual events to place boundaries without manual frame labeling. A visual model proposes a subtask goal, object, completion criterion and outcome. A separate request verifies the proposal. Within supported subtasks, **Motion CoT** describes each hand's action, coordination and intended change. The verifier checks timing, visible evidence and consistency with measured motion. Numeric measurements remain usable without video. Contact labels require sensor or simulator evidence.
+
+**Sampling.** A small [proxy network](pyramid/analysis_proxy.py) predicts both hands' next displacement. At a common warm-up checkpoint, Pyramid computes each training episode's loss gradient and its cosine with the validation gradient. Negative cosines flag local disagreement for inspection. The combined recipe weights skill and trajectory coverage together with gradient agreement. Each adjacent window pair receives at most three times its uniform probability.
+
+## What we observed
+
+The exploratory study used [six sources](guides/data-sources.md). This release includes aggregate results and a separate synthetic demo. It excludes the recordings and model weights.
+
+- Of **1,141 episodes** across 486,731 frames, **1,132** passed source QA and 1,131 had at least one accepted annotation field.
+- The pipeline measured **26,271 motion windows**. Eight episodes had video evidence. Two passed semantic verification, yielding two subtasks and three Motion CoT records. These counts measure coverage. Semantic accuracy remains unevaluated.
+- Instructions matched 20 skill and 47 object categories. The 1,130 eligible UMI trajectories formed 12 clusters. Of 904 training episodes, 22 had negative gradient cosine.
+
+| Sampling recipe | Validation MSE ↓ | Test MSE ↓ |
+| --- | ---: | ---: |
+| Uniform window pairs | 35.1548 | **35.4241** |
+| Coverage | 35.0126 | — |
+| Gradient alignment | 34.9523 | — |
+| Combined | **34.8895** | 35.4429 |
+
+Errors are per-axis displacement MSE in cm² at seed 42. Each recipe received 200 updates after warm-up. Only the uniform baseline and validation winner were evaluated on the test split.
+
+**The combined recipe won four of five validation runs, but its test error was slightly higher.** Validation influenced weighting and selection. Both holdouts contained only HiFi trajectories. The experiment does not establish gains in robot success or cross-device transfer. See the [method and limitations](guides/method.md) and [full curves](docs/recipes.csv).
+
+## Citation and license
+
+Cite the toolkit using [CITATION.cff](CITATION.cff) and include the commit you used. Please credit the [upstream projects and datasets](guides/data-sources.md) separately.
+
+Pyramid's original code and documentation use the [MIT License](LICENSE). External data, models and assets retain their own terms.

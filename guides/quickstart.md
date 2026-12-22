@@ -1,0 +1,47 @@
+# Try Pyramid on generated motion
+
+Run the conversion, quality checks, automatic measurements and sampling experiments on a CPU. After installing the dependencies, you can disconnect from the network. The demo generates all its inputs locally and needs no GPU, model weights, API keys or dataset downloads.
+
+## Run from the repository root
+
+Use Python 3.12 on Linux or macOS. On Windows, use a Linux environment such as WSL because annotation uses POSIX file locks.
+
+```sh
+python3.12 -m venv .venv
+source .venv/bin/activate
+python -m pip install -r requirements.txt
+python -m scripts.demo_release
+```
+
+The command creates `demo-output/` and prints three local page addresses. It refuses to write into an existing directory. To repeat the run, pass a fresh path such as `python -m scripts.demo_release --output demo-output-2`. Keep the generated folders together so report links continue to work.
+
+## Inspect the results
+
+Open the HTML files in a browser. The report interface uses Chinese labels.
+
+| File under `demo-output/` | What to look for |
+| --- | --- |
+| `index.html` | Inspect the right-hand anchor and the two trajectories. Under **质检记录** (quality checks), find the episode ending in `ep000012`. A single injected 35 cm jump triggers a review. Twelve episodes pass. |
+| `annotations/index.html` | Inspect **运动测量** (motion measurements). The demo has no video or contact sensor. Verified visual subtasks, Motion CoT and sensor contacts stay empty. |
+| `analysis/index.html` | Explore **离散标签** (discrete labels) and **样本梯度** (sample gradients). Select **数据配比** (sampling), adjust a skill weight and press **浏览器试训** (train in browser) to compare validation curves. |
+
+The [generator](../scripts/demo_release.py) writes JSON under `synthetic-input/` in the Hy-compatible pose layout. The adapter labels every episode `Synthetic-UMI`. The trajectories, gripper signals and task descriptions are generated examples. The skill names come from the task descriptions and do not establish that a task succeeded.
+
+The pipeline writes Parquet files, reads them back, checks the coordinate transform and removes the flagged episode from the training pool. The proxy model predicts the next motion window's displacement for both hands. Its split contains ten training episodes, one validation episode and one test episode. These small numbers make this a functional check. See the [method and study](method.md) for the separate experiment on source datasets.
+
+## Verify the run
+
+```sh
+python -m pyramid verify-annotations --output demo-output
+python -m pytest -q tests/test_demo_release.py
+```
+
+The first command checks the published measurements against the converted files. The tests build a new temporary batch with network connections blocked, check pose recovery, verify that the flagged episode receives no training weight and confirm that existing output directories are left untouched.
+
+Use `demo-output/analysis/runs/<run-id>/summary.json` for the four sampling curves and `train.jsonl` in the same folder for episode probabilities. To compare a custom recipe, choose **下载配比** (download recipe) and supply the downloaded JSON from the same run. Adjust the download path if needed.
+
+```sh
+python -m pyramid analyze --output demo-output --recipe ~/Downloads/pyramid-recipe.json
+```
+
+This last command refreshes the analysis page and keeps previous results in their own run directories.

@@ -1,0 +1,12 @@
+{
+  "mode": "required",
+  "endpoint": "http://127.0.0.1:11563/api/chat",
+  "model": "qwen3-vl:2b-instruct",
+  "retries": 2,
+  "tracker": "grounded_sam2",
+  "models": ".models",
+  "abd": ".models/VAGA-ABD",
+  "evidence": "evidence",
+  "group_windows": 5,
+  "action_vocabulary": true
+}

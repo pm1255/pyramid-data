@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="zh-CN"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Ego2Robot · Pyramid 动作回放</title>
+<link rel="stylesheet" href="/ego2robot/style.css">
+<script type="module" src="/ego2robot/app.js"></script>
+</head><body>
+<header>
+<a class="brand" href="/"><svg viewBox="0 0 40 40" width="31" height="31" aria-hidden="true">
+<path fill="#8dfeeb" d="M20 2 32 20 20 26 8 20Z"/><path fill="#37cbb9" d="M20 2v24l12-6Z"/>
+<path fill="#30d4bd" d="m7 23 13 6 13-6 5 8-18 8-18-8Z"/><path fill="#0c9387" d="M20 29v10l18-8-5-8Z"/></svg>Pyramid</a>
+<nav><a href="/">数据总览</a><a href="/annotations/index.html">自动标注</a><a href="/analysis/index.html#robot">数据分析</a><a aria-current="page" href="/ego2robot">Ego2Robot</a></nav>
+<div class="spacer"></div><span class="local"><i class="dot"></i>本地运行</span>
+<button class="bare" id="help" aria-label="接入数据" title="接入数据" data-icon="box"><span>接入数据</span></button>
+<button id="rebuild" title="读取最新数据，重新计算运动学回放" data-icon="reload">同步数据</button>
+</header>
+<div id="notice" role="status" hidden></div>
+<dialog id="guide">
+<form method="dialog"><div class="line"><h2>接入本地数据</h2><div class="spacer"></div><button aria-label="关闭说明">关闭</button></div></form>
+<p>在项目目录下按来源放置文件，再点「同步数据」。平台会核验文件并重新计算本机回放。</p>
+<h3>带双手轨迹的第一视角片段</h3>
+<code>inbox/ego2robot-vitra/片段名/</code>
+<p>放入 video_L.mp4、cam_extrinsics.npz 和 hand_processor 目录下的 hand_data_left.npz、hand_data_right.npz。每帧需有完整的双手 21 点。使用 EgoDex 指序时将父目录换为 ego2robot-egodex。</p>
+<h3>已合成的机器人视频</h3>
+<code>inbox/ego2robot/片段名/</code>
+<p>放入同名后缀的 training_data_*.npz 和 video_overlay_*.mp4，以及原始帧映射。合成结果独立隔离。</p>
+<p>纯 RGB 推断的合成片可在同目录附上 rgb_source.json。核验 rgb_sha256 和 overlay_sha256 后，平台按原帧编号同步播放已入库的原片与合成片。</p>
+<h3>原始视频和 UMI</h3>
+<p>从「数据总览」导入与质检。这里只读取正式标注批次中带视频的片段。已发布的第一视角子任务可下载 GPU 输入包，网页不会上传视频。</p>
+</dialog>
+<div id="layout">
+<aside>
+<div class="asideheading"><h2>片段库</h2><span id="count"></span><button class="bare" id="find" data-icon="search" aria-label="搜索片段"></button></div>
+<input type="search" id="search" hidden placeholder="搜索任务或数据集" aria-label="搜索任务或数据集">
+<div id="filters" class="switch"><button data-kind="" class="active">全部</button><button data-kind="ego">Ego</button><button data-kind="umi">UMI</button><button data-kind="sim">仿真</button></div>
+<div id="clips"></div>
+</aside>
+<main>
+<div id="loading" role="status">正在加载本地回放…</div>
+<div id="detail" hidden>
+<div class="heading">
+<div><div class="line"><h1 id="title"></h1><span id="tag"></span></div>
+<div class="subtitle" id="desc"></div></div>
+<div class="spacer"></div>
+<a id="pack" class="btn" data-icon="box" hidden download>下载 GPU 输入包</a>
+<a id="export" class="btn primary" data-icon="download" download>导出数据</a>
+</div>
+<section class="player">
+<div class="views" id="views">
+<div class="view">
+<div class="viewhead"><span data-icon="video" id="source">第一视角</span><div class="spacer"></div><button class="toggle on" id="skeleton" data-icon="hand" aria-pressed="true">手部关键点</button></div>
+<div id="film" class="stage"><video id="video" playsinline preload="auto" muted></video><canvas id="points"></canvas>
+<div class="badge" id="cam"></div><div id="videoError" hidden>视频解码失败，请同步数据后重试。</div></div>
+</div>
+<div class="view">
+<div class="viewhead"><span data-icon="cube" id="rightTitle">双臂重定向</span><div class="spacer"></div><div id="tools">
+<button class="toggle on" id="trail" aria-pressed="true" data-icon="trail">轨迹</button>
+<button class="bare" id="top" title="俯视" aria-label="俯视" data-icon="top"></button>
+<button class="bare" id="reset" title="重置视角" aria-label="重置视角" data-icon="reset"></button>
+</div></div>
+<div class="stage twin">
+<video id="rgb" aria-label="原始 RGB 视频" playsinline preload="auto" muted hidden></video>
+<div class="badge" id="rgbLabel" hidden></div>
+<div id="rgbError" role="status" hidden>原片解码失败，请重新同步数据。</div>
+<canvas id="robot" aria-label="双 Panda 三维运动学预览，拖动旋转，滚轮缩放"></canvas>
+<div id="robotName" class="badge">Franka Panda × 2</div>
+<div id="modeLabel">仿真预览</div>
+<div class="legend" id="legend"><span>左臂</span><span>右臂</span></div>
+<div id="info"></div>
+</div>
+</div>
+</div>
+<div class="transport">
+<button class="bare" id="prev" data-icon="prev" aria-label="上一帧" title="上一帧 ←"></button>
+<button id="play" aria-label="播放" title="播放或暂停 · 空格"></button>
+<button class="bare" id="next" data-icon="next" aria-label="下一帧" title="下一帧 →"></button>
+<span class="mono" id="time"></span>
+<div class="seek"><input type="range" min="0" step="1" value="0" id="seek" aria-label="拖动回放时间轴"><div id="flags"></div></div>
+<span id="frame" class="mono"></span>
+<select id="speed" aria-label="播放速度"><option value="0.25">0.25×</option><option value="0.5">0.5×</option><option value="1" selected>1.0×</option><option value="1.5">1.5×</option><option value="2">2.0×</option></select>
+</div>
+<div id="caption" hidden></div>
+</section>
+<section class="panel" id="signals">
+<div class="line charthead"><h2 data-icon="wave">动作信号</h2>
+<div class="switch" id="channels"><button data-chan="grip" class="active" id="grip">夹爪开度</button><button data-chan="speed">末端速度</button><button data-chan="error">跟踪误差</button></div>
+<div class="spacer"></div><div class="legend"><span id="left"></span><span id="right"></span></div></div>
+<canvas id="chart" aria-label="双臂运动曲线，点击定位帧"></canvas>
+</section>
+<section class="panel" id="checks">
+<div class="line"><h2 data-icon="check">运动质检</h2><span id="summary"></span><div class="spacer"></div><button class="warn" id="issue" data-icon="alert"></button></div>
+<div id="stats"></div>
+<p id="note"></p>
+</section>
+<section id="labels" class="panel"></section>
+<details id="provenance"><summary>数据来源与坐标约定</summary><div id="facts"></div></details>
+</div>
+</main>
+</div>
+</body></html>
