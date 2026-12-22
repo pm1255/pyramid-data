@@ -90,6 +90,7 @@
    $('language').lang=tr('zh-Hans','en');
    translatable.forEach(([node,en])=>node.textContent=tr(en,node.dataset.zh));
    window.localizeDiagram(zh);
+   window.localizeOverview(zh);
    buttons('sources',['UMI',tr('Ego video','第一视角'),tr('Simulation','仿真'),tr('Real robot','真机')],source,i=>{source=i;profiles()});profiles();
    buttons('flow',[tr('Segment','分段与测量'),tr('Subtask','子任务'), 'Motion CoT',tr('Field checks','逐字段校验')].map((s,i)=>`<small>0${i+1}</small>${s}`),step,i=>{step=i;steps()});steps();
    matrix();

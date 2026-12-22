@@ -2,7 +2,7 @@
 
 A camera can show a hand reaching into a drawer. A pose stream can quantify how far a gripper moved. A tactile signal can establish contact. Each supports a different claim. Pyramid gives those claims a common timeline and retains the evidence needed to decide which ones belong in a training set.
 
-This guide describes the pipeline and an exploratory run on [six source datasets](data-sources.md). The [offline demo](quickstart.md) exercises the pipeline with generated inputs. Its counts will differ from the study below.
+This guide describes [the end-to-end pipeline](https://pm1255.github.io/pyramid-data/?lang=en#pipeline) and an exploratory run on [six source datasets](data-sources.md). The [offline demo](quickstart.md) exercises the pipeline with generated inputs. Its counts will differ from the study below.
 
 ## One episode, four input profiles
 
@@ -18,6 +18,8 @@ Each adapter returns an [episode](../pyramid/model.py) with a source identity, t
 | Real robot | Device-specific joints, units and available camera streams | The same joint checks, including missing evidence for units |
 
 Only `pass` enters the default usable manifest. `review` and `fail` remain traceable. A pass indicates that the implemented checks found no blocking issue. It says nothing about task success.
+
+The optional [Ego2Robot path](../pyramid/ego2robot.py) produces simulation replays for inspection. We keep estimated robot motions separate from observed actions. The replays have zero sampling weight and do not increase the episode counts below.
 
 ### A common UMI frame
 
@@ -57,11 +59,30 @@ flowchart TD
 
 The [offline configuration](../configs/offline.json) omits semantic generation. The study used Qwen3-VL-4B-Instruct for proposals and Qwen3-VL-8B-Instruct for verification. These models may share errors. No manual reference labels were used to estimate semantic accuracy.
 
-## Discrete labels and trajectory coverage
+## Eight discrete label dimensions
 
-[Instruction rules](../pyramid/analysis_tags.py) retain multiple Chinese or English phrase matches and use the first match as the primary category. A named object can be a container or tool. Action direction, bimanual activity and gripper change come from measurements. Verified visual actions remain a separate evidence type.
+The [tag explorer](https://pm1255.github.io/pyramid-data/?lang=en#tags) counts episodes across the full 1,141-recording collection, including those held for review. [The tagger](../pyramid/analysis_tags.py) preserves instruction candidates on every episode. Only accepted measurements supply motion labels. Missing evidence stays unknown.
+
+| Field | Evidence | What it records | Episodes with a known value | Distinct values observed |
+| --- | --- | --- | ---: | ---: |
+| `skill` | Instruction | Intended operations, such as placing or folding | 1,141 | 20 |
+| `object` | Instruction | Mentioned objects, including tools and containers | 1,141 | 47 |
+| `scene` | Instruction | A location explicitly named in the text | 2 | 1 |
+| `context` | Instruction | Environmental cues such as a shelf or cooking equipment | 687 | 7 |
+| `motion` | Measurement | Dominant motion type, such as translation with rotation | 1,130 | 3 |
+| `coordination` | Measurement | Which hands were active, irrespective of intent | 1,130 | 4 |
+| `direction` | Measurement | Signed axis of the larger hand displacement in the episode frame, or negligible displacement | 1,130 | 7 |
+| `gripper` | Measurement | Gripper events across the episode, including both opening and closing | 1,130 | 4 |
+
+**How to read the counts.** The first four rows count all distinct phrase matches per episode, in English or Chinese. For instance, taking a container out of a microwave can match two objects and a cooking-equipment cue while leaving the room unknown. A single-value view keeps the first match. The 20 skills reduce to 14 primary skills across the collection and 13 among the 904 training episodes. The primary skill by hand-activity table includes the 1,130 episodes where both are known.
+
+**From windows to episodes.** The last four rows count one summary value per episode. Motion type, hand activity and direction use the most frequent known window label, breaking ties by first occurrence. Gripper change combines events across all windows. A pose window counts a hand as active at 3 cm of translation, 10° of rotation or a change in its gripper signal. Direction below 5 mm of net displacement is negligible. The local `windows.jsonl` retains hand-specific values. In `tags.jsonl`, verified subtasks and Motion CoT appear separately with their original intervals and evidence frames.
+
+## Trajectory coverage and sampling inputs
 
 [Trajectory features](../pyramid/analysis_trajectory.py) summarize position, velocity, rotation, path speed and turning rate in 16 time bins, plus nine global statistics. The 361-dimensional vectors are robustly scaled and clustered using k-means++ initialization. Scaling, cluster centres and the two-dimensional PCA display are fit on training episodes only. Nearest-neighbour checks use the full feature space.
+
+Of the eight tags, only `skill` directly enters the built-in coverage multiplier. Each episode also receives a cluster from its continuous trajectory features. The other seven tags support inspection of coverage and imbalance. The [local report](../frontend/analysis.js) allows custom adjustments by primary skill, dataset or trajectory cluster.
 
 ## A sampling experiment
 
@@ -79,6 +100,8 @@ Episode $e$ has $n_e$ valid pairs among $N$ training pairs. Let $s_e$ and $c_e$ 
 | Combined | $(s_e c_e)^{-1/4}\exp(1.25a_e)$ | 34.8895 | 34.794 ± 0.062 | 35.4429 |
 
 At seed 42, all recipes start from the same warm-up weights with fresh Adam state. Each uses 200 updates of 128 pairs, learning rate 0.01 and shared random quantiles. Final validation loss selects the candidate for comparison against uniform sampling on the test set. Dashes indicate unevaluated recipes. Five runs vary initialization and sampling with fixed splits and probabilities.
+
+The [analysis export](../pyramid/analysis.py) saves selected probabilities in `train.jsonl` and example draws with window references in `draws.jsonl`. Compare validation errors by skill with sample counts and coverage gaps to prioritize further collection or sampling experiments. Keep the test data out of that tuning loop.
 
 ## What the run established
 

@@ -30,31 +30,38 @@ Open `demo-output/analysis/index.html`. In **数据配比** (sampling), adjust a
 
 The [demo](guides/quickstart.md) generates 13 synthetic bimanual trajectories. A deliberately injected jump sends one to review. With visual inference disabled, the other 12 contribute motion measurements. Inspect the conversion and QA in `demo-output/index.html` and the annotations in `demo-output/annotations/index.html`. Use `--output demo-output-2` for a fresh run.
 
-## From recordings to supervision
+## From recordings to sampling decisions
+
+[Explore the pipeline](https://pm1255.github.io/pyramid-data/?lang=en#pipeline) · [Browse all eight tag dimensions](https://pm1255.github.io/pyramid-data/?lang=en#tags)
 
 ```mermaid
 flowchart TD
-    A[Robot · simulation · UMI · first-person video] --> B[Convert and read back]
+    A[Robot · simulation · UMI · first-person video] --> B[Convert, align and read back]
+    A -. Optional video replay .-> R[Ego2Robot · isolated from training]
     B --> C{Source checks}
     C -->|Review or fail| D[Diagnostics]
-    C -->|Pass| E[Time-aligned events]
-    E --> F[Measured motion]
-    E --> G[Verify visual subtask]
-    G --> H[Verify Motion CoT within subtask]
-    F --> I[Field checks and separate manifests]
+    C -->|Pass| E[Segment time-aligned events]
+    E --> F[Measure motion and gripper changes]
+    E --> G[Verify subtasks and nested Motion CoT]
+    F --> I[Check each field and export supported labels]
     G --> I
-    H --> I
-    I --> J[Skill labels and trajectory clusters]
-    I -->|Eligible UMI pairs| K[Episode gradients]
-    J --> L[Compare sampling recipes]
-    K --> L
+    B -->|All instructions| J[Four text and four motion dimensions]
+    I -->|Accepted measurements| J
+    I -->|Eligible UMI pairs| K[Split by source identity]
+    K --> L[Fit trajectory clusters and compute gradients]
+    J -->|Primary skill| M[Compare four sampling recipes]
+    L --> M
+    M --> N[Select on validation and report held-out error]
+    N -. Inspect coverage gaps .-> O[Plan the next collection or experiment]
 ```
 
 **Conversion and QA.** Each episode has a LeRobot v3-style directory with Parquet tables, timing, metadata, checksums and available video. [Checks](pyramid/checks.py) cover timing and integrity across sources. Video checks include decoding and synchronization. Robot and simulation checks include joint units, command freezes and gripper limits. Supported bimanual UMI poses share a [reversible frame](pyramid/frames.py) anchored at the first valid right-hand pose. Uncertain axes trigger review.
 
 **Automatic annotation.** The [driver](pyramid/annotation/driver.py) uses motion, gripper and visual events to place boundaries without manual frame labeling. A visual model proposes a subtask goal, object, completion criterion and outcome. A separate request verifies the proposal. Within supported subtasks, **Motion CoT** describes each hand's action, coordination and intended change. The verifier checks timing, visible evidence and consistency with measured motion. Numeric measurements remain usable without video. Contact labels require sensor or simulator evidence.
 
-**Sampling.** A small [proxy network](pyramid/analysis_proxy.py) predicts both hands' next displacement. At a common warm-up checkpoint, Pyramid computes each training episode's loss gradient and its cosine with the validation gradient. Negative cosines flag local disagreement for inspection. The combined recipe weights skill and trajectory coverage together with gradient agreement. Each adjacent window pair receives at most three times its uniform probability.
+**Discrete labels.** [The tagger](pyramid/analysis_tags.py) extracts **skill, object, explicit scene and environmental context** from instructions. Published motion windows supply **motion type, hand activity, dominant direction and gripper change**. A microwave suggests cooking equipment, but the room stays unknown unless the text names it. Verified subtasks and Motion CoT keep their evidence frames separately.
+
+**Sampling.** A small [proxy network](pyramid/analysis_proxy.py) predicts both hands' next displacement. At a common warm-up checkpoint, Pyramid computes each training episode's loss gradient and its cosine with the validation gradient. Negative cosines flag local disagreement for inspection. Of the eight labels, only the primary skill directly affects the built-in coverage weight. The combined recipe also uses trajectory-cluster frequency and gradient alignment. Each adjacent window pair receives at most three times its uniform probability.
 
 ## What we observed
 

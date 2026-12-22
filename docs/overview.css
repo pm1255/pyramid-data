@@ -1,0 +1,177 @@
+/* The diagram stays in reading order in the DOM and on small screens. */
+.hero {padding:34px 0 30px}
+.hero h1 {font-size:clamp(64px,7.2vw,88px)}
+.hero h2 {margin:9px 0 10px}
+.links {margin-top:18px}
+.nav nav {gap:22px}
+#pipeline .caption {text-align:center;max-width:940px;margin:14px auto 0}
+.journey {border-color:#c0d2cc;box-shadow:0 10px 32px #203f3507}
+.journeyTop,.inputs,.inputs a,.sidePath,.tagMenuHead,.tagMenu button,.tagCoverage,.miniSwitch,.pairs summary {
+  display:flex;align-items:center;
+}
+.journeyTop {padding:16px 30px;justify-content:space-between;gap:19px;border-bottom:1px solid var(--line)}
+.journeyTop .kicker {margin:0;font-size:13px}
+.inputs {gap:28px;color:#244d49}
+.inputs a {font-size:14px;gap:8px;color:inherit;text-decoration:none;white-space:nowrap}
+.inputs a:hover {text-decoration:underline}
+.inputs svg,.stagePath svg {width:26px;height:24px;fill:none;stroke:currentColor;stroke-width:1.65;stroke-linecap:round;stroke-linejoin:round}
+.stagePath {
+  --lane:34px;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:var(--lane);
+  background-color:#f4f8f5;background-image:radial-gradient(#ceded980 .9px,transparent .9px);
+  background-size:12px 12px;padding:24px 30px;
+}
+.stagePath button {
+  display:grid;grid-template-columns:auto 1fr;grid-template-rows:auto auto auto;
+  position:relative;text-align:left;padding:13px 17px;background:white;
+  border-radius:9px;border:1px solid #bfd2cb;
+  box-shadow:0 2px 0 #2b534a0a;line-height:1.4;
+}
+.stagePath button:nth-child(n+5) {grid-row:2}
+.stagePath button:nth-child(5) {grid-column:4}
+.stagePath button:nth-child(6) {grid-column:3}
+.stagePath button:nth-child(7) {grid-column:2}
+.stagePath button:nth-child(8) {grid-column:1}
+.stagePath button:not(:last-child)::after {
+  content:"";height:12px;width:21px;background:#527b75;position:absolute;
+  left:calc(100% + var(--lane) / 2 - 10px);top:calc(50% - 6px);
+  clip-path:polygon(0 42%,81% 42%,61% 9%,69% 0,100% 50%,69% 100%,61% 91%,81% 58%,0 58%);
+}
+.stagePath button:nth-child(4)::after {
+  left:calc(50% - 10px);top:calc(100% + var(--lane) / 2 - 6px);transform:rotate(90deg);
+}
+.stagePath button:nth-child(n+5)::after {left:calc(0px - var(--lane) / 2 - 11px);transform:rotate(180deg)}
+.stagePath svg {width:42px;height:26px;align-self:center;color:var(--accent);grid-column:2;justify-self:end}
+.stagePath .highlight {stroke:#e88847}
+.stagePath button span {grid-column:1;grid-row:1;align-self:center;color:#45776c;font:13px/1.25 ui-monospace,Menlo,monospace}
+.stagePath button strong {grid-column:1/-1;font-size:17px;letter-spacing:-.25px;margin-top:6px}
+.stagePath button small {grid-column:1/-1;color:var(--muted);font-size:13px;margin-top:2px}
+.stagePath button:hover {border-color:var(--accent);background:#fcfffd}
+.stagePath button[aria-pressed=true] {color:white;background:#104d4c;border-color:#104d4c;box-shadow:0 5px 15px #07544915}
+.stagePath button[aria-pressed=true] :is(svg,small,span) {color:#bfe9d9}
+.routeDetail {display:grid;grid-template-columns:1fr 2.15fr 1.1fr;gap:28px;padding:19px 30px;border-top:1px solid var(--line);font-size:14px;line-height:1.6;color:#435e61}
+.routeDetail small {display:block;font:12px/1.5 ui-monospace,Menlo,monospace;letter-spacing:.06em;text-transform:uppercase;margin-bottom:5px;color:var(--accent)}
+.routeDetail b {display:block;font-weight:500;color:var(--ink)}
+.routeDetail a {font-size:13px;margin-right:13px;text-underline-offset:3px;display:inline-block;margin-top:4px}
+.sidePath {border-top:1px dashed #b9c9bf;font-size:13px;color:#485c5c;padding:12px 30px;gap:14px;background:#fdfbf6}
+.sidePath b {font-weight:600;color:#a85327}
+.sidePath b,.sidePath a {white-space:nowrap}
+.sidePath a {margin-left:auto}
+#annotation figcaption {margin:10px 0 32px}
+.tagBox {display:grid;grid-template-columns:30% minmax(0,1fr)}
+.tagMenu {padding:25px 20px 27px;border-right:1px solid var(--line);background:#f2f6f2}
+.tagMenuHead {justify-content:space-between;font-size:13px;color:#3d6560;font-weight:600;margin:0 9px 8px}
+.tagMenuHead small {font-size:12px;font-weight:400}
+.tagMenuHead:nth-child(3) {border-top:1px solid #ccdcd5;padding-top:20px;margin-top:20px}
+.tagMenu button {width:100%;justify-content:space-between;padding:8px 10px;font-size:15px;border-radius:6px}
+.tagMenu button b {font-size:14px;font-variant-numeric:tabular-nums}
+.tagMenu button:hover {background:#e4eee9}
+.tagMenu button[aria-pressed=true] {background:#174f4c;color:white}
+.tagPanel {padding:25px 32px 16px;min-width:0}
+.tagTitle {gap:8px;flex-wrap:wrap;min-height:35px}
+.tagTitle h3 {font-size:21px}
+.miniSwitch {gap:2px;font-size:13px;border:1px solid #cfded7;border-radius:7px;padding:3px;width:max-content}
+.miniSwitch[hidden] {display:none}
+.miniSwitch button {padding:3px 12px;white-space:nowrap}
+.miniSwitch button[aria-pressed=true] {background:#e2f0e9;color:#07584e;border-radius:4px;font-weight:600}
+#tagExplanation p {min-height:50px}
+.tagCoverage {gap:10px 25px;flex-wrap:wrap;padding:14px 0;border-bottom:1px solid #dbe5e0;font-size:13px;color:var(--muted)}
+.tagCoverage b {color:var(--ink);font-size:15px;font-variant-numeric:tabular-nums;margin-left:2px}
+#tagHistogram {max-height:245px;overflow-y:auto;scrollbar-color:#b0c7bb transparent;scrollbar-width:thin;margin:11px 0;padding-right:9px}
+.labelBar {font-size:14px;display:grid;grid-template-columns:minmax(90px,25%) 1fr 43px 66px;gap:15px;min-height:35px;align-items:center;text-align:right;font-variant-numeric:tabular-nums}
+.labelBar span:first-child {text-align:left}
+.labelBar span:last-child {color:var(--muted);font-size:13px}
+.labelTrack {height:10px;background:#edf2ee;overflow:hidden;border-radius:2px}
+.labelTrack i {display:block;height:100%;background:#308f7d;min-width:1px}
+#tagNote {font-size:12px;color:var(--muted);margin-top:15px}
+.pairs {background:#fff;border:1px solid #cdd9d4;border-radius:11px;margin-top:22px}
+.pairs summary {padding:17px 22px;cursor:pointer;font-weight:600;gap:13px}
+.pairs summary::-webkit-details-marker {display:none}
+.pairs summary:before {content:"+";font-size:21px;font-weight:400;line-height:1;color:var(--accent)}
+.pairs[open] summary:before {content:"−"}
+.pairs summary small {color:var(--muted);white-space:nowrap;font-weight:400;margin-left:auto;font-variant-numeric:tabular-nums}
+.pairBody {padding:0 24px 25px}
+.pairBody p {font-size:14px;color:var(--muted)}
+.pairBody .miniSwitch {margin:16px 0}
+#crossTable :is(th,td) {font-size:14px;padding:8px 10px}
+#crossTable tbody th {border-top:0;font-weight:500}
+#crossTable tfoot {font-weight:600;background:#edf5f1}
+#crossTable tfoot th {border-top:0}
+.tagLink {border-color:var(--accent)}
+@media(max-width:1010px) {
+  .nav nav {gap:13px;font-size:13px}
+  .stagePath {--lane:26px;padding:18px}
+  .stagePath button {padding:11px}
+  .stagePath button strong {font-size:15px}
+  .stagePath button small {font-size:12px}
+  .routeDetail,.journeyTop,.sidePath {padding-left:18px;padding-right:18px}
+  .inputs {gap:18px}
+  .routeDetail {gap:20px}
+  .tagMenu {padding:20px 12px}
+  .tagPanel {padding:19px}
+}
+@media(max-width:870px) {
+  .nav nav {display:none}
+  .inputs a {font-size:13px}
+  .stagePath button {padding:9px}
+  .tagMenu button {font-size:14px}
+  .labelBar {gap:8px}
+  .stagePath button svg {height:21px;width:33px}
+}
+@media(max-width:740px) {
+  .links {gap:6px}
+  .links a {padding:7px 10px}
+  .hero {padding:25px 0 22px}
+  .hero h2 {font-size:22px}
+  #pipeline .caption {text-align:left}
+  .journeyTop {flex-wrap:wrap;gap:10px;padding:13px}
+  .inputs {width:100%;gap:7px;justify-content:space-between}
+  .inputs a {font-size:12px;gap:4px}
+  .inputs svg {width:19px}
+  .stagePath {grid-template-columns:repeat(2,minmax(0,1fr));--lane:23px;padding:13px}
+  .stagePath button:nth-child(n) {grid-column:auto;grid-row:auto;padding:10px 12px}
+  .stagePath button:nth-child(3) {grid-column:2;grid-row:2}
+  .stagePath button:nth-child(4) {grid-column:1;grid-row:2}
+  .stagePath button:nth-child(7) {grid-column:2;grid-row:4}
+  .stagePath button:nth-child(8) {grid-column:1;grid-row:4}
+  .stagePath button:nth-child(n)::after {width:16px;left:calc(100% + var(--lane) / 2 - 7px);top:calc(50% - 6px);transform:none}
+  .stagePath button:nth-child(4n+3)::after {left:calc(0px - var(--lane) / 2 - 9px);transform:rotate(180deg)}
+  .stagePath button:nth-child(even)::after {left:calc(50% - 8px);top:calc(100% + var(--lane) / 2 - 5px);transform:rotate(90deg)}
+  .stagePath button strong {font-size:15px}
+  .routeDetail {grid-template-columns:1fr;gap:8px;padding:16px}
+  .routeDetail small {display:inline-block;margin:0 8px 0 0}
+  .routeDetail b {display:inline}
+  .routeDetail a {margin:4px 0 0 12px}
+  .sidePath {display:grid;grid-template-columns:1fr auto;gap:6px 8px;padding:13px 16px}
+  .sidePath span {grid-column:1/-1;grid-row:2}
+  .sidePath a {grid-column:2;grid-row:1}
+  .tagBox {grid-template-columns:1fr}
+  .tagMenu {border-right:none;border-bottom:1px solid var(--line);padding:13px}
+  .tagMenuHead {margin:0 3px 4px}
+  .tagMenuHead:nth-child(3) {padding-top:10px;margin-top:9px}
+  #textFields,#traceFields {display:grid;grid-template-columns:1fr 1fr;gap:3px}
+  .tagMenu button {background:#fcfdfa;padding:6px 8px;gap:4px;font-size:13px;text-align:left}
+  .tagPanel {padding:16px}
+  .tagTitle h3 {font-size:17px}
+  .miniSwitch button {padding:4px 8px}
+  .tagCoverage {display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .labelBar {grid-template-columns:minmax(78px,32%) 1fr 37px 53px;gap:6px;font-size:13px}
+  .labelBar span:last-child {font-size:12px}
+  .pairs summary {display:grid;grid-template-columns:auto 1fr;gap:5px 10px;font-size:14px;padding:15px}
+  .pairs summary small {grid-column:2;margin:0}
+  .pairBody {padding:0 14px 15px}
+}
+@media(max-width:510px) {
+  .links svg {display:none}
+  .links a {padding:6px 8px;font-size:12px}
+  .links {gap:5px}
+  .inputs a {display:grid;justify-items:center}
+  .stagePath button:nth-child(n) {padding:9px 8px}
+  .stagePath button strong {font-size:14px}
+  .stagePath button small {font-size:11px}
+}
+@media(max-width:380px) {
+  .links a {font-size:11px;padding:5px 7px}
+  .tagMenu button {font-size:12px}
+  .tagMenu button b {font-size:11px}
+  .inputs a {font-size:11px}
+}
