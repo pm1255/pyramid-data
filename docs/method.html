@@ -3,30 +3,55 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>一条演示如何成为训练样本 · Pyramid</title>
-  <meta name="description" content="从 453 帧的微波炉取物演示出发，追踪 Pyramid 的坐标对齐、质检、分层标注、轨迹聚类和采样实验。">
+  <title>Pyramid 具身数据平台 · 架构、自动标注与数据配比</title>
+  <meta name="description" content="Pyramid 具身数据平台的系统架构、数据契约、分型质检、自动标注与训练配比实验。">
   <link rel="icon" href="mark.svg" type="image/svg+xml">
   <link rel="stylesheet" href="publication.css">
-  <script defer src="publication.js"></script>
+  <script defer src="publication.js?v=6"></script>
+
+<link rel="stylesheet" href="platform.css">
+<link rel="stylesheet" href="annotation-figure.css">
+<link rel="stylesheet" href="mixing.css">
+<script src="alignment-data.js" defer></script>
+<script src="corpus.js?v=6" defer></script>
+<script src="words.js" defer></script>
+<script src="tags.js" defer></script>
+<script src="evidence-data.js" defer></script>
+<script src="study.js" defer></script>
+<script src="platform.js" defer></script>
+<script src="annotation-figure.js" defer></script>
+<script src="mixing.js" defer></script>
 </head>
 <body class="story">
 <header id="mast"></header>
 <main>
 <article lang="zh">
   <header>
-    <p class="eyebrow">Pyramid · 技术博客</p>
-    <h1>一条演示如何成为训练样本</h1>
-    <p class="deck">一段从微波炉取出餐盒的演示共有 453 帧。我们从中量出 30 段运动，自动核验只保留了一条动作描述。训练时，采样器又从这条记录里看到了 29 个样本。这三个数字分别在数什么？</p>
+    <p class="eyebrow">Pyramid　/　系统与实验</p>
+    <h1>Pyramid 具身数据平台</h1>
+    <p class="deck">如何让真机、仿真、手持 UMI 和第一视角视频进入同一套处理系统，同时保留它们各自能证明的事实？</p>
   </header>
-  <figure>
-    <video controls playsinline muted width="640" height="512" preload="none" src="media/samples/hifi.mp4" poster="media/samples/hifi.jpg" aria-label="HiFi-UMI-2K · A"></video>
-    <figcaption>记录 A 的头戴相机原片。拖到 7.36 秒查看右夹爪伸入的动作。源自 Simple World Lab / Simple AI 的 HiFi-UMI-2K，经截取和转码。 <a href="https://github.com/pm1255/pyramid-data/blob/main/docs/media/samples/README.md">HiFi · CC BY 4.0 ↗</a></figcaption>
-  </figure>
-
   <section>
-    <h2 id="architecture">平台如何保留每条样本的来路</h2>
-    <p>把这条来自 HiFi-UMI-2K 的记录叫作 A。操作员手持两个带定位标记的夹爪，采集设备以 25 Hz 记录位姿。即使没有摄像头，我们也能算出右夹爪移动了多少。要确认餐盒已经离开微波炉，就需要看画面。要确定夹爪接触到了什么，还需要另一种测量。</p>
-    <p>Pyramid 以一次连续采集为一条记录，保留来源、时间戳、任务和实际采到的信号。每条记录有固定的标识，运动窗再用起止帧定位。训练程序按需要读取不同清单。这样，视觉核验失败时，仍能使用可靠的位移。</p>
+    <h2 id="overview">01　平台解决什么问题</h2>
+    <p>一条真机记录里有电机指令，一段头戴视频里有动作和环境。采集端把它们写成表格和 MP4 后，训练端还要回答三个问题。同名的列是否使用同一坐标系？一次夹爪闭合能否证明已经接触？纯视频能贡献哪些监督？</p>
+    <p>我们把这三类判断分别交给源质检、标注核验和训练样本选择。Pyramid 让各模块通过稳定的片段标识、时间区间和版本化清单传递结果。一个模型没有看懂场景时，可靠的位移测量仍然有用。更换配比也无须重新转换视频。</p>
+    <p><strong>本次实验。</strong> 六个数据集清理后共有 1,141 条片段。1,132 条通过源质检，1,131 条至少保留一个监督字段，1,130 条满足本次双手位移预测的输入条件。联合采样在五次验证中四次领先，留出集没有出现收益。下文先说明平台如何产生这三个不同的样本集合，再讨论技术选择和实测结果。</p>
+  </section>
+  <section>
+    <h2 id="architecture">02　系统架构与模块分工</h2>
+    <p>本地平台有四个工作区。数据与质检、自动标注、分析与配比共享主流程。Ego2Robot 单独把视频变成仿真回放。图中的宽度表示采集层级，不能据此分配训练比例。</p>
+    <div class="system-map"></div>
+    <h3>工作区之间如何传递结果</h3>
+    <p>一次导入产生一个转换批次。源数据按片段写入并回读，合并后保留来源批次和内容摘要。标注任务遍历完整清单，待复核记录可供诊断，发布时还会检查源状态。分析前重验来源和标注摘要，再把训练集合冻结到新的运行目录。由此可以从一次抽样反查到原片。</p>
+    <div class="lineage"><code>draws.jsonl</code> 中的抽样窗对 → <code>train.jsonl</code> 中的片段概率 → <code>measurements.jsonl</code> 中的起止帧 → <code>manifest.jsonl</code> 中的源记录和质检报告</div>
+    <p>本体转换另存关节估计、合成视频和跟踪诊断。一次成功的仿真复验不会改写原片的动作列，也不会让它自动进入动作训练池。</p>
+    <details class="technical-index"><summary>展开十个分析模块、输入输出与实现文件</summary><div class="module-list"></div></details>
+    <p><a href="index.html?lang=zh#run">启动本地平台</a>　·　<a href="index.html?lang=zh#cases">查看八组原片与处理结果</a>　·　<a href="https://github.com/pm1255/pyramid-data/blob/main/pyramid/server.py">本地服务实现</a></p>
+  </section>
+  <section>
+    <h2 id="contract">03　数据契约与准入规则</h2>
+    <p>五个适配器把真机、仿真、第一视角、通用 UMI 和原生 HiFi 输入映射到 <a href="https://github.com/pm1255/pyramid-data/blob/main/pyramid/model.py">Episode</a>。每条记录携带时钟、观测、相机、任务、元数据和有效位。按 LeRobot v3 风格保存，缺少的信号保持缺失。下游读取的是实际存在且通过检查的字段。</p>
+    <p>在 <a href="https://github.com/pm1255/pyramid-data/blob/main/pyramid/merge.py">合并阶段</a>，先按采集身份定位潜在重复。对时钟、任务、夹爪、动作、有效位和位姿继续逐项比较。四元数 q 和 −q 可表示同一姿态，不能按分量直接断定冲突。比对一致的三条 HiFi 记录保留原生分片版本。</p>
     <div class="table-wrap">
       <table>
         <thead><tr><th scope="col">环节</th><th scope="col">留下的文件</th><th scope="col">可以查到什么</th></tr></thead>
@@ -42,9 +67,15 @@
   </section>
 
   <section>
-    <h2 id="coordinates">两只手为什么要共用一个原点</h2>
+    <h2 id="coordinates">04　格式转换与分型质检</h2>
+    <p>把这条来自 HiFi-UMI-2K 的记录叫作 A。操作员手持两个带定位标记的夹爪，采集设备以 25 Hz 记录位姿。即使没有摄像头，我们也能算出右夹爪移动了多少。要确认餐盒已经离开微波炉，就需要看画面。要确定夹爪接触到了什么，还需要另一种测量。</p>
+  <figure>
+    <video controls playsinline muted width="640" height="512" preload="none" src="media/samples/hifi.mp4" poster="media/samples/hifi.jpg" aria-label="HiFi-UMI-2K · A"></video>
+    <figcaption>记录 A 的头戴相机原片。拖到 7.36 秒查看右夹爪伸入的动作。源自 Simple World Lab / Simple AI 的 HiFi-UMI-2K，经截取和转码。 <a href="https://github.com/pm1255/pyramid-data/blob/main/docs/media/samples/README.md">HiFi · CC BY 4.0 ↗</a></figcaption>
+  </figure>
     <p>假如把两只手各自的起点都归零，第一帧里它们的距离就消失了。对于已经确认工具轴和双手共同参考系的 HiFi、Hy 记录，我们先用矩阵 C 统一工具局部轴，再用首个有效右手位姿 (p₀, R₀) 建立片段坐标系。双手的状态和有效绝对目标做同一变换。</p>
     <p class="equation">p′ = R₀ᵀ (p − p₀) <br> R′ = R₀ᵀ R C</p>
+    <div class="coord-figure"></div>
     <p>位置用米，旋转存为 xyzw 顺序的四元数。我们保存轴映射和锚点，再用写入精度反算原位姿。A 的最大位置往返误差是 0.037 微米，452 对相邻帧的绝对目标也都与后继状态一致。小误差只验证<a href="https://github.com/pm1255/pyramid-data/blob/main/pyramid/frames.py">变换可逆</a>，跨设备的工具测量点仍可能不同。另一个 FastUMI 样本通过了全部 411 对动作检查，但缺少双手共同原点和工具轴映射的依据。我们保留了原值，将它暂时隔离。</p>
     <p>质检程序会重新打开写出的文件。第一视角视频逐帧解码，比较显示时间与采集时间，同时检查黑屏和画面冻结。关节记录还要检查单位、指令停滞与越界。真机 SO-101 的一条记录中，指令最长连续 2.73 秒未变，单位也有待确认。直接把数值当成弧度会影响后续判断。</p>
     <figure>
@@ -71,10 +102,14 @@
     </figure>
     <p>图中的连续越界值得先核对量程和单位。若把数据直接截到 [0, 1]，连续的变化就可能变成一串相同的指令，给下一项质检制造新的问题。本次 9 条待复核记录包括 6 条 FastUMI、1 条仿真和 2 条真机记录，原始读数全部保留。</p>
     <p><a href="index.html?lang=zh#cases">切换查看 HiFi、EgoTouch、ALOHA 和 SO-101 的源视频</a>。SO-101 的质检只用到关节数据。对应的视频是在质检后关联的，方便对照。</p>
+    <div class="qa-plot"></div>
+    <p class="measure-note">每个来源单独定标。点图查看其 20 个区间的帧范围、数值与阈值。</p>
   </section>
 
   <section>
-    <h2 id="annotation">一条子任务里有六段运动</h2>
+    <h2 id="annotation">05　自动标注与证据核验</h2>
+    <h3>P0　动作边界与语义核验</h3>
+    <p>运动事件、夹爪变化、光流与 <a href="https://github.com/hu-zijing/VAGA">VAGA-ABD</a> 的缓存预测共同提出边界。当不同信号在前后 0.18 秒内支持同一边界时，提高其得分。常规切点至少相隔 0.4 秒，有效性断点强制保留。记录 A 有 49 个 VAGA 候选、9 个视觉事件、13 个夹爪事件和 12 个运动事件。融合后得到含首尾在内的 27 个边界，再按约 1 秒的目标细分，形成 30 个实测窗。</p>
     <p>借鉴 <a href="https://www.pi.website/blog/pi1">π₁</a> 对任务和运动两个时间尺度的处理，我们分别标注局部目标和短时动作。先找运动变化、夹爪开合与视觉事件的边界，把较长区间的端点对齐到运动窗边界。无效区间强制断开。对区间 [184, 200)，我们使用第 184 到 200 帧的 17 个状态计算 16 次转移，持续 0.64 秒。下一个窗从第 200 帧开始。</p>
     <p><strong>子任务要有可观察的结束条件。</strong> Qwen3-VL-4B-Instruct 根据按时间排列的画面提出目标、物体、完成条件和结果。另一次请求交给 8B-Instruct 核验。A 的五个候选中，只保留第 184 至 275 帧的“取出容器”。完成条件是容器离开微波炉。只有已核验且判定成功的目标才导出末帧图像。</p>
     <figure>
@@ -89,13 +124,18 @@
 </svg>
       <figcaption>图 2　同一子任务内六个窗的净位移。方向取净位移较大一侧在片段坐标系中的主轴。第 228 至 247 帧右手净移 8.19 厘米，夹爪开度保持稳定。<a href="explorer.html?lang=zh#annotation">逐窗查看证据帧</a></figcaption>
     </figure>
-    <p><strong>Motion CoT 记录手如何配合。</strong> 模型在已核验的子任务内描述起始关系、左右手动作和预期变化。<a href="https://github.com/pm1255/pyramid-data/blob/main/pyramid/annotation/quality.py">检查程序</a>要求动作区间落在父区间内，证据帧包含两个端点且属于父任务的证据集，并对照可用的测量。图 2 只有第一窗通过语义核验。右夹爪伸入并收拢，右手净移 2.08 厘米，左手净移 1.08 厘米。</p>
+    <p><strong>Motion CoT 记录手如何配合。</strong> 模型在已核验的子任务内描述起始关系、左右手动作和预期变化。<a href="https://github.com/pm1255/pyramid-data/blob/main/pyramid/annotation/quality.py">检查程序</a>要求动作区间落在父区间内，证据帧包含两个端点且属于父任务的证据集，并对照可用的测量。图 2 的六个运动窗中，只有 F184–200 通过语义核验。右夹爪伸入并收拢，右手净移 2.08 厘米，左手净移 1.08 厘米。</p>
     <p>这里留下了一处错误线索。动作描述提到了“桌下”，父任务却指向微波炉。两个模型可能共享错误，当前检查漏过了这处场景冲突。夹爪收拢也无法证明抓住餐盒。接触字段只接受有效触觉或仿真事件。</p>
     <p>在另一个 EgoTouch 柜门片段里，画面能支持门关上了，却无法确定物品已按要求放好。这条纯视频贡献了两条动作描述，左右手位移都留空。整个批次共有 26,271 个实测窗，只有 8 条记录附有视频证据，其中 2 条通过语义核验，共产出 2 个子任务、3 条 Motion CoT，传感器接触标签为 0。流程无需人工逐帧精标，目前也没有独立真值来估计语义准确率。</p>
+    <h3>P1　空间候选、接触与子目标图</h3>
+    <p>复核器另看证据帧，冲突时只重试相关窗口。父任务获准保留时，缺少依据的动作仍可单独被拒绝。8 条有视频的记录产生了 28 个子任务提案，最终核验通过 2 个。最后一次复验把可用的 Motion CoT 从 5 条减至 3 条。两个成功子任务各保留一张真实终帧作离线监督。训练时不能把未来目标图当成策略当前的观测。</p>
+    <div class="annotation-figure"></div>
+    <p>这次 OpenCV 产生了 6 条跟踪记录，另有 4,087 条由夹爪闭合得到的候选。4,093 条空间记录中没有一条能确认接触。Grounding DINO 和 SAM 2.1 是可选后端。几何模块可以用同帧掩码内距工具投影 6 像素以内的前景点提出二维候选，只有触觉或仿真事件才能确认接触。如果该侧在闭合期间有接触事件且位姿有效，还能保留抓取位姿候选。</p>
+    <p>运动原语和目标终帧的设计借鉴 <a href="https://github.com/qshou-coder/HALO">HALO</a>，定量运动与意图分离参考 <a href="https://ego-lap.github.io/">EgoLAP</a>，交互证据字段参考 <a href="https://github.com/Sage-PhysicalAI/RoboInter">RoboInter</a>。字段发布和交叉核验由 Pyramid 实现。</p>
   </section>
 
   <section>
-    <h2 id="tags">“取出”这个标签丢掉了哪些信息</h2>
+    <h2 id="tags">06　离散标签与覆盖范围</h2>
     <p>从微波炉取出餐盒和取出牙刷都能匹配“取出”。如果只按任务名统计，左手主导的短动作和双手配合的长动作会被并在一起。我们把标签分成两组，保留词语在原指令中的位置和运动窗在原记录中的位置。</p>
     <div class="table-wrap">
       <table>
@@ -110,10 +150,11 @@
     </div>
     <p><a href="https://github.com/pm1255/pyramid-data/blob/main/pyramid/analysis_tags.py">中英文词表</a>优先匹配同一起点的较长短语，保留多项命中，单值视图取首项。全库命中 20 种技能和 47 类物体，但只有 2 条指令明确提到场景。把微波炉推断成厨房，会人为增加厨房样本的计数。</p>
     <p>一个窗内，平移达到 3 厘米、转动达到 10° 或夹爪变化，任一条件成立就算该手活动。净位移不足 5 毫米时不分方向。整段的运动形式、活动侧与方向分别取已知窗的众数，并列取先出现者，开合则汇总全部事件。A 的 30 个窗中，+X 只有 10 票，−Z 有 9 票。若用整段的 +X 监督子任务的第一窗，就会把实测的 −Z 标错。<a href="explorer.html?lang=zh#tags">查看八维分布与交叉统计</a>。</p>
+    <div class="facet-figure"></div>
   </section>
 
   <section>
-    <h2 id="embodiment">从头戴相机到双臂，误差相对谁计算</h2>
+    <h2 id="embodiment">07　第一视角到机器人回放</h2>
     <p>如果把纯视频转换成机器人轨迹，能否加入位移预测？我们另取了一段 Humanola 切胡萝卜的实拍视频。仅输入左目 RGB，用 MediaPipe 跟踪双手，通过背景特征估计相机的平面运动，再用手在画面中的大小和近似水平的桌面估计深度。这个假设会受手部遮挡和高度变化影响。</p>
     <figure>
       <video width="1536" height="480" controls playsinline muted preload="none" poster="media/humanola-004-frame0.jpg" src="media/humanola-004-comparison.mp4" aria-label="左侧实拍切胡萝卜，右侧双臂 Panda 仿真"><a href="media/humanola-004-comparison.mp4">打开对比视频</a></video>
@@ -123,10 +164,13 @@
     <p>我们又让 UR5e 和 KUKA iiwa 14 追踪同一组目标。初次搜索 iiwa 底座位置时，评分只惩罚双臂之间的碰撞，漏掉了同一条臂上的接触。即使末端误差在阈值内，夹爪支架仍在 164 帧碰到第五连杆。把自碰撞计入评分、扩大底座间距搜索后，复验时在 250 帧和 2,241 个插值点上都没有再检出接触。</p>
     <p>还有个容易漏看的瞬间。iiwa 的位置误差第 95 百分位约为 0.30 毫米，第 91 帧却达到 24.86 毫米。该帧求解器原本要求某个关节在 1/30 秒内转动 39.45°，我们把单步变化限制到 14°，末端只好偏离目标。底座位置用这段视频本身拟合，不能据此评价机型优劣。<a href="https://github.com/pm1255/pyramid-data/blob/main/guides/arm-study.md">查看三套模型、阈值与复现步骤</a>。</p>
     <p>本次只做仿真，刀具接触和切割结果都没有验证。回放的训练权重为零，单独统计。<a href="explorer.html?lang=zh#embodiment">定位误差峰值</a>，或<a href="index.html?lang=zh#embodiment">比较不同机械臂</a>。</p>
+    <h3>换个场景，回放还能通过吗？</h3>
+    <p>同一对 Panda 在整理衣物时通过了 120 帧，打开麦片盒时通过了 150 帧。到了水槽，120 帧只有 70 帧通过。原片 F1904 要求关节单步转动 102.63°，触发 14° 限制，末端偏差达到 358.84 毫米。对相邻帧插值后还在 5 个区间检出接触。<a href="index.html?lang=zh#transfers">对照三次实跑</a>。</p>
+    <figure><video controls playsinline muted width="1536" height="480" preload="none" src="media/transfer/007.mp4" poster="media/transfer/007.jpg"></video><figcaption><a href="https://github.com/pm1255/pyramid-data/blob/main/docs/media/transfer/README.md">Humanola, Inc. · 007 · CC BY 4.0 · RGB / Panda · F1845–1964</a></figcaption></figure>
   </section>
 
   <section>
-    <h2 id="sampling">同样是取餐盒，为什么抽样概率不同</h2>
+    <h2 id="sampling">08　聚类、梯度与采样概率</h2>
     <p><a href="https://www.spirit-ai.com/research/spirit-v1-8#section-2">Spirit v1.8</a> 从轨迹覆盖和梯度方向分析数据配比。我们把问题缩小到一个可以在 CPU 上验证的预测任务。输入当前窗双手各三维的位移和时长，经过 16 个 tanh 隐藏单元，预测下一窗的六个位移分量。损失是跨窗对、跨坐标轴的均方误差，单位 cm²。</p>
     <p>同一记录内首尾相接的两个有效窗构成一个样本。A 的 30 个连续窗给出 29 对。按源记录分组划分后，训练集有 904 条、20,103 对，验证集有 113 条、2,604 对，测试集有 113 条、2,434 对。训练中每个窗对均匀抽样的概率约为百万分之 49.74。</p>
     <p><strong>覆盖。</strong> 将双手轨迹按时间分成 16 段，分别统计相对位置、速度、局部角速度、路径速率与转动速率，加上 9 个全局统计量，得到 361 维向量。只在训练集估计缩放参数、拟合 12 个聚类中心。<a href="index.html?lang=zh#atlas">查看 1,130 条轨迹的投影</a>。八个离散标签中，只有主技能直接参与内置权重。记主技能与轨迹簇各自在训练窗对中的占比为 s 和 c。</p>
@@ -143,10 +187,11 @@
       </table>
     </div>
     <p>两条记录同属 C08，主技能也相同，覆盖项完全一样。B 的梯度方向更接近验证梯度，每个窗对被抽中的机会比 A 高约 31.8%。但 B 少了 7 个窗对，算到整条记录上，两者被抽中的概率几乎相等。<a href="explorer.html?lang=zh#trace">切换配方对比 A、B 和取牙刷的 C</a>。</p>
+    <div class="mix-figure"></div>
   </section>
 
   <section>
-    <h2 id="results">验证集领先，为什么还保留均匀采样</h2>
+    <h2 id="results">09　留出测试与补采决策</h2>
     <p>主实验固定随机种子 42，四种配方从同一预热参数开始，重置 Adam 状态，学习率 0.01，每步抽 128 对，训练 200 步。配方之间共用随机分位数。我们按最终验证损失选出一种配方，只将它和均匀基线送入留出测试。</p>
     <figure>
       <svg width="100%" viewBox="0 0 640 314" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="联合配方与均匀基线的验证误差差值，20 步后更高，40 步至 200 步各检查点更低" fill="#18232f" font-size="16" font-family="inherit" style="font-variant-numeric:tabular-nums"><title>联合配方与均匀基线的验证误差差值，20 步后更高，40 步至 200 步各检查点更低</title>
@@ -188,19 +233,31 @@
 </article>
 <article lang="en">
   <header>
-    <p class="eyebrow">Pyramid · Technical report</p>
-    <h1>How a demonstration becomes a training example</h1>
-    <p class="deck">A 453-frame recording of someone taking a food container out of a microwave yielded 30 measured movements. Our automatic checks accepted one motion description. The sampler found 29 training examples. What does each number count?</p>
+    <p class="eyebrow">Pyramid　/　Systems and experiments</p>
+    <h1>Pyramid for embodied data</h1>
+    <p class="deck">How can a platform combine robot logs, simulation, handheld UMI and ego video while preserving what each recording can actually establish?</p>
   </header>
-  <figure>
-    <video controls playsinline muted width="640" height="512" preload="none" src="media/samples/hifi.mp4" poster="media/samples/hifi.jpg" aria-label="HiFi-UMI-2K · A"></video>
-    <figcaption>Head camera from recording A. At 7.36 s the right gripper reaches in. Excerpted and transcoded from HiFi-UMI-2K by Simple World Lab / Simple AI. <a href="https://github.com/pm1255/pyramid-data/blob/main/docs/media/samples/README.md">HiFi · CC BY 4.0 ↗</a></figcaption>
-  </figure>
-
   <section>
-    <h2 id="architecture-en">Following a sample back to its source</h2>
-    <p>We’ll call this HiFi-UMI-2K recording A. An operator holds two tracked grippers, with poses recorded at 25 Hz. We can measure how far the right gripper moved even if we turn the camera off. To see the container clear the microwave, we need images. Establishing physical contact takes another kind of measurement.</p>
-    <p>Pyramid stores a continuous recording as an episode with a source identity, timestamps, a task and the signals actually recorded. An episode ID and two frame numbers locate each motion window. Training jobs read separate manifests for the supervision they need. A displacement can survive even if its visual description fails verification.</p>
+    <h2 id="overview-en">01　The problem</h2>
+    <p>A robot log contains motor commands. A head camera sees manipulation in context. Saving both as tables and video leaves a learner with three questions. Do similarly named columns share a coordinate frame? Does closing a gripper establish contact? Which supervision can a camera supply on its own?</p>
+    <p>Pyramid separates source checks, field verification and training eligibility. Modules exchange episode identities, time intervals and versioned manifests. A failed visual review can leave displacement measurements intact. Changing a sampling rule does not require another video conversion.</p>
+    <p><strong>Study summary.</strong> Across six datasets, 1,132 of 1,141 unique episodes passed source checks. At least one supervision field survived in 1,131. The bimanual prediction task could use 1,130. A combined sampler won four of five validation runs without improving held-out error. We explain how the platform produced these distinct populations before examining each algorithm.</p>
+  </section>
+  <section>
+    <h2 id="architecture-en">02　System architecture</h2>
+    <p>Four workspaces share a local service. Source inspection, annotation and analysis form the main path. Ego2Robot produces a separate replay. Tier widths represent capture profiles and carry no training weights.</p>
+    <div class="system-map"></div>
+    <h3>What crosses each boundary</h3>
+    <p>Each import produces a batch. Files are decoded after writing. Merged episodes retain their origin and content checksum. Annotation reads the full manifest so held records can appear in diagnostics. Release checks the source decision again. Analysis verifies source and annotation digests before writing a new run. These links let us trace an individual draw back to its recording.</p>
+    <div class="lineage">Window pair in <code>draws.jsonl</code> → episode probability in <code>train.jsonl</code> → frame interval in <code>measurements.jsonl</code> → original unit and quality report in <code>manifest.jsonl</code></div>
+    <p>The replay workspace saves inferred joints, rendered video and tracking residuals separately. Even a passing simulation leaves the source action columns and training eligibility unchanged.</p>
+    <details class="technical-index"><summary>Ten analysis modules, outputs and implementation links</summary><div class="module-list"></div></details>
+    <p><a href="index.html?lang=en#run">Run locally</a>　·　<a href="index.html?lang=en#cases">Eight recordings and outcomes</a>　·　<a href="https://github.com/pm1255/pyramid-data/blob/main/pyramid/server.py">Local service</a></p>
+  </section>
+  <section>
+    <h2 id="contract-en">03　Data contracts and admission</h2>
+    <p>Five adapters map robot, simulation, ego, UMI and native HiFi inputs to an <a href="https://github.com/pm1255/pyramid-data/blob/main/pyramid/model.py">Episode</a>. Each carries a clock, observations, cameras, task, metadata and validity masks. Storage follows a LeRobot v3-style layout. Missing signals remain absent. A downstream job selects only available and verified fields.</p>
+    <p>During <a href="https://github.com/pm1255/pyramid-data/blob/main/pyramid/merge.py">merging</a>, source identity flags possible duplicates. We compare tasks, clocks, grippers, actions, masks and poses, accounting for equivalent quaternions q and −q. We retained the native shard for three equivalent HiFi records.</p>
     <div class="table-wrap">
       <table>
         <thead><tr><th scope="col">Stage</th><th scope="col">Files</th><th scope="col">What they tell us</th></tr></thead>
@@ -216,9 +273,15 @@
   </section>
 
   <section>
-    <h2 id="coordinates-en">Why both hands need one origin</h2>
+    <h2 id="coordinates-en">04　Conversion and source checks</h2>
+    <p>We’ll call this HiFi-UMI-2K recording A. An operator holds two tracked grippers, with poses recorded at 25 Hz. We can measure how far the right gripper moved even if we turn the camera off. To see the container clear the microwave, we need images. Establishing physical contact takes another kind of measurement.</p>
+  <figure>
+    <video controls playsinline muted width="640" height="512" preload="none" src="media/samples/hifi.mp4" poster="media/samples/hifi.jpg" aria-label="HiFi-UMI-2K · A"></video>
+    <figcaption>Head camera from recording A. At 7.36 s the right gripper reaches in. Excerpted and transcoded from HiFi-UMI-2K by Simple World Lab / Simple AI. <a href="https://github.com/pm1255/pyramid-data/blob/main/docs/media/samples/README.md">HiFi · CC BY 4.0 ↗</a></figcaption>
+  </figure>
     <p>Zero each hand at its own starting point and the distance between the hands disappears in frame zero. For HiFi and Hy recordings with known tool axes and a verified shared frame, we use a matrix C to standardize the local axes. The first valid right-hand pose after this change, (p₀, R₀), defines the episode frame. We apply the same transform to both hands and all valid absolute targets.</p>
     <p class="equation">p′ = R₀ᵀ (p − p₀) <br> R′ = R₀ᵀ R C</p>
+    <div class="coord-figure"></div>
     <p>We store metres and xyzw quaternions, keep the basis and anchor, then invert the transform at storage precision. A’s largest round-trip position error was 0.037 micrometres. All 452 absolute targets agreed with their next states. This checks the <a href="https://github.com/pm1255/pyramid-data/blob/main/pyramid/frames.py">reversibility of the transform</a>. Devices can still track different physical points. A FastUMI example passed all 411 neighbouring action checks, yet lacked evidence for the shared origin and tool axes. We kept its native values and withheld it from training.</p>
     <p>The checker reopens the written files. For first-person videos it decodes every frame, compares presentation time with the source clock and looks for blackouts and frozen images. For joint recordings, it also checks units, command holds and limits. On one physical SO-101, the command stayed constant for 2.73 seconds. The units were unconfirmed. Assuming radians would affect the interpretation of the joint motion.</p>
     <figure>
@@ -245,10 +308,14 @@
     </figure>
     <p>A sustained violation like this warrants checking the scale and units first. Clipping to [0, 1] can turn varying values into repeated commands and create a second problem. We kept the original readings for all nine episodes under review, six FastUMI, one simulation and two physical robot episodes.</p>
     <p><a href="index.html?lang=en#cases">Compare the source videos</a> for HiFi, EgoTouch, ALOHA and SO-101. The SO-101 checks used joint data alone. We linked the matching video afterwards for inspection.</p>
+    <div class="qa-plot"></div>
+    <p class="measure-note">Each source uses its own scale. Open any series to inspect its 20 time bins.</p>
   </section>
 
   <section>
-    <h2 id="annotation-en">Six movements inside one subtask</h2>
+    <h2 id="annotation-en">05　Automatic annotation</h2>
+    <h3>P0 · Temporal segmentation and semantic verification</h3>
+    <p>Motion events, gripper changes, optical flow and cached <a href="https://github.com/hu-zijing/VAGA">VAGA-ABD</a> predictions generate candidate boundaries. Events from different sources within 0.18 seconds reinforce each other. Ordinary cuts are at least 0.4 seconds apart. Validity changes always force a cut. In recording A, 49 VAGA, 9 visual, 13 gripper and 12 motion events led to 27 boundaries including the endpoints. Refinement towards one-second windows yielded 30 measurements.</p>
     <p>Taking a cue from the task and motion timescales in <a href="https://www.pi.website/blog/pi1">π₁</a>, we label local goals and short movements separately. We find boundaries from motion changes, gripper events and visual cues. We snap longer intervals to window edges and break at invalid spans. The interval [184, 200) uses 17 states from frame 184 through 200 for 16 transitions over 0.64 seconds. The next window starts at frame 200.</p>
     <p><strong>A subtask needs a visible completion criterion.</strong> Qwen3-VL-4B-Instruct reads ordered frames and proposes a goal, object, criterion and outcome. A separate request to 8B-Instruct checks them. Of five proposals for A, one survived, taking the container out over frames 184–275. The container must clear the microwave. Only a verified goal marked successful yields an endpoint image.</p>
     <figure>
@@ -263,13 +330,18 @@
 </svg>
       <figcaption>Figure 2. Net displacement in six windows. We report the dominant episode axis of the hand with the larger displacement. From frame 228 to 247 the right hand moved 8.19 cm while aperture stayed steady. <a href="explorer.html?lang=en#annotation">Inspect the evidence frames</a>.</figcaption>
     </figure>
-    <p><strong>Motion CoT describes how the hands work together.</strong> Within an accepted subtask, the model describes the starting relation, each hand’s action and the intended change. The <a href="https://github.com/pm1255/pyramid-data/blob/main/pyramid/annotation/quality.py">verifier</a> checks available measurements, containment within the parent interval, and evidence covering both endpoints drawn from the parent evidence set. Only the first window in Figure 2 passed the semantic checks. The right gripper reached in and narrowed. Net displacement was 2.08 cm on the right and 1.08 cm on the left.</p>
+    <p><strong>Motion CoT describes how the hands work together.</strong> Within an accepted subtask, the model describes the starting relation, each hand’s action and the intended change. The <a href="https://github.com/pm1255/pyramid-data/blob/main/pyramid/annotation/quality.py">verifier</a> checks available measurements, containment within the parent interval, and evidence covering both endpoints drawn from the parent evidence set. Of the six windows in Figure 2, only F184–200 passed the semantic checks. The right gripper reached in and narrowed. Net displacement was 2.08 cm on the right and 1.08 cm on the left.</p>
     <p>One discrepancy slipped through. The motion description placed the action under a table while the subtask named a microwave. Both models can share errors. Closing the gripper also leaves the grasp uncertain. A contact label requires a valid tactile or simulator event.</p>
     <p>In an EgoTouch clip we could see a cabinet door close. Whether the items were put away as instructed remained unclear. The video supplied two motion descriptions and no measured hand displacements. Across the batch, we obtained 26,271 measured windows. Eight episodes had linked video, two passed semantic checks and together supplied two subtasks and three Motion CoT records. No sensor contacts were accepted. The pipeline needs no manual frame labels. We lack independent ground truth for semantic accuracy.</p>
+    <h3>P1 · Spatial evidence, contact and goal frames</h3>
+    <p>The reviewer receives different frames and can retry affected intervals. Unsupported motion stays out even when the parent goal survives. Across eight videos, 28 proposed subtasks yielded two verified goals. The final recheck reduced the accepted Motion CoT count from five to three. It retained two successful terminal images for offline supervision. A future image must never become an observation at an earlier policy step.</p>
+    <div class="annotation-figure"></div>
+    <p>OpenCV supplied six tracking records. Grounding DINO and SAM 2.1 are optional backends. The other 4,087 spatial records describe gripper closure. None of the 4,093 records is a confirmed contact. Geometry can associate a projected tool point with a mask within six pixels. Releasing a physical contact needs tactile or simulator evidence. A valid pose at such an event can support a grasp-pose candidate.</p>
+    <p><a href="https://github.com/qshou-coder/HALO">HALO</a> informed the primitive and terminal-frame design. <a href="https://ego-lap.github.io/">EgoLAP</a> informed the separation of measured motion and intent. <a href="https://github.com/Sage-PhysicalAI/RoboInter">RoboInter</a> informed interaction fields. Pyramid implements its own release checks.</p>
   </section>
 
   <section>
-    <h2 id="tags-en">What the label “take out” leaves out</h2>
+    <h2 id="tags-en">06　Labels and coverage</h2>
     <p>Removing a food container and retrieving a toothbrush both match “take out”. Counting by task alone merges a short left-handed movement and a long coordinated sequence. We retain two sets of labels, with offsets into the instruction for one and frame ranges for the other.</p>
     <div class="table-wrap">
       <table>
@@ -284,10 +356,11 @@
     </div>
     <p>The <a href="https://github.com/pm1255/pyramid-data/blob/main/pyramid/analysis_tags.py">English and Chinese vocabulary</a> favours the longer phrase at a given offset and preserves multiple matches. Single-value summaries keep the first match. We saw 20 skills and 47 object categories, yet only two instructions named a scene. Inferring a kitchen from every microwave would inflate kitchen counts.</p>
     <p>A hand counts as active when it translates at least 3 cm, rotates at least 10° or changes its gripper signal. Net motion below 5 mm has negligible direction. We take the most frequent known motion, activity and direction across windows, breaking ties by first occurrence. We pool gripper events. Of A’s 30 windows, just 10 voted for +X and nine for −Z. Applying +X to the first window would overwrite its measured −Z. <a href="explorer.html?lang=en#tags">Explore all eight distributions</a>.</p>
+    <div class="facet-figure"></div>
   </section>
 
   <section>
-    <h2 id="embodiment-en">What does replay error measure?</h2>
+    <h2 id="embodiment-en">07　Retargeting ego video</h2>
     <p>Could a robot trajectory derived from video enter the displacement experiment? We took a separate Humanola clip of a person slicing carrots. Using only the left RGB camera, we tracked both hands with MediaPipe and estimated planar camera motion from background features. Apparent hand size and an approximately horizontal work surface supplied depth estimates. Occlusion and changes in hand height can upset these assumptions.</p>
     <figure>
       <video width="1536" height="480" controls playsinline muted preload="none" poster="media/humanola-004-frame0.jpg" src="media/humanola-004-comparison.mp4" aria-label="Recorded carrot slicing on the left and simulated dual Panda arms on the right"><a href="media/humanola-004-comparison.mp4">Open the comparison video</a></video>
@@ -297,10 +370,13 @@
     <p>We tracked the same targets with UR5e and KUKA iiwa 14. The first iiwa base search penalized contacts between arms but missed contact within an arm. Despite acceptable tool positions, a gripper mount touched link 5 on 164 frames. We added self-contact to the score and widened the base search. The next audit found no contacts in 250 frames and 2,241 interpolated samples.</p>
     <p>The iiwa’s 95th percentile error was about 0.30 mm, yet it missed by 24.86 mm at frame 91. A joint would have needed to move 39.45° in 1/30 s. Our 14° step limit made the tool fall short. Because the mounts were fitted to this clip, these results cannot rank the arms. <a href="https://github.com/pm1255/pyramid-data/blob/main/guides/arm-study.md">Models, limits and reproduction</a>.</p>
     <p>We ran this in simulation. Knife contact and cutting success remain unverified. Replay receives zero training weight and stays outside the study counts. <a href="explorer.html?lang=en#embodiment">Inspect the peak error</a> or <a href="index.html?lang=en#embodiment">compare robot arms</a>.</p>
+    <h3>A replay that fails</h3>
+    <p>The same Panda pair passed all 120 recorded states for a folded shirt and 150 for a cereal box. At the sink, only 70 of 120 states passed. At source frame 1904 a 102.63° request hit the 14° step limit. The tool missed by 358.84 mm. Interpolation found contacts in five intervals. <a href="index.html?lang=en#transfers">Compare all three runs</a>.</p>
+    <figure><video controls playsinline muted width="1536" height="480" preload="none" src="media/transfer/007.mp4" poster="media/transfer/007.jpg"></video><figcaption><a href="https://github.com/pm1255/pyramid-data/blob/main/docs/media/transfer/README.md">Humanola, Inc. · 007 · CC BY 4.0 · RGB / Panda · F1845–1964</a></figcaption></figure>
   </section>
 
   <section>
-    <h2 id="sampling-en">Two similar demonstrations, two sampling probabilities</h2>
+    <h2 id="sampling-en">08　Clustering, gradients and sampling</h2>
     <p><a href="https://www.spirit-ai.com/research/spirit-v1-8#section-2">Spirit v1.8</a> examines trajectory coverage and gradient directions to inform data mixtures. We tested a narrower question on a CPU. Given each hand’s 3D displacement in the current window and its duration, a network with 16 tanh hidden units predicts six displacement components for the next window. We average squared error across pairs and axes in cm².</p>
     <p>Two adjacent valid windows in the same episode form one sample. A’s 30 windows yield 29 pairs. Grouping by source recording gave 904 training episodes with 20,103 pairs, 113 validation episodes with 2,604 pairs and 113 test episodes with 2,434 pairs. Under uniform sampling each training pair has about 49.74 chances per million draws.</p>
     <p><a href="index.html?lang=en#atlas">Explore the two-dimensional projection of 1,130 trajectories</a>.</p>
@@ -318,10 +394,11 @@
       </table>
     </div>
     <p>Both demonstrations involve taking out a food container. They share a skill and cluster C08, so coverage is identical. B’s gradient aligns more closely with validation, giving each pair a 31.8% higher chance than A’s. B also has seven fewer pairs. The probabilities of drawing the two episodes end up almost identical. <a href="explorer.html?lang=en#trace">Switch recipes and compare A, B and the toothbrush example C</a>.</p>
+    <div class="mix-figure"></div>
   </section>
 
   <section>
-    <h2 id="results-en">Why keep uniform sampling after a validation win?</h2>
+    <h2 id="results-en">09　Evaluation and collection priorities</h2>
     <p>For seed 42 all four recipes started at the same warm-up weights with fresh Adam moments. Each ran for 200 updates at a learning rate of 0.01, drawing 128 pairs per step with shared random quantiles. Final validation loss selected one candidate. Only that candidate and uniform sampling went to the held-out test.</p>
     <figure>
       <svg width="100%" viewBox="0 0 640 314" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Combined minus uniform validation MSE, higher at step 20 and lower at each checkpoint from 40 to 200" fill="#18232f" font-size="16" font-family="inherit" style="font-variant-numeric:tabular-nums"><title>Combined minus uniform validation MSE, higher at step 20 and lower at each checkpoint from 40 to 200</title>

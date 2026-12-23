@@ -15,6 +15,8 @@ A gripper closes. Did it pick up the cup? The trajectory tells us how far the fi
 
 **Pyramid** converts heterogeneous recordings into traceable episodes, checks the saved files, verifies annotations field by field and tests how sampling changes a motion predictor. You can follow a training weight back to its motion windows, source recording and quality report.
 
+The [platform diagram and module index](https://pm1255.github.io/pyramid-data/?lang=en#pipeline) trace data through four local workspaces. Data and QA, automatic annotation and sampling share an episode index. Ego2Robot generates and checks simulated replays separately. The public site displays measured results. Use the [local platform](guides/quickstart.md) to process your own data.
+
 ## Measured examples
 
 [Datasets](https://pm1255.github.io/pyramid-data/explorer.html?lang=en#datasets) · [Quality charts](https://pm1255.github.io/pyramid-data/explorer.html?lang=en#quality) · [Annotation timeline](https://pm1255.github.io/pyramid-data/explorer.html?lang=en#annotation) · [Eight label dimensions](https://pm1255.github.io/pyramid-data/explorer.html?lang=en#tags) · [Embodiment transfer](https://pm1255.github.io/pyramid-data/?lang=en#embodiment) · [Sampling by episode](https://pm1255.github.io/pyramid-data/explorer.html?lang=en#trace)
@@ -50,7 +52,9 @@ At F91, a limit on the iiwa joint step left a 24.86 mm residual. We measure simu
 
 ### Inspect source recordings and sampling weights
 
-[Four dataset videos](https://pm1255.github.io/pyramid-data/?lang=en#cases) link to the HiFi microwave and EgoTouch cabinet annotations, ALOHA gripper flags and a long SO-101 command hold. The SO-101 video was linked after the joint check. [Sources, modifications and licenses](docs/media/samples/README.md)
+[Eight dataset clips](https://pm1255.github.io/pyramid-data/?lang=en#cases) link to specific source frames. Compare [four source checks and annotations](docs/media/samples/README.md) with [four rejected annotation cases](docs/media/cases/README.md). The SO-101 camera was linked after the joint check. Three HiFi clips retain measured motion after semantic rejection. EgoTouch 1096 has no motion measurements to retain.
+
+[Three more RGB-to-Panda replays](https://pm1255.github.io/pyramid-data/?lang=en#transfers) cover a shirt, a cereal box and a sink. For the sink, only 70 of 120 states passed. Inspect the [source frames, tracking residuals and intermediate collisions](docs/media/transfer/README.md).
 
 The [trajectory plot](https://pm1255.github.io/pyramid-data/?lang=en#atlas) projects 1,130 bimanual tracks onto two dimensions. Filter by primary skill and inspect cluster, split and gradient alignment. The [exporter](scripts/export_map.py) retains rounded statistics and controlled labels.
 
@@ -107,7 +111,7 @@ flowchart TD
 
 ## What we observed
 
-The exploratory study used [six sources](guides/data-sources.md). The release includes diagnostics, four licensed video examples, the synthetic demo and a separate Humanola replay study. Full datasets and model weights remain separate.
+The exploratory study used [six sources](guides/data-sources.md). The release includes diagnostics, eight licensed video examples, the synthetic demo and a separate Humanola replay study. Full datasets and model weights remain separate.
 
 - Of **1,141 episodes** across 486,731 frames, **1,132** passed source QA and 1,131 had at least one accepted annotation field.
 - The pipeline measured **26,271 motion windows**. Eight episodes had video evidence. Two passed semantic verification, yielding two subtasks and three Motion CoT records. These counts measure coverage. Semantic accuracy remains unevaluated.

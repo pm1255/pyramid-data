@@ -15,6 +15,16 @@ python -m scripts.demo_release
 
 The command creates `demo-output/` and prints three local page addresses. It refuses to write into an existing directory. To repeat the run, pass a fresh path such as `python -m scripts.demo_release --output demo-output-2`. Keep the generated folders together so report links continue to work.
 
+## Open the local platform
+
+After generating the demo, start the four workspaces from the same repository root.
+
+```sh
+python -m pyramid serve --output demo-output --config configs/offline.json --open
+```
+
+The local service provides data and QA, annotation, analysis and sampling, and a separate Ego2Robot workspace. The offline demo exercises the motion path. For visual inference or robot replay, supply video and configure the [vision models](../scripts/vision-models.json) or the [replay environment](arm-study.md). Stop the service with Ctrl+C.
+
 ## Inspect the results
 
 Open the HTML files in a browser. The report interface uses Chinese labels.

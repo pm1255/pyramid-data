@@ -110,8 +110,10 @@
       tick();
     }
     if(video.readyState>=2){show();activate()}
-    if(!matchMedia('(prefers-reduced-motion: reduce)').matches && !navigator.connection?.saveData) run();
+    let started=false;
+    const autoplay=!matchMedia('(prefers-reduced-motion: reduce)').matches && !navigator.connection?.saveData;
     new IntersectionObserver(([entry])=>{
+      if(entry.isIntersecting && !started && autoplay && !index) {started=true;run()}
       if(!entry.isIntersecting && !document.fullscreenElement) video.pause();
     }).observe($('theatre'));
     fetch('media/humanola-004-arms.json').then(r=>r.json()).then(data=>{
@@ -148,27 +150,6 @@
     }).catch(()=>{$('curves').textContent=t('Open the measurements below.','请打开下方逐帧数据。')});
   }
 
-  function architecture() {
-    const nodes=list('[data-node]');
-    const files=['file-000.parquet','accepted.jsonl · quarantine.jsonl','subtasks.jsonl · motion_cot.jsonl',
-      'tags.jsonl · windows.jsonl','trajectories.jsonl','scores.jsonl','train.jsonl · draws.jsonl','summary.json'];
-    function inspect(i) {
-      nodes.forEach((node,j)=>press(node,i===j));
-      const [input,rule,output,anchor,source]=window.PYRAMID_STAGES[i];
-      const l=Number(zh);
-      $('node').innerHTML='<div class="eyebrow">'+pad(i+1)+' / 08</div><h3>'+nodes[i].querySelector('b').textContent+'</h3>'+
-        '<dl><dt>'+t('Input','输入')+'</dt><dd>'+input[l]+'</dd><dt>'+t('Rule','处理原理')+'</dt><dd>'+rule[l]+
-        '</dd><dt>'+t('Output','写入')+'</dt><dd>'+output[l]+'<code>'+files[i]+'</code></dd></dl>'+
-        '<p>'+window.PYRAMID_CASES[i][l]+'</p><div class="routes"><a href="'+lab(anchor)+'">'+t('Inspect evidence ↗','查看实测数据 ↗')+
-        '</a><a href="'+repo+'/blob/main/pyramid/'+source+'">'+source+' ↗</a></div>';
-    }
-    nodes.forEach((node,i)=>node.onclick=()=>{
-      inspect(i);
-      if(matchMedia('(max-width: 780px)').matches) $('node').scrollIntoView({block:'nearest'});
-    });
-    inspect(2);
-  }
-
   function samples() {
     const cases=[
       ['hifi','HiFi-UMI-2K',25,453,184,t('Take a container out of the microwave','从微波炉取出餐盒'),
@@ -184,6 +165,20 @@
         t('The source joint units were unconfirmed. The longest unchanged command lasted 2.73 s. We linked this front view after inspection to show what the operator recorded. The original check used joint logs alone.',
         '源关节单位待确认，指令最长连续 2.73 秒未变。质检时只读了关节日志。这里事后补上同一记录的前置相机视频，便于对照实机动作。'),'quality']
     ];
+    cases.push(
+      ['towel','HiFi · 200',25,437,332,t('Rolling a towel','双手卷毛巾'),
+        t('All four subtask proposals were rejected. Both hands were active in 25 of 27 measured windows. The C12 track had a gradient cosine of −0.3748. The combined recipe gave each pair 21.21 chances per million, down from 49.74.',
+          '4 个子任务提案都未通过。27 个实测窗里有 25 个双手活动。轨迹属于 C12，梯度余弦 −0.3748。联合配方下，单窗对概率由百万分之 49.74 降至 21.21。'),'alignment-score'],
+      ['box','HiFi · 400',25,273,185,t('Picking up a container','拿起桌上的餐盒'),
+        t('The F93–185 grasp proposal was rejected. At F192 the container is visibly raised. A failed label check cannot prove the operator failed. All 18 measured windows remain usable. The C04 track has cosine 0.3018.',
+          'F93–185 的抓取提案没有通过复核。到 F192，画面中已能看见餐盒被抬起。标注被拒不能说明任务失败。18 个实测窗仍保留，轨迹簇 C04，梯度余弦 0.3018。'),'supervision'],
+      ['drawer','HiFi · 600',25,464,93,t('Closing a detergent drawer','推回洗衣液抽屉'),
+        t('The review could not confirm object displacement in F93–183. None of five proposals was released. The measured track survives with 18 of 33 windows led by the left hand, direction −Y, cluster C08 and cosine 0.2719.',
+          'F93–183 的物体位移未得到确认，5 个子任务提案均未放行。33 个实测窗中有 18 个由左手主导。整段主方向 −Y，轨迹簇 C08，梯度余弦 0.2719。'),'facets'],
+      ['microwave','EgoTouch · 1096',30,328,0,t('Opening a microwave','打开微波炉门'),
+        t('Video timing passed. The model proposed taking out the handle at F0–114. The evidence supported opening the door. All three proposals were withheld. With no pose stream, this episode had no releasable field.',
+          '视频时钟正常。模型在 F0–114 提议「取出门把手」，画面只支持开门。3 个子任务均未放行，纯视频又没有位姿测量，因此源质检通过，标注整条隔离。'),'supervision']
+    );
     const subtask=t('Subtask','子任务'), motion='Motion CoT';
     const flags=t('Gripper out of range','夹爪越界');
     const bands=[
@@ -192,25 +187,39 @@
       [[58,181,flags],[239,287,flags],[326,330,flags]],
       [[555,596,t('Command hold','指令不变')]]
     ];
-    const posterFrames=[270,194,269,264];
-    $('case-film').innerHTML='<div class="samples">'+cases.map(([id,title])=>
-      '<button aria-pressed="false"><img loading="lazy" width="320" height="240" alt="" src="media/samples/'+id+'.jpg"><span>'+title+'</span></button>').join('')+
+    const rejected=t('Withheld','未发布');
+    bands.push([[210,332,rejected],[332,436,rejected]],[[93,185,rejected],[192,192,t('Raised','抬起')]],
+      [[93,183,rejected],[235,235,t('Inspect','查看画面')]],[[0,114,rejected]]);
+    const posterFrames=[270,194,269,264,351,192,235,90];
+    const part=[[0,453],[0,353],[0,400],[0,597],[210,437],[93,273],[93,464],[0,213]];
+    const titles=zh?['取餐盒','关柜门','双臂交接','单臂搬运','卷毛巾','拿起餐盒','推回抽屉','开微波炉']:
+      ['Microwave','Cabinet door','Cube handoff','Pick and place','Roll a towel','Lift a box','Close a drawer','Open a door'];
+    const outcomes=zh?['保留 1 条动作描述','仅保留视觉语义','178 帧夹爪越界','关节单位待确认','27 窗保留 · 负梯度','标注与画面分歧','18 窗左手主导','源通过 · 标注隔离']:
+      ['1 motion accepted','Visual labels only','178 frames flagged','Joint units missing','27 windows retained','Label disagreement','18 left-led windows','No fields admitted'];
+    const group=i=>i<4?'samples':'cases';
+    const base=i=>'media/'+group(i)+'/'+cases[i][0];
+    $('case-film').innerHTML='<div class="samples">'+cases.map(([id,title],i)=>
+      '<button aria-pressed="false" data-record="'+id+'"><img width="320" height="240" alt="" src="'+base(i)+'.jpg">'+
+      '<span><b>'+titles[i]+'</b><small>'+title+'</small></span><em>'+outcomes[i]+'</em></button>').join('')+
       '</div><div class="sample-reader"><video playsinline muted controls preload="none" id="sample-video" width="640" height="480"></video><div id="reading"></div></div>';
     const video=$('sample-video');
     const tabs=list('.samples button');
     function open(i,play=false){
       const [id,title,fps,count,f,task,comment,anchor]=cases[i];
+      const [start,stop]=part[i],size=stop-start;
       tabs.forEach((b,j)=>press(b,i===j));
       video.pause();
-      video.poster='media/samples/'+id+'.jpg';
-      video.src='media/samples/'+id+'.mp4';
+      video.poster=base(i)+'.jpg';
+      video.src=base(i)+'.mp4';
       video.setAttribute('aria-label',task);
       const qa=['hifi','ego','sim','robot'][i];
-      const link=lab(anchor).replace('#','&sample='+qa+'#');
-      $('reading').innerHTML='<div class="eyebrow">'+title+'　/　'+count+' '+t('frames','帧')+' · '+fps+' Hz</div><h3>'+task+'</h3><p>'+comment+
+      const link=i<4 ? lab(anchor).replace('#','&sample='+qa+'#') : '#'+anchor;
+      const label=i<2?t('Label timeline ↗','标注时间轴 ↗'):i<4?t('Quality chart ↗','质检图 ↗'):t('Explore this stage ↓','查看对应模块 ↓');
+      $('reading').innerHTML='<div class="eyebrow">'+title+'　/　'+fps+' Hz · F'+start+'–'+(stop-1)+
+        (size<count?'　'+t('Full episode ','原片 ')+count+t(' frames',' 帧'):'')+'</div><h3>'+task+'</h3><p>'+comment+
         '</p><div class="checkpoint"><button>'+t('Replay from F','从 F')+f+t(' ▶',' 播放 ▶')+'</button><output id="sample-frame">F000</output></div>'+
-        '<div class="routes"><a href="'+link+'">'+(i<2?t('Label timeline ↗','标注时间轴 ↗'):t('Quality chart ↗','质检图 ↗'))+
-        '</a><a href="'+repo+'/blob/main/docs/media/samples/README.md">'+t('Source & license ↗','来源与许可 ↗')+'</a></div>';
+        '<div class="routes"><a href="'+link+'">'+label+
+        '</a><a href="'+repo+'/blob/main/docs/media/'+group(i)+'/README.md">'+t('Evidence & credits ↗','依据与出处 ↗')+'</a></div>';
       const ranges=bands[i];
       const rangesBox=document.createElement('div');
       rangesBox.className='ranges';
@@ -220,7 +229,7 @@
         video.pause();
         const seek=()=>{
           video.onloadedmetadata=null;
-          video.currentTime=(target+.05)/fps;
+          video.currentTime=(target-start+.05)/fps;
           if(run) video.play().catch(()=>{});
         };
         if(video.readyState) seek();
@@ -228,36 +237,96 @@
       };
       ranges.forEach(([a,b,name],j)=>{
         const label=document.createElement('button');
-        label.textContent=name+' · F'+a+'–'+b;
+        label.textContent=name+' · F'+a+(a===b?'':'–'+b);
         label.onclick=()=>aim(a,false);
         rangesBox.lastChild.append(label);
         const span=document.createElement('span');
-        span.style.left=100*a/count+'%';
-        span.style.width=100*(b-a+1)/count+'%';
+        span.style.left=100*(a-start)/size+'%';
+        span.style.width=100*(b-a+1)/size+'%';
         span.className=i<2&&j?'lower':'';
         rangesBox.firstChild.append(span);
       });
       rangesBox.firstChild.onclick=e=>{
         const bounds=e.currentTarget.getBoundingClientRect();
-        aim(clamp(Math.floor((e.clientX-bounds.left)*count/bounds.width),count-1),false);
+        aim(start+clamp(Math.floor((e.clientX-bounds.left)*size/bounds.width),size-1),false);
       };
       const update=n=>{
         $('sample-frame').textContent='F'+pad(n,3);
-        rangesBox.firstChild.querySelector('i').style.left=100*n/(count-1)+'%';
+        rangesBox.firstChild.querySelector('i').style.left=100*(n-start)/(size-1)+'%';
         ranges.forEach(([a,b],j)=>rangesBox.lastChild.children[j].classList.toggle('inside',a<=n&&n<=b));
       };
       let shown=false;
       update(posterFrames[i]);
-      const display=()=>update(clamp(Math.floor(video.currentTime*fps+.001),count-1));
+      const display=()=>update(start+clamp(Math.floor(video.currentTime*fps+.001),size-1));
       video.onplay=video.onseeked=()=>{shown=true;display()};
       video.ontimeupdate=()=>{if(shown) display()};
       $('reading').querySelector('.checkpoint button').onclick=()=>aim(f,true);
       video.onloadedmetadata=null;
-      if(play) video.play().catch(()=>{});
+      if(play){
+        video.play().catch(()=>{});
+        const reader=video.parentElement;
+        if(reader.getBoundingClientRect().bottom>innerHeight) reader.scrollIntoView({block:'nearest'});
+        const url=new URL(location.href);
+        url.searchParams.set('case',id);
+        history.replaceState(null,'',url);
+      }
     }
     tabs.forEach((b,i)=>b.onclick=()=>open(i,true));
     new IntersectionObserver(([e])=>{if(!e.isIntersecting) video.pause()}).observe(video);
-    open(0);
+    const wanted=new URL(location.href).searchParams.get('case');
+    open(Math.max(0,cases.findIndex(row=>row[0]===wanted)));
+  }
+
+  function transfers(){
+    const data=[
+      ['001',t('Arrange a folded shirt','整理叠好的衣物'),1065,120,120,119,0.27,0.30,94],
+      ['006',t('Open a cereal box','打开麦片盒'),465,150,150,149,2.42,6.67,131],
+      ['007',t('Scrub a container','在水槽里刷洗容器'),1845,120,70,66,210.17,358.84,59]
+    ];
+    $('transfers').innerHTML=data.map(([key,title,start,n,states,actions,p95,peak,frame])=>
+      '<figure><div class="transfer-title"><b>'+title+'</b><strong class="'+(states===n?'ok':'miss')+'">'+
+      (states===n?t('Checks passed','仿真检查通过'):t('Failed','检查失败'))+'</strong></div>'+
+      '<video width="1536" height="480" muted playsinline controls preload="none" poster="media/transfer/'+key+'.jpg" src="media/transfer/'+key+'.mp4" aria-label="'+title+'"></video>'+
+      '<figcaption>Humanola '+key+' · F'+start+'–'+(start+n-1)+'　/　Panda<br>'+
+      t('States','状态')+' '+states+'/'+n+'　'+t('Transitions','过渡')+' '+actions+'/'+(n-1)+'　P95 '+p95.toFixed(2)+' mm<br>'+
+      '<button data-peak="'+frame+'">'+t('Peak','峰值')+' '+peak.toFixed(2)+' mm　·　F'+(start+frame)+' ↗</button></figcaption></figure>'
+    ).join('');
+    list('#transfers video').forEach(video=>{
+      video.addEventListener('play',()=>{for(const v of document.querySelectorAll('video')) if(v!==video) v.pause()});
+      const b=video.parentElement.querySelector('button');
+      b.onclick=()=>{
+        const seek=()=>{video.currentTime=(Number(b.dataset.peak)+.1)/30;video.onloadedmetadata=null};
+        video.pause();
+        if(video.readyState) seek();
+        else {video.onloadedmetadata=seek;video.load()}
+      };
+    });
+  }
+
+  function gradients(){
+    const rows=window.MOTION_MAP.points.filter(p=>p[7]!==null);
+    const bins=Array.from({length:20},()=>[]);
+    rows.forEach(row=>bins[clamp(Math.floor(10*row[7]+10+1e-9),19)].push(row));
+    const max=Math.max(...bins.map(bin=>bin.length));
+    const counts=bins.map((items,i)=>'<button '+(items.length?'':'disabled')+' aria-label="'+
+      (i/10-1).toFixed(1)+' … '+(i/10-.9).toFixed(1)+' · '+items.length+'"><small>'+items.length+
+      '</small><i style="height:'+100*items.length/max+'%"></i></button>');
+    $('gradient-plot').innerHTML='<div><div class="gradient-bars">'+counts.join('')+
+      '</div><div class="grad-axis"><span>−1</span><span>0</span><span>+1</span></div></div><div id="grad-read"></div>';
+    function inspect(i){
+      const bin=bins[i];
+      const avg=bin.reduce((s,p)=>s+p[8],0)/bin.length;
+      const name=p=>zh?p:window.PYRAMID_WORDS[p]||p;
+      const tallies={};
+      bin.forEach(r=>tallies[r[4]]=(tallies[r[4]]||0)+1);
+      list('.gradient-bars button').forEach((b,j)=>press(b,j===i));
+      $('grad-read').innerHTML='<div class="eyebrow">cos ∈ ['+(i/10-1).toFixed(1)+', '+(i/10-.9).toFixed(1)+(i===19?']':')')+'</div>'+
+        '<h3>'+bin.length+t(' episodes',' 条训练记录')+'</h3><p>'+Object.entries(tallies).sort((a,b)=>b[1]-a[1]).slice(0,3).map(([k,n])=>name(k)+' × '+n).join('　')+
+        '</p><p>'+t('Mean pair probability per million in the combined recipe, averaged across episodes','联合配方单窗对概率，按片段等权平均')+'　<b>'+avg.toFixed(2)+' ppm</b></p>'+
+        '<a href="'+lab('gradient')+'">'+t('Compare gradients between skills ↗','技能间梯度矩阵 ↗')+'</a>';
+    }
+    list('.gradient-bars button').forEach((b,j)=>b.onclick=()=>inspect(j));
+    inspect(bins.findIndex(b=>b.some(r=>r[4]==='卷起')));
   }
 
   function atlas() {
@@ -343,7 +412,8 @@
     plot();
   }
   replay();
-  architecture();
+  transfers();
+  gradients();
   samples();
   atlas();
 })();

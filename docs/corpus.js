@@ -9,6 +9,8 @@
     "sim": {"frames":400,"passed":0,"review":1,"failed":0,"n":400,"hz":50,"bins":[0,0,2,20,20,20,20,20,20,2,0,1,20,20,8,0,5,0,0,0]},
     "robot": {"frames":1194,"passed":0,"review":2,"failed":0,"n":597,"hz":15,"bins":[8,0,0,0,7,1,11,4,0,0,9,24,5,1,9,14,23,28,29,30]}
   };
+  window.QUALITY_PLOT = snapshot;
+  if (window.publication) return;
   const repo = 'https://github.com/pm1255/pyramid-data/blob/main/';
   const hf = 'https://huggingface.co/datasets/';
   const $ = id => document.getElementById(id);

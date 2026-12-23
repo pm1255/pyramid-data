@@ -17,7 +17,7 @@
     return;
   }
   document.documentElement.lang = lang;
-  document.title = article ? t('How a demonstration becomes a training example · Pyramid','一条演示如何成为训练样本 · Pyramid')
+  document.title = article ? t('Pyramid · Architecture, annotation and sampling','Pyramid 具身数据平台 · 架构、自动标注与数据配比')
     : t('Pyramid · Open embodied data platform','Pyramid · 具身数据平台');
   document.querySelectorAll('article[lang]').forEach(e => e.hidden = e.lang !== lang);
   if (zh) document.querySelectorAll('[data-zh]').forEach(e => e.textContent=e.dataset.zh);
@@ -32,9 +32,10 @@
   const item = (target, text) => '<a href="'+target+'">'+text+'</a>';
   const mast = document.getElementById('mast');
   mast.innerHTML = brand + '<nav>' +
+    item(article ? home('cases') : '#cases', t('Examples','案例')) +
     item(article ? home('pipeline') : '#pipeline', t('Architecture','平台结构')) +
     item(lab('datasets'),t('Explorer','实验数据')) +
-    item(path('method.html'),t('Technical article','技术博客')) +
+    item(path('method.html'),t('Blog','技术博客')) +
     '</nav><div class="utility">' + item(repo,'GitHub ↗') +
     '<button id="language">' + t('中文','EN') + '</button></div>';
   document.getElementById('language').onclick = () => {
@@ -53,7 +54,16 @@
   const contents = document.createElement('aside');
   contents.className = 'contents';
   contents.innerHTML = '<b>'+t('In this article','本文目录')+'</b>'+headings.map(h=>item('#'+h.id,h.textContent)).join('');
-  current.before(contents);
+  if (matchMedia('(max-width:920px)').matches) current.querySelector('header').after(contents);
+  else current.before(contents);
+  if(matchMedia('(max-width:920px)').matches) {
+    const toggle = document.createElement('details');
+    toggle.className='toc-toggle';
+    toggle.innerHTML='<summary>'+t('Article contents','展开文章目录')+'</summary>';
+    contents.before(toggle);
+    toggle.append(contents);
+    contents.querySelector('b').hidden=true;
+  }
   const links = [...contents.querySelectorAll('a')];
   const track = () => {
     const section = headings.filter(h => h.getBoundingClientRect().top < 125).pop() || headings[0];

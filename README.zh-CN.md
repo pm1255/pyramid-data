@@ -15,6 +15,8 @@
 
 我们开发 **Pyramid**，让真机、仿真、手持 UMI 和第一视角视频共用一套片段索引。从一条样本的训练权重出发，可以追溯它的运动区间、标注依据、质检结果与原始记录。
 
+[平台架构与十个模块](https://pm1255.github.io/pyramid-data/?lang=zh#pipeline)展示了四个工作区如何协作。数据与质检、自动标注、分析与配比共用片段索引。Ego2Robot 独立生成和检查仿真回放。主页可以交互查看实测结果，导入自己的数据请启动[本地平台](guides/quickstart.md)。
+
 ## 实测案例
 
 [数据集表](https://pm1255.github.io/pyramid-data/explorer.html?lang=zh#datasets) · [质检图](https://pm1255.github.io/pyramid-data/explorer.html?lang=zh#quality) · [标注时间轴](https://pm1255.github.io/pyramid-data/explorer.html?lang=zh#annotation) · [八维标签](https://pm1255.github.io/pyramid-data/explorer.html?lang=zh#tags) · [本体转换](https://pm1255.github.io/pyramid-data/?lang=zh#embodiment) · [单条样本的配比](https://pm1255.github.io/pyramid-data/explorer.html?lang=zh#trace)
@@ -50,7 +52,9 @@ iiwa 第 91 帧的关节变化受限，位置偏差达到 24.86 mm。这里比�
 
 ### 直接查看源视频与训练样本
 
-[四条数据集视频](https://pm1255.github.io/pyramid-data/?lang=zh#cases)可定位到 HiFi 取餐盒、EgoTouch 柜门操作、ALOHA 夹爪越界和 SO-101 关节指令停滞的区间。SO-101 视频是质检后补充的对照材料。[来源、修改与许可](docs/media/samples/README.md)
+[八条数据集视频](https://pm1255.github.io/pyramid-data/?lang=zh#cases)可定位到原片帧号。[四条质检与标注案例](docs/media/samples/README.md)包含取餐盒、柜门操作、ALOHA 夹爪越界及 SO-101 关节指令停滞。SO-101 视频是质检后补充的对照材料。[另外四条案例](docs/media/cases/README.md)展示语义核验失败后的处理。三条 HiFi 仍有运动测量可用，EgoTouch 1096 缺少轨迹，标注被隔离。
+
+[三段 RGB 到 Panda 的回放](https://pm1255.github.io/pyramid-data/?lang=zh#transfers)展示整理衣物、打开麦片盒和刷洗容器。刷洗容器只有 70/120 帧通过检查，可以[核对原片帧号、跟踪误差与插值碰撞](docs/media/transfer/README.md)。
 
 [轨迹图](https://pm1255.github.io/pyramid-data/?lang=zh#atlas)展示 1,130 条双手轨迹的二维投影。可按主技能筛选，比较各条轨迹的聚类、分区和梯度余弦。图表仅使用[取整后的数值与受控类别](scripts/export_map.py)。
 
@@ -107,7 +111,7 @@ flowchart TD
 
 ## 实验结果
 
-本次探索性实验使用了[六个数据来源](guides/data-sources.md)。仓库含汇总结果、四条授权视频示例、合成示例和独立的 Humanola 回放实验。完整数据集和模型权重单独保存。
+本次探索性实验使用了[六个数据来源](guides/data-sources.md)。仓库含汇总结果、八条授权视频示例、合成示例和独立的 Humanola 回放实验。完整数据集和模型权重单独保存。
 
 - 去重后共有 **1,141 条片段**、486,731 帧。**1,132 条**通过源质检，1,131 条至少有一个标注字段可以进入训练清单。
 - 共提取 **26,271 个运动测量窗**。8 条片段有视频证据，2 条通过语义核验，产出 2 个子任务和 3 条 Motion CoT。这些数字反映覆盖情况，语义准确率还需独立评估。

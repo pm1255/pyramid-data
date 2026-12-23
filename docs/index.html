@@ -8,28 +8,98 @@
 <meta property="og:image" content="https://pm1255.github.io/pyramid-data/media/humanola-004-arms.jpg">
 <link rel="icon" href="mark.svg">
 <link rel="stylesheet" href="publication.css">
-<link rel="stylesheet" href="home.css">
-<script src="publication.js" defer></script>
-<script src="stages.js" defer></script>
+<link rel="stylesheet" href="home.css?v=6">
+<script src="publication.js?v=6" defer></script>
+
+<link rel="stylesheet" href="platform.css">
+<link rel="stylesheet" href="annotation-figure.css">
+<link rel="stylesheet" href="mixing.css">
+<script src="alignment-data.js" defer></script>
+<script src="corpus.js?v=6" defer></script>
+<script src="words.js" defer></script>
+<script src="tags.js" defer></script>
+<script src="evidence-data.js" defer></script>
+<script src="study.js" defer></script>
+<script src="platform.js" defer></script>
+<script src="annotation-figure.js" defer></script>
+<script src="mixing.js" defer></script>
+
 <script src="map-data.js" defer></script>
-<script src="home.js" defer></script>
+<script src="home.js?v=6" defer></script>
 </head>
 <body class="home">
 <header id="mast"></header>
 <main>
+
   <section class="opening" id="abstract">
     <div>
-      <p class="eyebrow" data-zh="Pyramid　/　开源具身数据平台">Pyramid　/　Open embodied data platform</p>
-      <h1 data-zh="机器人从哪些数据中学习？">What can robots learn from a recording?</h1>
+      <h1 data-zh="Pyramid 具身数据平台">Pyramid for embodied data</h1>
+      <div class="entry-links"><a href="#pipeline" data-zh="平台架构 ↓">Platform architecture ↓</a><a href="method.html" data-zh="技术博客 ↗">Technical article ↗</a><a href="#run" data-zh="本地运行 ↓">Run locally ↓</a></div>
     </div>
     <div class="summary">
-      <p data-zh="Pyramid 把真机、仿真、UMI 和第一视角视频转成可追溯的训练样本。从一段原片出发，追踪质检、标注和采样的每一步。">Pyramid puts robot logs, simulation, UMI and first-person video on a common timeline. Follow a sample through quality checks and annotation to its probability of being drawn for training.</p>
-      <a href="#pipeline" data-zh="查看平台结构 ↓">Platform architecture ↓</a>
-      <a href="method.html" data-zh="阅读技术博客 ↗">Read the technical article ↗</a>
+      <p data-zh="把真机、UMI、仿真和第一视角视频转成可追溯的训练样本。Pyramid 对齐时钟和坐标，逐项检查标注依据，再用小规模试训比较数据配比。">Pyramid turns robot logs, UMI tracks, simulation and ego video into traceable examples. It aligns time and coordinates, verifies each label against its evidence and tests sampling recipes.</p>
     </div>
   </section>
+  <section id="cases" aria-labelledby="film-library">
+    <div class="film-head">
+      <h2 id="film-library" data-zh="八段原片与处理结果">Eight recordings and their outcomes</h2>
+      <a href="#embodiment" data-zh="第一视角转三种机械臂 ↓">Three robot replays from ego video ↓</a>
+    </div>
+    <div id="case-film"></div>
+  </section>
+  <section class="chapter" id="pipeline">
+    <div class="chapter-head">
+      <div><p class="eyebrow" data-zh="系统架构　/　四个工作区">Architecture　/　Four workspaces</p><h2 data-zh="同一条记录，三次独立判断">Three separate decisions</h2></div>
+      <p data-zh="源文件是否可用、某个字段能否发布、这个样本是否适合当前训练任务，由三个模块依次判断。本体转换走独立支路。下图对应本地平台的四个工作区。">The data, annotation and sampling workspaces decide whether to use a recording, release a field and train on a sample. Retargeting runs independently. These are the four workspaces in the local platform.</p>
+    </div>
+    <div class="system-map"></div>
+    <div class="subhead"><h3 data-zh="十个模块的输入、判断和产物">The ten modules and their outputs</h3>
+      <a href="method.html" data-zh="完整技术博客 ↗">Full technical article ↗</a></div>
+    <div class="module-list"></div>
+  </section>
+  <section class="chapter" id="inventory">
+    <div class="chapter-head">
+      <div><p class="eyebrow" data-zh="01　/　数据来源">01　/　Sources</p><h2 data-zh="六个数据集，四种采集方式">Six datasets, four capture profiles</h2></div>
+      <p data-zh="跨类型批次与 HiFi 分片中有 3 条记录重叠。逐一核对来源、任务、时间戳、位姿和有效位后，保留 1,141 条记录，共 486,731 帧。完整数据集的规模和分布可能不同。">Three HiFi recordings appeared in both inputs. Checking identity, task, timestamps, poses and validity masks left 1,141 unique episodes and 486,731 frames. These counts describe this sample.</p>
+    </div>
+    <div class="table-wrap">
+      <table class="sources">
+        <thead><tr><th data-zh="数据集">Dataset</th><th data-zh="类型">Profile</th><th data-zh="片段">Episodes</th><th data-zh="通过">Pass</th><th data-zh="检查依据或待复核原因">Checks or reason for review</th></tr></thead>
+        <tbody>
+          <tr><td>HiFi-UMI-2K</td><td>UMI</td><td>1,127</td><td>1,127</td><td data-zh="双手共用右手初始坐标架">Shared initial right-hand frame</td></tr>
+          <tr><td>Hy-Embodied-0.5-VLA-Data</td><td>UMI</td><td>3</td><td>3</td><td data-zh="工具轴有登记依据">Documented tool axes</td></tr>
+          <tr><td>FastUMI-100K</td><td>UMI</td><td>6</td><td>0</td><td data-zh="缺少坐标对齐依据">Insufficient calibration evidence</td></tr>
+          <tr><td>EgoTouch</td><td data-zh="第一视角">Ego</td><td>2</td><td>2</td><td data-zh="视频可解码，无动作列">Decodable video, no actions</td></tr>
+          <tr><td>ALOHA Sim Transfer Cube</td><td data-zh="仿真">Simulation</td><td>1</td><td>0</td><td data-zh="400 帧中 178 帧夹爪值超范围">Gripper out of range in 178 of 400 frames</td></tr>
+          <tr><td>real_so101_record_v1</td><td data-zh="真机">Robot</td><td>2</td><td>0</td><td data-zh="关节单位待确认">Joint units unconfirmed</td></tr>
+        </tbody>
+      </table>
+    </div>
 
-  <section id="embodiment" aria-labelledby="replays">
+    <div class="routes"><a href="explorer.html#datasets" data-zh="查看数据集与时长 ↗">Source details ↗</a><a href="https://github.com/pm1255/pyramid-data/blob/main/guides/data-sources.md" data-zh="原始出处与许可 ↗">Sources and credits ↗</a></div>
+  </section>
+  <section class="chapter" id="align">
+    <div class="chapter-head"><div><p class="eyebrow" data-zh="02　/　格式与坐标">02　/　Format and coordinates</p>
+      <h2 data-zh="把双手放进同一坐标系">One origin for both hands</h2></div>
+      <p data-zh="如果分别把两只手归零，就会丢掉它们之间的距离。这里把 HiFi 取餐盒片段的初始右手设为原点。切换投影或拖动端点，检查变换前后双手的相对位置。">Zeroing each hand separately erases their separation. We anchor both tracks to the initial right-hand pose in the HiFi microwave take. Switch projections or scrub through measured endpoints.</p></div>
+    <div class="coord-figure"></div>
+    <div class="routes"><a href="explorer.html#conversion" data-zh="其他三种数据怎样转换 ↗">Other input profiles ↗</a><a href="method.html#coordinates" data-zh="坐标变换与回算 ↗">Transforms and round trip ↗</a></div>
+  </section>
+  <section class="chapter" id="inspection">
+    <div class="chapter-head"><div><p class="eyebrow" data-zh="03　/　源质检">03　/　Source checks</p>
+      <h2 data-zh="同一套索引，不同的检查项">Different checks for each signal</h2></div>
+      <p data-zh="每张图取一个来源的首条记录，沿时间分成 20 段。视频查时钟，UMI 查工具速度和坐标依据，仿真与真机还要查关节和夹爪。各图单独定标，点击查看帧范围和阈值。">Each plot divides the first episode from a source into 20 intervals. We inspect clocks, tool motion, calibration, commands or gripper ranges as appropriate. Scales differ. Open a plot to inspect frame ranges and thresholds.</p></div>
+    <div class="qa-plot"></div>
+  </section>
+  <section class="chapter" id="supervision">
+    <div class="chapter-head"><div><p class="eyebrow" data-zh="04　/　自动标注">04　/　Automatic annotation</p>
+      <h2 data-zh="从任务目标到短时动作">From a goal to individual motions</h2></div>
+      <p data-zh="先量化运动，再让 Qwen3-VL-4B 提议子任务和 Motion CoT，由 8B 模型另看证据帧复核。全程无需人工精标。下面可对照自动核验结果、目标图、候选区域和接触证据。">We measure motion first. Qwen3-VL-4B proposes subtasks and Motion CoT. An 8B model reviews frame evidence separately. Compare accepted fields, goal frames, candidate regions and contact evidence. No manual frame labels were used.</p></div>
+    <div class="annotation-figure"></div>
+    <div class="routes"><a href="explorer.html#annotation" data-zh="逐窗核对运动量 ↗">Inspect motion windows ↗</a><a href="method.html#annotation" data-zh="边界融合、重试与发布规则 ↗">Boundaries, retries and release rules ↗</a></div>
+  </section>
+  <section class="chapter" id="embodiment" aria-labelledby="replays">
+    <p class="eyebrow" data-zh="05　/　本体转换 · 独立实验">05　/　Embodiment transfer · Separate study</p>
     <div class="film-head">
       <h2 id="replays" data-zh="同一段第一视角视频，三种双臂回放">One ego recording, three bimanual replays</h2>
       <div id="angles" class="choices" role="group" aria-labelledby="replays">
@@ -71,71 +141,22 @@
         <a class="minor" href="media/humanola-004-arms.json" data-zh="逐帧测量 JSON ↓">Frame measurements JSON ↓</a>
       </div>
     </div>
-  </section>
 
-  <section class="chapter" id="pipeline">
-    <div class="chapter-head">
-      <div><p class="eyebrow" data-zh="01　/　平台结构">01　/　System architecture</p>
-        <h2 data-zh="一条记录怎样进入训练？">What enters the training set?</h2></div>
-      <p data-zh="源数据通过质检后，每种标注还要单独核验。视频可以提供子任务描述，连续的双手轨迹才能进入这次位移预测实验。选择节点查看处理规则、输出文件和实测案例。">After a recording passes inspection, each field is checked separately. Video can support a subtask. This prediction experiment requires continuous two-hand tracks. Select a node to inspect its rule, output and example.</p>
-    </div>
-    <div class="architecture">
-      <div class="graph">
-        <a class="data-inputs" href="explorer.html#datasets"><span>UMI</span><span data-zh="真机">Robot</span><span data-zh="仿真">Simulation</span><span data-zh="第一视角">Ego video</span></a>
-        <div class="merge"></div>
-        <button data-node="0"><b data-zh="统一时钟与坐标">Time &amp; coordinates</b><small data-zh="1,141 条片段">1,141 episodes</small></button>
-        <div class="edge"></div>
-        <button data-node="1"><b data-zh="按来源质检">Source checks</b><small data-zh="1,132 通过 · 9 隔离">1,132 pass · 9 held</small></button>
-        <div class="edge"></div>
-        <button data-node="2"><b data-zh="自动标注与逐字段核验">Field verification</b><small data-zh="1,131 有可用字段">1,131 with usable fields</small></button>
-        <div class="edge"></div>
-        <button data-node="3"><b data-zh="离散标签">Discrete labels</b><small data-zh="4 维指令 + 4 维运动">4 text + 4 motion</small></button>
-        <div class="edge noted"><span data-zh="仅双手 UMI 进入试训">Bimanual UMI for training</span></div>
-        <button data-node="4"><b data-zh="分组划分与聚类">Split &amp; cluster</b><small>904 / 113 / 113</small></button>
-        <div class="edge"></div>
-        <div class="fork"><span data-zh="主技能 × 轨迹簇">Skill × cluster</span><button data-node="5"><b data-zh="样本梯度">Episode gradients</b></button></div>
-        <div class="edge"></div>
-        <button data-node="6"><b data-zh="配比与试训">Sample &amp; train</b><small data-zh="4 种配方 × 200 步">4 recipes × 200 steps</small></button>
-        <div class="edge"></div>
-        <button data-node="7"><b data-zh="验证与留出测试">Validate &amp; test</b><small data-zh="均匀 vs. 联合">Uniform vs. combined</small></button>
-      </div>
-      <div id="node" aria-live="polite"></div>
-    </div>
-    <div class="aside-note"><strong>Ego2Robot</strong><p data-zh="第一视角视频还可单独进入本体转换支路。回放与原始记录分开保存，避免把推断出的关节轨迹当作实测动作。">A separate path retargets ego footage. It stores replays apart from the recording so inferred joint tracks cannot pass as measured actions.</p><a href="#embodiment" data-zh="返回对比 ↑">Compare ↑</a></div>
+    <div class="subhead"><h3 data-zh="同一对 Panda，换三个场景">The same Panda pair in three more scenes</h3>
+    <a href="https://github.com/pm1255/pyramid-data/blob/main/docs/media/transfer/README.md" data-zh="来源、参数与复现 ↗">Sources and settings ↗</a></div>
+    <div id="transfers"></div>
+    <p class="footnote" data-zh="每段左侧为 Humanola 头戴相机实拍，右侧为掩去人手、补全背景后叠加的双臂仿真。三段都进行了状态与过渡复验。洗涤片段还在 1,071 个插值点中检测到 28 次接触，不能用关键帧无碰撞推断整段可执行。">Each clip pairs Humanola head-camera footage with simulated arms on the reconstructed background. We rechecked states and transitions. In the sink scene, 28 of 1,071 interpolated samples had contact. Discrete frames alone miss these events.</p>
   </section>
-
-  <section class="chapter" id="cases">
-    <div class="chapter-head">
-      <div><p class="eyebrow" data-zh="02　/　质检与标注">02　/　Inspection and annotation</p>
-        <h2 data-zh="哪些信号可以保留？">Which signals survive?</h2></div>
-      <p data-zh="六个数据集共 486,731 帧。只有 8 条片段关联了视频，其中 2 条通过语义核验。数值测量覆盖面更大，共得到 26,271 个运动窗。">The study covers 486,731 frames across six datasets. Eight episodes had linked video, two passed semantic verification. Numerical evidence yielded 26,271 motion windows.</p>
-    </div>
-    <div id="case-film"></div>
-    <div class="table-wrap">
-      <table class="sources">
-        <thead><tr><th data-zh="数据集">Dataset</th><th data-zh="类型">Profile</th><th data-zh="片段">Episodes</th><th data-zh="通过">Pass</th><th data-zh="检查依据或待复核原因">Checks or reason for review</th></tr></thead>
-        <tbody>
-          <tr><td>HiFi-UMI-2K</td><td>UMI</td><td>1,127</td><td>1,127</td><td data-zh="双手共用右手初始坐标架">Shared initial right-hand frame</td></tr>
-          <tr><td>Hy-Embodied-0.5-VLA-Data</td><td>UMI</td><td>3</td><td>3</td><td data-zh="工具轴有登记依据">Documented tool axes</td></tr>
-          <tr><td>FastUMI-100K</td><td>UMI</td><td>6</td><td>0</td><td data-zh="缺少坐标对齐依据">Insufficient calibration evidence</td></tr>
-          <tr><td>EgoTouch</td><td data-zh="第一视角">Ego</td><td>2</td><td>2</td><td data-zh="视频可解码，无动作列">Decodable video, no actions</td></tr>
-          <tr><td>ALOHA Sim Transfer Cube</td><td data-zh="仿真">Simulation</td><td>1</td><td>0</td><td data-zh="400 帧中 178 帧夹爪值超范围">Gripper out of range in 178 of 400 frames</td></tr>
-          <tr><td>real_so101_record_v1</td><td data-zh="真机">Robot</td><td>2</td><td>0</td><td data-zh="关节单位待确认">Joint units unconfirmed</td></tr>
-        </tbody>
-      </table>
-    </div>
-    <div class="routes">
-      <a href="explorer.html#conversion" data-zh="坐标转换 ↗">Conversion ↗</a>
-      <a href="explorer.html#quality" data-zh="查看各来源质检图 ↗">Source diagnostics ↗</a>
-      <a href="explorer.html#annotation" data-zh="子任务与 Motion CoT ↗">Subtasks and Motion CoT ↗</a>
-      <a href="explorer.html#tags" data-zh="八维标签分布 ↗">Eight label dimensions ↗</a>
-    </div>
+  <section class="chapter" id="facets">
+    <div class="chapter-head"><div><p class="eyebrow" data-zh="06　/　离散标签">06　/　Discrete labels</p><h2 data-zh="任务意图和实际运动分开记录">Intent and motion at two time scales</h2></div>
+      <p data-zh="HiFi A 指令说「取出」，测量却显示同一段里有多个方向。整段最常见的方向是 +X，右手伸入时是 −Z。选择下方任一维度，查看它在语料中的分布和缺失率。">“Take out” describes intent. The most frequent direction in HiFi A is +X, but the reach points along −Z. Select any of the eight dimensions to see the distribution and missing evidence.</p></div>
+    <div class="facet-figure"></div>
+    <div class="routes"><a href="explorer.html#tags" data-zh="完整直方图与交叉统计 ↗">Full distributions and cross-tabs ↗</a><a href="explorer.html#tagCode" data-zh="可运行的打标代码 ↗">Run the tagger ↗</a></div>
   </section>
-
   <section class="chapter" id="atlas">
     <div class="chapter-head">
-      <div><p class="eyebrow" data-zh="03　/　轨迹与配比">03　/　Trajectories and sampling</p>
-        <h2 data-zh="同一技能有多少种做法？">How many ways to do one task?</h2></div>
+      <div><p class="eyebrow" data-zh="07　/　轨迹聚类">07　/　Clustering</p>
+        <h2 data-zh="同一技能的轨迹差异">Different motions for the same skill</h2></div>
       <p data-zh="1,130 条双手轨迹，每条一个点。试着选「取出」，看看相同指令意图下的运动差异。切换到梯度视图，检查哪些训练样本与验证目标方向相反。">One point for each of 1,130 bimanual tracks. Filter by “Take out” to see variation within that skill. Switch to gradients to locate training episodes that disagree with the validation objective.</p>
     </div>
     <div id="map-tools"><div class="choices" id="coloring"><button aria-pressed="true" data-zh="轨迹簇">Cluster</button><button aria-pressed="false" data-zh="数据划分">Split</button><button aria-pressed="false" data-zh="梯度方向">Gradient</button></div>
@@ -151,16 +172,26 @@
         <div id="browse"><button id="previous">←</button><span id="position"></span><button id="next">→</button></div>
       </div>
     </div>
-    <p class="footnote"><span data-zh="点选或用箭头浏览。只在训练集拟合 361 维特征的聚类和 PCA。前两轴仅解释 26.70% 的训练方差，二维邻近不能证明轨迹重复。">Select a point or use the arrows. Clusters and PCA are fit on 361 training features. These two axes capture only 26.70% of training variance. Neighbours on this plot need not be duplicates.</span>
+    <p class="footnote"><span data-zh="点选或用箭头浏览。只在训练集拟合 361 维特征的聚类和 PCA。前两轴仅解释 26.7% 的训练方差，二维邻近不能证明轨迹重复。">Select a point or use the arrows. Clusters and PCA are fit on 361 training features. These two axes capture only 26.7% of training variance. Neighbours on this plot need not be duplicates.</span>
       <a href="https://github.com/pm1255/pyramid-data/blob/main/scripts/export_map.py" data-zh="图表数据导出 ↗">Export code ↗</a></p>
     <div class="routes"><a href="explorer.html#trace" data-zh="对比三条取物轨迹 ↗">Compare three traces ↗</a><a href="explorer.html#gradient" data-zh="技能梯度矩阵 ↗">Gradient matrix ↗</a></div>
   </section>
 
+  <section class="chapter" id="alignment-score">
+    <div class="chapter-head"><div><p class="eyebrow" data-zh="08　/　样本梯度">08　/　Episode gradients</p><h2 data-zh="从梯度方向追溯到样本">Which episodes disagree?</h2></div>
+      <p data-zh="均匀预热 40 步，在同一组模型参数上计算每条训练轨迹与验证集的梯度余弦。下面的 904 个值来自下一窗位移预测器。余弦为负只说明当前更新方向存在分歧，不能用来判定数据质量。">After 40 warm-up steps, we compare each training episode’s gradient with the validation gradient at the same model state. These 904 cosines describe local agreement on next-window prediction. A negative value alone cannot identify bad data.</p></div>
+    <div id="gradient-plot"></div>
+  </section>
   <section class="chapter finale" id="study">
     <div class="chapter-head">
-      <div><p class="eyebrow" data-zh="04　/　留出测试">04　/　Held-out test</p>
-        <h2 data-zh="改配比带来了提升吗？">Did reweighting help?</h2></div>
+      <div><p class="eyebrow" data-zh="09–10　/　数据配比与实验反馈">09–10　/　Sampling and feedback</p>
+        <h2 data-zh="四种配方的验证与留出结果">Four sampling recipes under test</h2></div>
       <p data-zh="联合配方在五次验证中赢了四次。留出测试中，下一运动窗位移预测的均方误差从 35.4241 增至 35.4429 cm²。现有证据不足以支持替换均匀采样，也不能推断真机成功率。">The combined sampler won four of five validation runs. Held-out mean squared error for next-window displacement rose from 35.4241 to 35.4429 cm². We retain uniform sampling as the reference. This experiment cannot establish robot success rates.</p>
+    </div>
+    <div class="mix-figure"></div>
+    <div id="feedback-loop" class="takeaway">
+      <h3 data-zh="下一轮补采什么？">What should we collect next?</h3>
+      <p data-zh="「卷起」的 15 条训练轨迹梯度余弦都为负，验证集却只有 2 条这类记录。先增加不同设备上的独立样本，再判断是否应当降权。另有 38 对相似轨迹跨越不同分区，需要回查是否同源。">All 15 training episodes of rolling have negative cosines, but validation has just two such recordings. Collect independent examples on more devices before lowering their weight. Check the origins of 38 close neighbours across splits.</p>
     </div>
     <div class="routes">
       <a href="method.html" data-zh="读完整实验与方法 ↗">Read the full study ↗</a>
@@ -168,6 +199,13 @@
       <a href="recipes.csv" download data-zh="下载测量数据 CSV ↓">Download results CSV ↓</a>
       <a href="explorer.html#reproduce" data-zh="本地运行示例 ↗">Run locally ↗</a>
     </div>
+  </section>
+  <section id="run" class="chapter">
+    <div class="chapter-head"><div><p class="eyebrow" data-zh="本地平台">Local platform</p><h2 data-zh="运行四个工作区">Run the workspaces locally</h2></div>
+    <p data-zh="此处展示实测结果。下载代码并安装依赖后，可在本地导入、质检、自动标注、管理回放和调配比。下面的 CPU 示例用合成轨迹自检，不会下载原始数据集或模型，视觉标注和回放需另配视频及模型。">This site presents measured results. After installing the repository dependencies, use the local app to import, inspect, annotate, replay and test recipes. The CPU demo uses synthetic tracks. Vision and retargeting need separate recordings and models.</p></div>
+    <pre class="run-block"><code>python -m scripts.demo_release
+python -m pyramid serve --output demo-output --config configs/offline.json --open</code></pre>
+    <div class="routes"><a href="https://github.com/pm1255/pyramid-data/blob/main/guides/quickstart.md" data-zh="安装与启动 ↗">Setup ↗</a><a href="https://github.com/pm1255/pyramid-data" data-zh="源代码与测试 ↗">Code and tests ↗</a></div>
   </section>
 </main>
 <footer id="end"></footer>
