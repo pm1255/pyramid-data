@@ -1,0 +1,174 @@
+{
+  "towel": {
+    "episode": 200,
+    "frames": 437,
+    "fps": 25,
+    "start": 210,
+    "stop": 437,
+    "poster": 351,
+    "grade": "B",
+    "candidates": 4,
+    "rejected": [
+      [
+        0,
+        103
+      ],
+      [
+        103,
+        210
+      ],
+      [
+        210,
+        332
+      ],
+      [
+        332,
+        436
+      ]
+    ],
+    "subtasks": 0,
+    "semantic": 0,
+    "measurements": 27,
+    "tracks": 0,
+    "cluster": "C12",
+    "cosine": -0.3748,
+    "pair_ppm": [
+      49.7438,
+      55.4654,
+      18.8507,
+      21.2108
+    ],
+    "video_sha256": "9b68f002b43997240520f9ffc615d6c46dd64a0eb83508f893b9f7be9a4378d3",
+    "poster_sha256": "a905acc787bfb1c96936f78330944172c3e60117846d9529771f21b2a8241f8f",
+    "source_sha256": "0c6ddd253d84dd433c0990b99744d0d2093fc25f9d9c4cdc2942dee8e5c2536c",
+    "coordination": "双侧活动",
+    "active_windows": 25,
+    "direction": "+Y"
+  },
+  "box": {
+    "episode": 400,
+    "frames": 273,
+    "fps": 25,
+    "start": 93,
+    "stop": 273,
+    "poster": 192,
+    "grade": "B",
+    "candidates": 3,
+    "rejected": [
+      [
+        0,
+        93
+      ],
+      [
+        93,
+        185
+      ],
+      [
+        185,
+        272
+      ]
+    ],
+    "subtasks": 0,
+    "semantic": 0,
+    "measurements": 18,
+    "tracks": 1,
+    "cluster": "C04",
+    "cosine": 0.3018,
+    "pair_ppm": [
+      49.7438,
+      56.2827,
+      43.9185,
+      50.1453
+    ],
+    "video_sha256": "2b2055d2f6b27412f19de227e5e643bca9e8569eed214c4b624b42915830372d",
+    "poster_sha256": "34daa5ed4c05561daddd390f4a8bfc9b064451b748dd94d70602b6fee5a8f792",
+    "source_sha256": "79782c6fc054fb57a53b75f32eacaf7dbf36690a5ce84782479546fd04a8dcff",
+    "coordination": "右侧为主",
+    "active_windows": 7,
+    "direction": "-Z"
+  },
+  "drawer": {
+    "episode": 600,
+    "frames": 464,
+    "fps": 25,
+    "start": 93,
+    "stop": 464,
+    "poster": 235,
+    "grade": "B",
+    "candidates": 5,
+    "rejected": [
+      [
+        0,
+        93
+      ],
+      [
+        93,
+        183
+      ],
+      [
+        183,
+        278
+      ],
+      [
+        278,
+        376
+      ],
+      [
+        376,
+        463
+      ]
+    ],
+    "subtasks": 0,
+    "semantic": 0,
+    "measurements": 33,
+    "tracks": 0,
+    "cluster": "C08",
+    "cosine": 0.2719,
+    "pair_ppm": [
+      49.7438,
+      55.1961,
+      42.3061,
+      47.3717
+    ],
+    "video_sha256": "d2c890aeabe596847284cc4529c972b7868f0ec06fd12db1f4a9029c34b0d787",
+    "poster_sha256": "bd5259b5d6201f4811ab50660866a73e310e307705fce0a7972977bdffb8619b",
+    "source_sha256": "d4698df9db6740bad686c55e94111686460ffe09d4320b96e14e1f833ec73e10",
+    "coordination": "左侧为主",
+    "active_windows": 18,
+    "direction": "-Y"
+  },
+  "microwave": {
+    "episode": 1096,
+    "frames": 328,
+    "fps": 30,
+    "start": 0,
+    "stop": 213,
+    "poster": 90,
+    "grade": "D",
+    "candidates": 3,
+    "rejected": [
+      [
+        0,
+        114
+      ],
+      [
+        114,
+        212
+      ],
+      [
+        212,
+        327
+      ]
+    ],
+    "subtasks": 0,
+    "semantic": 0,
+    "measurements": 0,
+    "tracks": 1,
+    "cluster": null,
+    "cosine": null,
+    "pair_ppm": null,
+    "video_sha256": "87829463d2295c182d4a763a58c866735e63543bbdd82a197e3e6c7220785749",
+    "poster_sha256": "3298d9b016e2e3a353799f5d9911c2dd0fa17e4407ef8f2bb23bad44583564f9",
+    "source_sha256": "57c5d6c0b629671acb27a09d82e38c88fb52dc7e1fc53cb1faa29a0a1890dd38"
+  }
+}
