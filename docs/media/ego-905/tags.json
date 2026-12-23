@@ -1,0 +1,173 @@
+{
+  "id": "ego/egotouch/ep000905",
+  "published": true,
+  "grade": "A",
+  "version": "pyramid-tags-1.0",
+  "evidence": {
+    "skill": "指令候选",
+    "object": "指令候选",
+    "scene": "指令候选",
+    "context": "指令候选",
+    "coordination": "未知",
+    "motion": "未知",
+    "gripper": "未知",
+    "direction": "未知"
+  },
+  "matches": {
+    "skill": [
+      {
+        "label": "放置",
+        "start": 5,
+        "end": 8,
+        "text": "put"
+      }
+    ],
+    "object": [
+      {
+        "label": "杂物",
+        "start": 9,
+        "end": 19,
+        "text": "misc items"
+      },
+      {
+        "label": "柜子",
+        "start": 25,
+        "end": 32,
+        "text": "cabinet"
+      }
+    ],
+    "scene": [
+      {
+        "label": "住宅",
+        "start": 0,
+        "end": 4,
+        "text": "Home"
+      }
+    ],
+    "context": [
+      {
+        "label": "柜屉",
+        "start": 25,
+        "end": 32,
+        "text": "cabinet"
+      }
+    ]
+  },
+  "skills": [
+    "放置"
+  ],
+  "skill": "放置",
+  "objects": [
+    "杂物",
+    "柜子"
+  ],
+  "object": "杂物",
+  "scenes": [
+    "住宅"
+  ],
+  "scene": "住宅",
+  "contexts": [
+    "柜屉"
+  ],
+  "context": "柜屉",
+  "verified": [
+    {
+      "id": "s0002",
+      "start": 121,
+      "end": 236,
+      "type": "子任务",
+      "value": "收手 · 柜门",
+      "evidence_frames": [
+        121,
+        123,
+        125,
+        128,
+        129,
+        130,
+        133,
+        135,
+        136,
+        139,
+        140,
+        144,
+        145,
+        148,
+        149,
+        150,
+        152,
+        155,
+        156,
+        159,
+        160,
+        162,
+        165,
+        166,
+        167,
+        169,
+        171,
+        174,
+        178,
+        190,
+        195,
+        199,
+        203,
+        206,
+        207,
+        212,
+        213,
+        216,
+        221,
+        222,
+        236
+      ]
+    },
+    {
+      "id": "m00009",
+      "start": 133,
+      "end": 152,
+      "type": "Motion CoT",
+      "value": "左手伸入 · 右手保持静止",
+      "evidence_frames": [
+        133,
+        135,
+        136,
+        139,
+        140,
+        144,
+        145,
+        148,
+        150,
+        152
+      ]
+    },
+    {
+      "id": "m00010",
+      "start": 152,
+      "end": 174,
+      "type": "Motion CoT",
+      "value": "左手伸入 · 右手保持静止",
+      "evidence_frames": [
+        152,
+        155,
+        156,
+        159,
+        160,
+        165,
+        166,
+        169,
+        171,
+        174
+      ]
+    }
+  ],
+  "counts": {
+    "coordination": {},
+    "motion": {},
+    "gripper": {},
+    "direction": {}
+  },
+  "coordination": "未知",
+  "motion": "未知",
+  "gripper": "未知",
+  "direction": "未知"
+}

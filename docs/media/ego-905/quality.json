@@ -1,0 +1,61 @@
+{
+  "id": "ego/egotouch/ep000905",
+  "status": "pass",
+  "profile": "ego",
+  "checks": [
+    {
+      "code": "storage",
+      "label": "格式与文件完整性",
+      "status": "pass",
+      "detail": "磁盘回读并验证校验和、任务索引、列宽及 353 帧数据",
+      "metrics": {}
+    },
+    {
+      "code": "ego_schema",
+      "label": "纯视频字段",
+      "status": "pass",
+      "detail": "Ego 扩展格式，仅保留视频、时间和任务",
+      "metrics": {}
+    },
+    {
+      "code": "time",
+      "label": "时间戳与帧间隔",
+      "status": "pass",
+      "detail": "30 Hz，非单调 0 处，异常间隔 0 处",
+      "metrics": {
+        "frames": []
+      }
+    },
+    {
+      "code": "video_cam_aux_0",
+      "label": "视频解码与同步",
+      "status": "pass",
+      "detail": "cam_aux_0 · 解码 353 帧，最大偏差 0.00 ms",
+      "metrics": {
+        "frames": 353,
+        "container_frames": 353,
+        "valid": true,
+        "max_drift_s": 4.4504801444134046e-07,
+        "dark_frames": 0,
+        "static_transitions": 1
+      }
+    },
+    {
+      "code": "image_cam_aux_0",
+      "label": "连续黑屏与静帧",
+      "status": "pass",
+      "detail": "最长黑屏 0 帧，近似冻结 0.03 秒",
+      "metrics": {
+        "dark": 0,
+        "still": 1
+      }
+    },
+    {
+      "code": "caption",
+      "label": "任务文本",
+      "status": "pass",
+      "detail": "保留上游文本，未进行语义推断",
+      "metrics": {}
+    }
+  ]
+}
