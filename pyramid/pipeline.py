@@ -172,7 +172,7 @@ def run(jobs, output=DEFAULT_OUTPUT, qa_dir=None):
         time=when.isoformat(timespec="seconds"),
         rows=rows,
         errors=errors,
-        contract=bool(qa_dir),
+        contract=True,
         version="0.1.0",
     )
     save(directory / "audit.json", batch)

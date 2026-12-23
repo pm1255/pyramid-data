@@ -8,6 +8,7 @@ from pathlib import Path
 import av
 import numpy as np
 
+from .contract import inspect_contract
 from .storage import read_unit, save
 from .umi import ACTION, GRIP, STATE, TARGET, _mask, audit_actions
 
@@ -73,27 +74,33 @@ def check(root, qa_dir=None, *, persist=True):
 
     n = len(ep.timestamps)
     add("storage", "格式与文件完整性", "pass", f"磁盘回读并验证校验和、任务索引、列宽及 {n} 帧数据")
-    if qa_dir and ep.kind != "ego":
-        result = legacy(root, qa_dir, ep.kind)
+
+    def record_contract(result, code, label, filename):
         if persist:
-            save(root / "contract.json", result)
+            save(root / filename, result)
         level = "fail" if result["n_fail"] else ("review" if result["n_warn"] else "pass")
         add(
-            "legacy",
-            "原质检项目 · 格式合规",
+            code,
+            label,
             level,
             f"{len(result['checked_groups'])} 组检查，{result['n_fail']} 个错误，{result['n_warn']} 个警告"
             + "".join(" · " + x["code"] for x in result["findings"][:3]),
+            groups=result["checked_groups"],
+            failed_groups=[f.get("group") for f in result["findings"] if f.get("group")],
+            urdf=result.get("urdf"),
         )
-    elif ep.kind == "ego":
+
+    if ep.kind != "ego":
+        record_contract(inspect_contract(root), "format", "内置格式合规", "contract.json")
+        if qa_dir:
+            record_contract(legacy(root, qa_dir, ep.kind), "legacy", "外部附加检查", "external-contract.json")
+    else:
         add(
             "ego_schema",
             "纯视频字段",
             "pass" if not ep.signals and ep.videos else "fail",
             "Ego 扩展格式，仅保留视频、时间和任务",
         )
-    else:
-        add("legacy", "原质检项目 · 格式合规", "skip", "未指定原质检项目，只运行平台内置规则")
     t = ep.timestamps
     dt = np.diff(t)
     step = 1 / ep.fps

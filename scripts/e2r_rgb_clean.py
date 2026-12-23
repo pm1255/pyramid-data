@@ -473,6 +473,15 @@ def floor_extend(plate, count):
     return np.clip(plate * (1.0 - alpha) + target * alpha, 0, 255).astype(np.uint8)
 
 
+def torso_boxes(raw, height):
+    """Only accept bottom-edge shirts across every sampled detection frame."""
+    bottom = {
+        frame: [r for r in rows if "shirt" in r[1] and r[2][3] >= .95 * height]
+        for frame, rows in raw.items()
+    }
+    return bottom if all(bottom.values()) else {}
+
+
 def refine(name, frames, masks, raw, *, skip_shirt=False):
     # Only the white-shirt tabletop take needs the extra torso rectangle.
     # On a laundry take the shirt may itself be the manipulated object.
@@ -636,7 +645,7 @@ def rgb_hands(path, n, original, target):
     return valid, uv * (sx if sx == sy else np.array([sx, sy]))
 
 
-def run(name, movie, hand_path, out, cache_dir=None, *, skip_shirt=False):
+def run(name, movie, hand_path, out, cache_dir=None, *, skip_shirt=False, auto_shirt=False):
     """Regenerate from the RGB input, with an optional source-verified DINO cache."""
     if not movie.is_file() or movie.suffix.lower() not in (".mp4", ".zip"):
         raise ValueError("Supply a local MP4 or a bundle ZIP containing 0/input.mp4")
@@ -689,6 +698,11 @@ def run(name, movie, hand_path, out, cache_dir=None, *, skip_shirt=False):
         transform="frame_pixel_to_reference_pixel_2x3",
         reference_frame=ref,
     )
+    if auto_shirt:
+        rows = torso_boxes(rows, h)
+        skip_shirt = not rows
+        provenance["shirt_refinement"] = not skip_shirt
+        provenance["shirt_policy"] = "bottom edge at 95% of height on every keyframe"
     if skip_shirt and name == "humanola":
         provenance["shirt_refinement"] = False
     render(name, frames, fps, masks, ms, rows, out, provenance, skip_shirt=skip_shirt)
@@ -700,7 +714,12 @@ def main():
         description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
     )
     parser.add_argument("--profile", "--clip", choices=list(PROMPTS), required=True)
-    parser.add_argument(
+    shirt = parser.add_mutually_exclusive_group()
+    shirt.add_argument(
+        "--auto-shirt", action="store_true",
+        help="Humanola only. Require a bottom-edge shirt on every detection keyframe.",
+    )
+    shirt.add_argument(
         "--skip-shirt", action="store_true",
         help="Humanola only. Keep hand and wrist masks without the white-shirt torso pass.",
     )
@@ -733,6 +752,8 @@ def main():
         help="directory with <profile>.json DINO detections",
     )
     args = parser.parse_args()
+    if args.auto_shirt and args.profile != "humanola":
+        parser.error("--auto-shirt requires --profile humanola")
     run(
         args.profile,
         args.movie,
@@ -740,6 +761,7 @@ def main():
         args.output,
         args.cache_dir if args.cache else None,
         skip_shirt=args.skip_shirt,
+        auto_shirt=args.auto_shirt,
     )
 
 

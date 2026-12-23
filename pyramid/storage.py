@@ -235,7 +235,7 @@ def write_unit(ep: Episode, root: Path):
     )
 
 
-def read_unit(root):
+def verify_checksums(root):
     root = Path(root)
     checksums = json.loads((root / "checksums.json").read_text())
     if not isinstance(checksums, dict) or not {
@@ -250,6 +250,12 @@ def read_unit(root):
     for file, sha in checksums.items():
         if not (root / file).resolve().is_relative_to(root.resolve()) or digest(root / file) != sha:
             raise ValueError(f"磁盘文件校验失败 {file}")
+    return checksums
+
+
+def read_unit(root):
+    root = Path(root)
+    checksums = verify_checksums(root)
     info = json.loads((root / META).read_text())
     source = json.loads((root / "meta/source.json").read_text())
     t = pq.ParquetFile(root / DATA).read()

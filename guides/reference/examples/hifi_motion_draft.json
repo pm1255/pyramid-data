@@ -1,0 +1,185 @@
+{
+  "version": "proposal-0.1",
+  "purpose": "数值字段设计示例，只使用测量值，无场景推断。不可用作正式语义标签。",
+  "source_id": "HiFi-UMI-2K/chunk-0000/part-0000/0",
+  "episode_id": "umi/HiFi-UMI-2K/native-0000-000000",
+  "task": "Take the disposable food container out of the microwave.",
+  "source_url": "https://huggingface.co/datasets/simple-world-lab/HiFi-UMI-2K/tree/a53b7b5784afdd50b2fda9195c9f724ef75ffdaf/chunk-0000/part-0000",
+  "source_credit": "Simple AI / Simple World Lab, CC BY 4.0. Derived motion statistics for three intervals.",
+  "fps": 25.0,
+  "data_sha256": "7ee1facdb38677edff3ea60c28d2d8bafc3ec5195f47273ebc401e15eb837aac",
+  "span_convention": "[start,end) over transitions. Position change = state[end] minus state[start].",
+  "subtasks": [],
+  "motion_cot": [
+    {
+      "id": "m175",
+      "subtask_id": null,
+      "span_frames": [
+        175,
+        200
+      ],
+      "endpoint_state_frames": [
+        175,
+        200
+      ],
+      "start_seconds": 7.0,
+      "end_seconds": 8.0,
+      "reference_frame": "episode_right_anchor",
+      "measured_motion": {
+        "left": {
+          "delta_position_m": [
+            -0.00058,
+            0.007815,
+            -0.002716
+          ],
+          "net_displacement_m": 0.008294,
+          "relative_rotation_angle_deg": 1.231,
+          "gripper_angle_rad": [
+            0.028622,
+            0.028621
+          ]
+        },
+        "right": {
+          "delta_position_m": [
+            -0.000317,
+            0.012865,
+            -0.009402
+          ],
+          "net_displacement_m": 0.015938,
+          "relative_rotation_angle_deg": 6.876,
+          "gripper_angle_rad": [
+            0.147262,
+            0.12732
+          ]
+        }
+      },
+      "object_relation": null,
+      "contact": "unknown",
+      "desired_change": null,
+      "coordination": null,
+      "description": null,
+      "evidence": [
+        "observation.state.eef_pose",
+        "observation.state.gripper",
+        "valid.frame",
+        "valid.state"
+      ],
+      "auto_qa_status": "motion_only_not_evaluated",
+      "eligible_for_semantic_training": false
+    },
+    {
+      "id": "m200",
+      "subtask_id": null,
+      "span_frames": [
+        200,
+        225
+      ],
+      "endpoint_state_frames": [
+        200,
+        225
+      ],
+      "start_seconds": 8.0,
+      "end_seconds": 9.0,
+      "reference_frame": "episode_right_anchor",
+      "measured_motion": {
+        "left": {
+          "delta_position_m": [
+            -0.020418,
+            -0.0042,
+            0.00586
+          ],
+          "net_displacement_m": 0.021654,
+          "relative_rotation_angle_deg": 1.643,
+          "gripper_angle_rad": [
+            0.028621,
+            0.029145
+          ]
+        },
+        "right": {
+          "delta_position_m": [
+            -0.040841,
+            -0.000972,
+            0.028969
+          ],
+          "net_displacement_m": 0.050081,
+          "relative_rotation_angle_deg": 3.903,
+          "gripper_angle_rad": [
+            0.12732,
+            0.046019
+          ]
+        }
+      },
+      "object_relation": null,
+      "contact": "unknown",
+      "desired_change": null,
+      "coordination": null,
+      "description": null,
+      "evidence": [
+        "observation.state.eef_pose",
+        "observation.state.gripper",
+        "valid.frame",
+        "valid.state"
+      ],
+      "auto_qa_status": "motion_only_not_evaluated",
+      "eligible_for_semantic_training": false
+    },
+    {
+      "id": "m225",
+      "subtask_id": null,
+      "span_frames": [
+        225,
+        250
+      ],
+      "endpoint_state_frames": [
+        225,
+        250
+      ],
+      "start_seconds": 9.0,
+      "end_seconds": 10.0,
+      "reference_frame": "episode_right_anchor",
+      "measured_motion": {
+        "left": {
+          "delta_position_m": [
+            -0.022311,
+            -0.035933,
+            0.001055
+          ],
+          "net_displacement_m": 0.042309,
+          "relative_rotation_angle_deg": 5.726,
+          "gripper_angle_rad": [
+            0.029145,
+            0.029145
+          ]
+        },
+        "right": {
+          "delta_position_m": [
+            -0.097415,
+            0.025656,
+            0.026942
+          ],
+          "net_displacement_m": 0.104277,
+          "relative_rotation_angle_deg": 6.111,
+          "gripper_angle_rad": [
+            0.046019,
+            0.044485
+          ]
+        }
+      },
+      "object_relation": null,
+      "contact": "unknown",
+      "desired_change": null,
+      "coordination": null,
+      "description": null,
+      "evidence": [
+        "observation.state.eef_pose",
+        "observation.state.gripper",
+        "valid.frame",
+        "valid.state"
+      ],
+      "auto_qa_status": "motion_only_not_evaluated",
+      "eligible_for_semantic_training": false
+    }
+  ],
+  "license": "https://creativecommons.org/licenses/by/4.0/",
+  "eligible_for_semantic_training": false
+}

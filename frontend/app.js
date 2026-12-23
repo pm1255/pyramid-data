@@ -73,10 +73,18 @@ function axis(){
  <div class="panel help"><div class="rowhead"><h2>坐标核验</h2><b>${verified.length} / ${umis.length}</b></div>
  ${[...new Set(umis.map(x=>x.dataset))].map(d=>`<button class="layer" data-set="${esc(d)}"><i class="point" style="color:#4475e0"></i><strong>${esc(d)}</strong>${verified.some(x=>x.dataset===d)?'<span class="status pass">已统一</span>':'<span class="status review">保留原轴</span>'}${icon('go',14)}</button>`).join('')}</div></div>`
 }
+function formatDetails(metrics){
+ const labels={structure:'目录结构',info_json:'元数据',data_parquet:'帧表',stats_json:'统计量',tasks_parquet:'任务表',episodes_parquet:'片段表',task_refs:'任务引用',cameras:'相机字段',urdf:'关节与 URDF',videos:'视频封装',coverage:'覆盖区间'};
+ return '<details><summary>各组结果</summary>'+metrics.groups.map(k=>{
+   const failed=metrics.failed_groups.includes(k);
+   const reason=k==='urdf'&&metrics.urdf==='absent'?' · 未提供机器人描述文件':'';
+   return '<p>'+badge(failed?'fail':'pass')+' '+esc(labels[k]||k)+reason+'</p>';
+ }).join('')+'</details>';
+}
 function qa(){
  const counts=new Map();
  rows.flatMap(r=>r.checks).filter(c=>['fail','review'].includes(c.status)).forEach(c=>counts.set(c.label,(counts.get(c.label)||0)+1));
- return `<div class="panel help" style="margin-bottom:18px"><div class="rowhead"><h2>复核原因</h2><span>同一条片段可命中多个算子</span></div><div class="actions" style="flex-wrap:wrap">${[...counts].sort((a,b)=>b[1]-a[1]).map(([k,n])=>`<button data-issue="${esc(k)}">${esc(k)} <b>${n}</b></button>`).join('')||'无待复核问题'}</div><span>${batch.contract?'已启用原项目格式检查。':''}纯视频使用独立规则，跳过动作相关检查。待复核和未通过的片段均排除在默认通过清单之外。</span></div>`
+ return `<div class="panel help" style="margin-bottom:18px"><div class="rowhead"><h2>复核原因</h2><span>同一条片段可命中多个算子</span></div><div class="actions" style="flex-wrap:wrap">${[...counts].sort((a,b)=>b[1]-a[1]).map(([k,n])=>`<button data-issue="${esc(k)}">${esc(k)} <b>${n}</b></button>`).join('')||'无待复核问题'}</div><span>${batch.contract?'已启用格式合规检查。':''}纯视频使用独立规则，跳过动作相关检查。待复核和未通过的片段均排除在默认通过清单之外。</span></div>`
 }
 function options(o,chosen){return Object.entries(o).map(([k,v])=>`<option value="${esc(k)}" ${k===chosen?'selected':''}>${esc(v)}</option>`).join('')}
 function render(){
@@ -141,10 +149,10 @@ function show(r){
  ${f?`<h3>坐标架记录</h3><p>${esc(f.axes)} · ${esc(f.quaternion_order)} · ${esc(f.position_unit)}</p>
  <p>原始参考系　${esc(f.reference)}<br>工具原点　${esc(f.origin)}<br>${r.aligned?'统一参考系　'+esc(f.output_reference):esc(f.note)}</p>
  ${r.aligned?`<details><summary>查看换轴与锚点矩阵</summary><div class="matrix"><div><p>局部轴变换 C</p><pre>${matrix(f.C)}</pre></div><div><p>片段系 → 源世界系</p><pre>${matrix(f.world_from_episode)}</pre></div></div></details>`:''}`:''}
- <h3>质检明细</h3>${[...r.checks].sort((a,b)=>['fail','review','pass','skip'].indexOf(a.status)-['fail','review','pass','skip'].indexOf(b.status)).map(c=>`<div class="check">${badge(c.status)}<div><strong>${esc(c.label)}</strong><p>${esc(c.detail)}</p>${c.metrics.frames?.length?`<p>相关帧（最多 25 个）　${esc(c.metrics.frames.join(', '))}</p>`:''}</div></div>`).join('')}
+ <h3>质检明细</h3>${[...r.checks].sort((a,b)=>['fail','review','pass','skip'].indexOf(a.status)-['fail','review','pass','skip'].indexOf(b.status)).map(c=>`<div class="check">${badge(c.status)}<div><strong>${esc(c.label)}</strong><p>${esc(c.detail)}</p>${c.code==='format'?formatDetails(c.metrics):''}${c.metrics.frames?.length?`<p>相关帧（最多 25 个）　${esc(c.metrics.frames.join(', '))}</p>`:''}</div></div>`).join('')}
  <h3>数据来源与文件</h3><p>${esc(meta.source)} · ${esc(meta.license||'许可未声明')} ${String(meta.url||'').startsWith('https://')?`<a href="${esc(meta.url)}" target="_blank" rel="noopener noreferrer">数据集主页 ↗</a>`:''}</p>
  <p>${r.video.length?'含视频':'仅轨迹，无视频'} · ${esc(r.key)}</p>
- <div class="actions">${[['data/chunk-000/file-000.parquet','帧表'],['meta/info.json','格式说明'],['meta/source.json','来源记录'],['quality.json','质检报告'],...(batch.contract&&r.kind!=='ego'?[['contract.json','格式报告']]:[])].map(([u,s])=>`<a class="btn" download href="${p}/${u}">${s} ↓</a>`).join('')}</div>`;
+ <div class="actions">${[['data/chunk-000/file-000.parquet','帧表'],['meta/info.json','格式说明'],['meta/source.json','来源记录'],['quality.json','质检报告'],...(batch.contract&&r.kind!=='ego'?[['contract.json','格式报告']]:[]),...(r.checks.some(c=>c.code==='format')&&r.checks.some(c=>c.code==='legacy')?[['external-contract.json','附加报告']]:[])].map(([u,s])=>`<a class="btn" download href="${p}/${u}">${s} ↓</a>`).join('')}</div>`;
  openDialog(pretty(r.dataset)+' · '+r.key,detail);
  const target=$('#trace');
  if(r.trace)dispose=window.mountTrace(target,{...r,joint_unit:meta.joint_unit});
@@ -198,7 +206,7 @@ function showLabels(){
  <p id="annoMode"></p><div class="actions"><select id="annoSource" aria-label="片段来源"></select>
  <button id="annoRun" class="primary" disabled>${icon('stack')} 开始自动标注</button></div>
  <progress id="annoBar" hidden></progress><div id="annoJob" role="status">正在读取本地任务…</div></fieldset>`:
- '<div class="notice">双击「启动平台.command」即可在本机运行标注和查看进度。</div>'}
+ '<div class="notice">在服务器运行 python -m pyramid serve --output 工作区目录 后，可通过 SSH 端口转发访问标注服务。</div>'}
  <h3>按证据导出</h3><p>运动数值、子任务、运动语义、子目标图和传感器接触分别导出。只有轨迹的片段保留可测动作，未标定的坐标不参与统一空间训练。源质检隔离优先于标注结果。</p>`);
  if(!auth)return;
  const btn=$('#annoRun'),out=$('#annoJob'),src=$('#annoSource'),bar=$('#annoBar');
@@ -239,7 +247,7 @@ function showImport(){
  openDialog('导入与质检',`<p>所有处理均在本机进行。每次运行会生成新批次，原始数据保持不变。</p>
  ${auth?`<fieldset><legend>新增片段</legend><select id="itype"><option value="ego">Ego · 单个 MP4 视频</option><option value="umi">UMI · 单条 source.json</option></select><input type="file" accept=".mp4" id="upload"><p id="limit">支持单路视频，最大 128 MB。默认无任务标注。</p><button class="primary" id="send">导入并运行质检</button></fieldset>
  <h3>重新运行本地数据</h3><p>读取 sources 中的示范数据和 inbox 中的新增片段。</p><div class="actions"><button id="rerun">${icon('reload')} 重新转换与质检</button></div><div id="response" role="status"></div>`:
- `<div class="notice">当前为离线报告。双击项目中的「启动平台.command」，在打开的本地平台中即可导入视频或轨迹。</div>`}
+ `<div class="notice">当前为离线报告。运行 python -m pyramid serve --output 工作区目录 后，可通过 SSH 端口转发访问平台并导入数据。</div>`}
  <h3>批量接入</h3><p>在项目根目录运行。支持 ALOHA v2.1、SO-101 指定布局、HiFi 原生分片、UMI 导出 JSON 及第一视角 MP4。</p>
  <pre>.venv/bin/python -m pyramid run \\
   --input umi sources/umi --input ego sources/ego \\

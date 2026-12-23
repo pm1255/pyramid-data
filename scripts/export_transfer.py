@@ -64,11 +64,17 @@ def pixels(path, start, n):
 
 def prepare(root, sample):
     digest, start, stop = SAMPLES[sample]
+    prepare_clip(root / (sample + ".mp4"), root / (sample + ".npz"),
+                 root / sample, start, stop, expected=digest)
+
+
+def prepare_clip(source, detections, run, start, stop, *, expected=None):
+    """Slice a contiguous 30 Hz clip and matched hand detections, with exclusive stop."""
+    check(0 <= start and start + 2 <= stop, "Expected at least two frames")
     n = stop - start
-    source = root / (sample + ".mp4")
-    run = root / sample
-    check(checksum(source) == digest, "Wrong source video")
-    with np.load(root / (sample + ".npz"), allow_pickle=False) as data:
+    digest = checksum(source)
+    check(expected is None or digest == expected, "Wrong source video")
+    with np.load(detections, allow_pickle=False) as data:
         meta = json.loads(str(data["metadata"]))
         check(
             meta["video_sha256"] == digest
@@ -76,15 +82,19 @@ def prepare(root, sample):
             and meta["source"] == "RGB only",
             "Unmatched hand tracks",
         )
+        check(stop <= meta["frames"], "Excerpt exceeds source length")
         tracks = {
             key: data[key][start:stop]
             for key in ("uv", "local", "valid", "handedness_score")
         }
+        for key, dims in (("uv", (21, 2)), ("local", (21, 3)), ("handedness_score", ())):
+            check(tracks[key].shape == (n, 2, *dims) and np.isfinite(tracks[key]).all(),
+                  f"Invalid hand data in {key}")
         check(
             tracks["valid"].shape == (n, 2) and tracks["valid"].all(),
             "Incomplete hands",
         )
-    run.mkdir(exist_ok=False)
+    run.mkdir(parents=True, exist_ok=False)
     target = run / "rgb.mp4"
     subprocess.run(
         [
@@ -106,6 +116,7 @@ def prepare(root, sample):
         ],
         check=True,
     )
+    timeline(target, n, FPS)
     check(pixels(source, start, n) == pixels(target, 0, n), "Source offset mismatch")
     meta.update(
         original_video_sha256=digest,

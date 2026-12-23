@@ -1,0 +1,11 @@
+# Install the CUDA-matched PyTorch and torchvision wheels for the server first.
+-r requirements.txt
+torch>=2.4
+torchvision>=0.19
+accelerate>=1
+transformers==4.57.3
+pillow>=10
+requests>=2.32
+einops>=0.7
+safetensors>=0.4
+vaga[abd] @ git+https://github.com/hu-zijing/VAGA.git@79207e6afa571b911a9b2bce985a872ba6985412

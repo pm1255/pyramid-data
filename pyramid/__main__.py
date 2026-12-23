@@ -14,6 +14,7 @@ def main():
         choices=[
             "run",
             "check",
+            "contract",
             "serve",
             "render",
             "analyze",
@@ -130,6 +131,14 @@ def main():
             audit = a.output / "audit.json"
         render(json.loads(audit.read_text()), a.output)
         return 0
+    if a.command == "contract":
+        from .contract import inspect_contract
+
+        if not a.unit:
+            p.error("contract 需要 --unit")
+        result = inspect_contract(a.unit)
+        print(json.dumps(result, ensure_ascii=False, indent=2))
+        return int(not result["compliant"])
     if a.command == "check":
         if not a.unit:
             p.error("check 需要 --unit")

@@ -1,0 +1,72 @@
+{
+  "version": "proposal-0.1",
+  "purpose": "虚构的双臂交接例子。帧号和场景仅用于说明数据结构。不得用于训练。",
+  "episode_id": "illustrative-transfer",
+  "task": "把方块从右手交给左手。",
+  "source_type": "illustrative",
+  "fps": 25,
+  "span_convention": "[start,end) over transitions",
+  "eligible_for_semantic_training": false,
+  "subtasks": [
+    {
+      "id": "s1",
+      "span_frames": [
+        50,
+        100
+      ],
+      "goal": "左手接稳方块，右手释放。",
+      "preconditions": [
+        "右手持有方块",
+        "左手可用"
+      ],
+      "success_criterion": "右手松开并撤回后，方块仍由左手持稳。",
+      "outcome": "unknown",
+      "outcome_evidence_frames": [],
+      "auto_qa_status": "illustrative"
+    }
+  ],
+  "motion_cot": [
+    {
+      "id": "m1",
+      "subtask_id": "s1",
+      "span_frames": [
+        50,
+        75
+      ],
+      "object_relation": "方块由右夹爪持有，左夹爪已对齐空出的两侧。",
+      "contact": {
+        "left": "unknown",
+        "right": "holding"
+      },
+      "desired_change": "使左手建立稳定夹持，避免交接期间失去支撑。",
+      "left": "减小开度并保持对齐。",
+      "right": "保持位姿和夹持。",
+      "coordination": "右手保持，左手接取。",
+      "evidence_frames": [
+        50
+      ],
+      "auto_qa_status": "illustrative"
+    },
+    {
+      "id": "m2",
+      "subtask_id": "s1",
+      "span_frames": [
+        75,
+        100
+      ],
+      "object_relation": "两只夹爪同时夹住方块。",
+      "contact": {
+        "left": "holding",
+        "right": "holding"
+      },
+      "desired_change": "让左手独立承重，给两手分离留出空间。",
+      "left": "保持夹持和位姿。",
+      "right": "逐渐张开并沿远离方块的方向撤回。",
+      "coordination": "左手保持，右手释放。",
+      "evidence_frames": [
+        75
+      ],
+      "auto_qa_status": "illustrative"
+    }
+  ]
+}

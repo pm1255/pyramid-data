@@ -507,7 +507,7 @@ def export_unit(ep: Episode, output: Path) -> dict:
         hashes = json.loads((unit / "checksums.json").read_bytes())
         hashes[storage.META] = storage.digest(unit / storage.META)
         storage.save(unit / "checksums.json", hashes)
-        stored, report = checks.check(unit, persist=False)
+        stored, report = checks.check(unit, persist=True)
         video = ep.videos["ego_view"]
         if (
             storage.digest(stored.videos["ego_view"])

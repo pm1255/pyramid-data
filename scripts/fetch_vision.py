@@ -66,8 +66,11 @@ if __name__ == "__main__":
         "--root", type=Path, default=Path(__file__).resolve().parents[1] / ".models"
     )
     parser.add_argument("--verify-only", action="store_true")
+    parser.add_argument("--depth", action="store_true", help="Select the metric depth and camera models")
     args = parser.parse_args()
-    pins = json.loads(Path(__file__).with_name("vision-models.json").read_text())
+    pins = json.loads(Path(__file__).with_name(
+        "rgb-depth-models.json" if args.depth else "vision-models.json"
+    ).read_text())
     with ThreadPoolExecutor(max_workers=5) as pool:
         list(
             pool.map(
