@@ -1,0 +1,77 @@
+:root {
+  --ink:#14171b; --muted:#595f67; --link:#164fc3; --line:#d6d9df; --tint:#f3f5f8;
+  --mono:"SFMono-Regular",Consolas,"Liberation Mono",monospace;
+  --serif:Georgia,"Times New Roman","Songti SC",STSong,serif;
+  font:16px/1.62 "Helvetica Neue",Helvetica,Arial,"PingFang SC","Microsoft YaHei",sans-serif;
+  color:var(--ink); background:#fff; scroll-padding-top:24px;
+  -webkit-font-smoothing:antialiased;
+}
+*{box-sizing:border-box}
+body,h1,h2,h3,h4,figure,p,dl,dd{margin:0}
+[hidden]{display:none!important}
+a{color:var(--link);text-decoration:none}
+a:hover{text-decoration:underline;text-underline-offset:4px}
+button,input,select{font:inherit;color:inherit;cursor:pointer}
+button{background:none;border:0;padding:0}
+button:hover{color:var(--link)}
+:focus-visible{outline:2px solid var(--link);outline-offset:3px}
+img,svg,video,canvas{display:block;max-width:100%}
+video{background:#16181a;height:auto}
+body>main,#mast,#end{width:min(1280px,91vw);margin:auto}
+#mast,#end,#mast nav,.utility,.brand{display:flex;align-items:center}
+#mast,#end{gap:32px;font-size:15px;min-height:77px}
+#mast{border-bottom:1px solid var(--line)}
+.brand{font-weight:600;letter-spacing:-1.15px;font-size:26px;gap:9px;line-height:1;margin-right:auto}
+.brand img{filter:brightness(.2)}
+#mast a,#end a{color:var(--ink)}
+#mast a:hover,#end a:hover{color:var(--link);text-decoration:none}
+#mast nav,.utility{gap:32px}
+#language{font-size:14px;border-left:1px solid var(--line);padding-left:25px}
+#end{border-top:1px solid var(--line);padding-block:35px;gap:28px;font-size:14px}
+#end .brand{font-size:22px}
+h1,h2,h3{line-height:1.24;font-weight:500;text-wrap:balance}
+h1,h2{letter-spacing:-.045em}
+:lang(zh):is(h1,h2,h3){letter-spacing:-.025em}
+.eyebrow{font-size:13px;letter-spacing:.065em;text-transform:uppercase;color:var(--link);margin-bottom:15px;font-weight:500}
+.table-wrap{max-width:100%;overflow:auto}
+table{border-collapse:collapse;text-align:left;width:100%;font-size:15px;font-variant-numeric:tabular-nums}
+th,td{border-bottom:1px solid var(--line);padding:12px 16px}
+th{font-weight:500;background:var(--tint)}
+tbody tr:hover{background:#f7f9ff}
+figcaption{font-size:14px;color:var(--muted);margin-top:12px}
+.story main{display:grid;grid-template-columns:210px minmax(0,780px);gap:6%;max-width:1150px;align-items:start;margin-top:70px;margin-bottom:100px}
+.story article{min-width:0;font-size:18px;line-height:1.85;overflow-wrap:anywhere;grid-column:2}
+.story article:lang(en){font-family:var(--serif);font-size:20px;line-height:1.68}
+.story :is(h1,h2,h3,.eyebrow,figcaption,table,.deck,.equation){font-family:"Helvetica Neue",Helvetica,Arial,"PingFang SC","Microsoft YaHei",sans-serif}
+.story h1{font-size:clamp(38px,4.4vw,61px);line-height:1.18;margin:15px 0 25px}
+.story h1:lang(zh){font-size:clamp(34px,3.5vw,49px);line-height:1.32}
+.story h2{font-size:clamp(27px,2.6vw,34px);margin:70px 0 26px;padding-top:30px;border-top:1px solid #9da4ae}
+.story h3{margin:34px 0 15px;font-size:22px}
+.story .deck{font-size:21px;line-height:1.65;color:#3e464e}
+.story article p{margin:1.15em 0}
+.story article .eyebrow{margin-top:0}
+.story article figure,.story article .table-wrap{margin-block:32px}
+.story figure figcaption{line-height:1.65}
+.story article svg,.story article video{width:100%;height:auto}
+.story figure svg{min-width:490px}
+.story figure{overflow:auto}
+.story th,.story td{padding:10px 12px;line-height:1.55;overflow-wrap:normal;min-width:85px}
+.story code{font: .84em var(--mono);background:var(--tint);padding:.15em .25em}
+.story .equation{background:var(--tint);color:#162f64;padding:17px 20px;font-size:18px;font-variant-numeric:tabular-nums}
+.contents{position:sticky;top:32px;display:grid;gap:15px;font-size:14px;line-height:1.48;padding-top:5px}
+.contents a{color:var(--muted)}
+.contents a.active,.contents a:hover{color:var(--link)}
+@media(max-width:920px){
+ .story main{display:flex;flex-direction:column;max-width:760px;gap:0;margin-top:42px}
+ .story article{width:100%}.contents{display:none}
+ #mast,#mast nav,.utility,#end{gap:20px}
+}
+@media(max-width:680px){
+ #mast{display:grid;grid-template-columns:1fr auto;gap:16px;padding:20px 0 14px}
+ #mast nav{grid-row:2;grid-column:1/-1;justify-content:space-between;font-size:14px}
+ .brand{font-size:24px}#language{padding-left:17px}
+ #end{flex-wrap:wrap;gap:20px;font-size:13px}#end .brand{width:100%}
+ .story article{font-size:17px}.story article:lang(en),.story .deck{font-size:18px}
+ .story article h2{margin-top:46px}.story main{margin-bottom:60px}
+ table{font-size:14px}td,th{padding:10px}
+}

@@ -1,4 +1,4 @@
-"""Render inferred RGB actions with Ego2Robot's Panda twin, without dataset annotations.
+"""Render inferred RGB actions with an Ego2Robot twin, without dataset annotations.
 
 Input NPZ is left-first: pose[N,14] in metres and raw xyzw, grip[N,2] in metres,
 valid[N,2], source_frame_indices[N], fps (original movie rate), K, R_w2c, t_w2c,
@@ -43,12 +43,19 @@ JOINT_STEP_LIMIT_DEG = 15.
 MAX_SOLVER_STEP_DEG = 14.  # One degree of margin for the independent audit.
 CONTACT_SEPARATION_M = .004  # Local projection target, not a guaranteed minimum clearance.
 SUBSTEPS = 9
+# Per-arm starting angles, in radians. Finger joints are set separately by
+# Ego2Robot's native model-specific calibration during the first IK pass.
+ARM_SEEDS = {
+    "Panda": (0., -.35, 0., -2.1, 0., 1.75, .78),
+    "UR5e": (0., -1.57, 1.57, -1.57, -1.57, 0.),
+    "IIWA": (0., .31, 0., -1.87, 0., .73, 0.),
+}
 
 
 def validate_pair(npz, overlay):
     # Keep the web/import stack (pandas, Arrow) out of the MuJoCo environment.
     project = Path(__file__).resolve().parents[1]
-    python = project / ".venv/bin/python"
+    python = Path(os.environ.get("PYRAMID_PLATFORM_PYTHON", project / ".venv/bin/python"))
     code = (
         "import json, sys; from pathlib import Path; from pyramid.e2r_import import load; "
         "ep = load(Path(sys.argv[1]), Path(sys.argv[2])); "
@@ -212,7 +219,7 @@ def rasterizer():
 
 
 class TrackedTwin(mujoco_bimanual.MujocoTwinBimanualRobot):
-    """Constrain Panda arm joints after IK, before upstream rendering and validation."""
+    """Constrain arm joints after IK, before upstream rendering and validation."""
 
     def _solve_dual_ik(self, grip_right, grip_left, smooth=True):
         arm = self._all_arm_joint_ids
@@ -224,7 +231,7 @@ class TrackedTwin(mujoco_bimanual.MujocoTwinBimanualRobot):
         arm = self._all_arm_joint_ids
         m, d = self.model, self.data
         nominal = d.qpos[arm].copy()
-        lo, hi = m.jnt_range[arm].copy().T  # Panda scalar hinge joints
+        lo, hi = m.jnt_range[arm].copy().T  # scalar hinge joints
         self.raw_contacts = int(self.detect_cross_contacts())
         self.raw_step = None
         if self.previous is not None:
@@ -274,7 +281,7 @@ class TrackedTwin(mujoco_bimanual.MujocoTwinBimanualRobot):
 
 
 class SoftwareTwin(TrackedTwin):
-    """Native MuJoCo dynamics; render Panda visuals from the input pinhole camera."""
+    """Render the MuJoCo visual meshes from the input pinhole camera."""
 
     supersample = False
 
@@ -290,7 +297,8 @@ class SoftwareTwin(TrackedTwin):
             faces = slice(start, start + m.mesh_facenum[mesh])
             v = m.mesh_vert[m.mesh_vertadr[mesh] + m.mesh_face[faces]]
             n = m.mesh_normal[m.mesh_normaladr[mesh] + m.mesh_facenormal[faces]]
-            color = m.mat_rgba[m.geom_matid[i], :3]
+            mat = m.geom_matid[i]
+            color = m.mat_rgba[mat, :3] if mat >= 0 else m.geom_rgba[i, :3]
             self.triangles[i] = (v, n, color)
 
     def _render(self):
@@ -346,8 +354,8 @@ class SoftwareTwin(TrackedTwin):
 class Inpaint(RobotInpaintProcessor):
     """Provide already-estimated arrays in place of upstream dataset discovery."""
 
-    def __init__(self, a, w, h, *, occlude_arms=False, native=False):
-        self.robot = "Panda"
+    def __init__(self, a, w, h, *, occlude_arms=False, native=False, robot="Panda"):
+        self.robot = robot
         self.square = self.debug = False
         self.use_depth = True
         self.occlude_arms = occlude_arms
@@ -374,10 +382,14 @@ class Inpaint(RobotInpaintProcessor):
         ]
         twin_type = TrackedTwin if native else SoftwareTwin
         self.twin_robot = twin_type(
-            "Panda", self._get_mujoco_camera_params_at_frame(0),
+            self.robot, self._get_mujoco_camera_params_at_frame(0),
             camera_height=h, camera_width=w, use_raw_orientation=True, enable_cross_collision=True,
         )
         twin = self.twin_robot
+        if (twin.arm_dof != len(ARM_SEEDS[self.robot])
+                or not np.array_equal(twin.model.jnt_qposadr, np.arange(twin.model.nq))
+                or not np.all(twin.model.jnt_limited[twin._all_arm_joint_ids])):
+            raise ValueError("Expected bounded scalar arm joints")
         if twin._named_cam_id < 0:
             raise RuntimeError("MuJoCo 相机初始化失败")
         twin.IK_MAX_ITERS = 16
@@ -390,7 +402,8 @@ class Inpaint(RobotInpaintProcessor):
     def reset(self, left, right):
         self._move_robot_bases(right, left)
         t = self.twin_robot
-        t.data.qpos[:] = np.tile([0, -.35, 0, -2.1, 0, 1.75, .78, .02, .02], 2)
+        t.data.qpos[:] = .02 if self.robot == "Panda" else 0.
+        t.data.qpos[t._all_arm_joint_ids] = np.tile(ARM_SEEDS[self.robot], 2)
         mujoco.mj_forward(t.model, t.data)
         t.configuration.update(t.data.qpos)
         t.posture_task.set_target_from_configuration(t.configuration)
@@ -428,7 +441,13 @@ class Inpaint(RobotInpaintProcessor):
             pos = max(result[s+"_pos_err"] for s in sides) / self.TRACKING_ERROR_THRESHOLD
             angle = np.degrees(max(result[s+"_ori_err"] for s in sides)) / ANGLE_LIMIT_DEG
             step = (twin.raw_step or 0) / JOINT_STEP_LIMIT_DEG
-            values.append(pos + angle + 2 * twin.detect_cross_contacts()
+            # An iiwa wrist can fold its gripper into link 5 without any
+            # inter-arm collision. Score both kinds of model contact.
+            own = 0
+            for contact in twin.data.contact:
+                first, second = twin._geom_owner[[contact.geom1, contact.geom2]]
+                own += int(first and first == second and self.active[2 - first])
+            values.append(pos + angle + 2 * (twin.detect_cross_contacts() + own)
                           + .2 * twin.raw_contacts + .15 * step)
         return np.mean(values) + np.percentile(values, 95) + .5 * np.max(values)
 
@@ -442,9 +461,12 @@ class Inpaint(RobotInpaintProcessor):
         sample = np.flatnonzero(seen.any(axis=1))
         sample = sample[np.linspace(0, len(sample)-1, min(len(sample), 24), dtype=int)]
         choices = []
+        spacings = (.27, .38, .44, .49, .53)
+        if self.robot == "IIWA":
+            spacings += (.60,)
         for reach, drop in ((.40, .34), (.33, .41), (.45, .43), (.26, .38),
                             (.32, .25), (.32, .16), (.28, .20), (.38, .16)):
-            for spacing in (.27, .38, .44, .49, .53):
+            for spacing in spacings:
                 mount = np.array([center + [-reach, spacing, -drop],
                                   center + [-reach, -spacing, -drop]])
                 for j in np.flatnonzero(~self.active):
@@ -513,7 +535,7 @@ class Inpaint(RobotInpaintProcessor):
 
 
 def audit_contacts(td, proc, rows):
-    """Replay saved joint states in fresh MuJoCo data, including both Panda fingers."""
+    """Replay saved joint states in fresh MuJoCo data, including the gripper joints."""
     twin = proc.twin_robot
     m = twin.model
     d = mujoco.MjData(m)
@@ -645,7 +667,8 @@ def audit(td, a, proc):
     )
 
 
-def render(source, background, output, *, occlude_arms=False, native=False, supersample=False):
+def render(source, background, output, *, occlude_arms=False, native=False, supersample=False,
+           robot="Panda"):
     if native and supersample:
         raise ValueError("高分辨率采样仅适用于 CPU 渲染")
     source, background, output = map(Path, (source, background, output))
@@ -665,10 +688,10 @@ def render(source, background, output, *, occlude_arms=False, native=False, supe
             raise ValueError("源视频帧率无效")
         seq = TrainingDataSequence()
         with native_context(w, h, native):
-            proc = Inpaint(a, w, h, occlude_arms=occlude_arms, native=native)
+            proc = Inpaint(a, w, h, occlude_arms=occlude_arms, native=native, robot=robot)
             proc.twin_robot.supersample = supersample
             setup = "bimanual" if proc.active.all() else "single_arm"
-            name = f"Panda_{setup}"
+            name = f"{robot}_{setup}"
             overlay = folder / f"video_overlay_{name}.mp4"
             npz = folder / f"training_data_{name}.npz"
             try:
@@ -728,7 +751,7 @@ def render(source, background, output, *, occlude_arms=False, native=False, supe
                 "angle_deg_p50_p95_max": np.percentile(angles, [50, 95, 100]).tolist(),
             }
         metrics = dict(
-            source="RGB inference only", simulated=True, trainable=False,
+            source="RGB inference only", simulated=True, trainable=False, robot=robot,
             camera="estimated from RGB, not calibrated", source_sha256=sha(source),
             background_sha256=sha(background), overlay_sha256=sha(overlay),
             training_sha256=sha(npz), active=active,
@@ -739,7 +762,7 @@ def render(source, background, output, *, occlude_arms=False, native=False, supe
             supersample=supersample, quality=quality["summary"],
             ik=dict(first_target_warmup=5, max_joint_step_deg=MAX_SOLVER_STEP_DEG,
                     contact_projection_target_mm=1000 * CONTACT_SEPARATION_M,
-                    contact_projection="MuJoCo normal Jacobians, bounded Panda arm joints"),
+                    contact_projection=f"MuJoCo normal Jacobians, bounded {robot} arm joints"),
         )
         (folder / "render.json").write_text(json.dumps(metrics, ensure_ascii=False, indent=2))
         output.mkdir(exist_ok=True)
@@ -753,13 +776,14 @@ def main():
     p.add_argument("--input", type=Path, required=True)
     p.add_argument("--background", type=Path, required=True)
     p.add_argument("--output", type=Path, required=True)
+    p.add_argument("--robot", choices=tuple(ARM_SEEDS), default="Panda")
     p.add_argument("--occlude-arms", action="store_true", help="同时对机械臂执行前景深度遮挡")
     p.add_argument("--native", action="store_true", help="使用原生图形上下文，默认采用 CPU 深度缓冲")
     p.add_argument("--supersample", action="store_true", help="CPU 使用 2×2 抗锯齿")
     args = p.parse_args()
     print(json.dumps(render(args.input, args.background, args.output,
                             occlude_arms=args.occlude_arms, native=args.native,
-                            supersample=args.supersample), indent=2))
+                            supersample=args.supersample, robot=args.robot), indent=2))
 
 
 if __name__ == "__main__":

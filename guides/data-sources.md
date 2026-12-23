@@ -1,6 +1,6 @@
 # Data sources and acknowledgements
 
-The [method report](method.md) describes an exploratory run on a small, uneven selection of recordings. The release provides code, aggregate results, and a small set of derived diagnostics. The timeline uses frame indices, summaries of model outputs, and rounded net displacements. The separate Humanola experiment includes one short side-by-side video, its first frame and tracking diagnostics. The original study datasets, full recordings, derived episode exports, checkpoints and external project checkouts remain separate. The [quickstart](quickstart.md) generates its own synthetic inputs.
+The [method report](method.md) describes an exploratory run on a small, uneven selection of recordings. The release includes [four licensed video excerpts](../docs/media/samples/README.md), aggregate results and selected derived diagnostics. The SO-101 front view was retrieved after the original joint-only check. An [interactive map](https://pm1255.github.io/pyramid-data/?lang=en#atlas) displays quantized projections of the 1,130 eligible bimanual trajectories, their skill, split, cluster and sampling diagnostics. Run `python -m scripts.export_map path/to/analysis/runs/RUN --check` against the study to verify the figures. The separate [three-arm comparison](arm-study.md) and original Panda pair use one Humanola clip. Complete datasets, source trajectory files, model weights and third-party checkouts remain separate. The [quickstart](quickstart.md) generates its own synthetic inputs.
 
 ## What went into the study
 
@@ -26,7 +26,7 @@ The [HiFi extraction script](../scripts/fetch_hifi.py) identifies a source shard
 
 ## Humanola replay
 
-[Play the comparison](https://pm1255.github.io/pyramid-data/?lang=en&v=ego-video#embodiment) · [Comparison MP4](../docs/media/humanola-004-comparison.mp4) · [Frame zero](../docs/media/humanola-004-frame0.jpg)
+[Play the comparison](https://pm1255.github.io/pyramid-data/explorer.html?lang=en#embodiment) · [Comparison MP4](../docs/media/humanola-004-comparison.mp4) · [Frame zero](../docs/media/humanola-004-frame0.jpg)
 
 **Source.** Humanola, Inc., [Egocentric Hand-Pose Dataset — Sample Delivery](https://huggingface.co/datasets/humanola-inc/egocentric-sample), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). We sampled [episode 004, left head camera](https://huggingface.co/datasets/humanola-inc/egocentric-sample/blob/3c6e782911b4e82a56b288f6830d3a43bdb85d49/videos/chunk-000/observation.images.main_stereo_left/episode_000004.mp4), frames 0–249 inclusive at 30 Hz. The full recording has 2,904 frames. The task is slicing carrots. Attribution and the modification notes below apply to the comparison clip and its JPEG preview.
 
