@@ -87,11 +87,15 @@
  }
  function render(){
    document.documentElement.lang=zh?'zh-Hans':'en';
-   document.title=tr('Pyramid · An open toolkit for embodied data curation','Pyramid · 具身数据转换、质检、标注与配比');
+   document.title=tr('Experiment explorer · Pyramid','实验数据浏览器 · Pyramid');
    $('language').textContent=tr('中文','English');
    $('language').lang=tr('zh-Hans','en');
    translatable.forEach(([node,en])=>node.textContent=tr(en,node.dataset.zh));
-   window.localizeDiagram(zh);
+   for(const a of document.querySelectorAll('a[data-local]')){
+     const url=new URL(a.href);
+     url.searchParams.set('lang',zh?'zh':'en');
+     a.href=url.href;
+   }
    window.localizeOverview(zh);
    window.localizeCorpus(zh);
    window.localizeEvidence(zh);

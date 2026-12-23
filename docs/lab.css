@@ -1,0 +1,8 @@
+html{--bg:white;--accent:#154db8;--pale:#edf3ff;--ink:#16191e;--line:#d9dce1;--muted:#535e68;--serif:"Helvetica Neue",Helvetica,Arial,"PingFang SC",sans-serif;scroll-behavior:auto}
+.brand img{filter:brightness(.2)}
+.lab-intro{display:flex;gap:23px;align-items:baseline;flex-wrap:wrap;margin:58px 0 32px}
+.lab-intro h1{margin-right:auto;font:500 clamp(30px,4vw,49px)/1.23 var(--serif);letter-spacing:-.035em}
+.lab-link{margin-bottom:18px}
+.paperBox,.finding,.pairs,.evidence,.tagBox,.switches button,.miniSwitch button,.flow button,.journey,.bar{box-shadow:none!important;border-radius:2px!important}
+.part h2{font-weight:500;letter-spacing:-.03em}
+@media(max-width:680px){.lab-intro{margin:30px 0 24px;gap:13px}.lab-intro h1{width:100%}}

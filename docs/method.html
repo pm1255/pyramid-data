@@ -1,0 +1,367 @@
+<!doctype html>
+<html lang="zh">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>一条演示如何成为训练样本 · Pyramid</title>
+  <meta name="description" content="从 453 帧的微波炉取物演示出发，追踪 Pyramid 的坐标对齐、质检、分层标注、轨迹聚类和采样实验。">
+  <link rel="icon" href="mark.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="publication.css">
+  <script defer src="publication.js"></script>
+</head>
+<body class="story">
+<header id="mast"></header>
+<main>
+<article lang="zh">
+  <header>
+    <p class="eyebrow">Pyramid · 技术博客</p>
+    <h1>一条演示如何成为训练样本</h1>
+    <p class="deck">一段从微波炉取出餐盒的演示共有 453 帧。我们从中量出 30 段运动，自动核验只保留了一条动作描述。训练时，采样器又从这条记录里看到了 29 个样本。这三个数字分别在数什么？</p>
+  </header>
+  <figure>
+    <video controls playsinline muted width="640" height="512" preload="none" src="media/samples/hifi.mp4" poster="media/samples/hifi.jpg" aria-label="HiFi-UMI-2K · A"></video>
+    <figcaption>记录 A 的头戴相机原片。拖到 7.36 秒查看右夹爪伸入的动作。源自 Simple World Lab / Simple AI 的 HiFi-UMI-2K，经截取和转码。 <a href="https://github.com/pm1255/pyramid-data/blob/main/docs/media/samples/README.md">HiFi · CC BY 4.0 ↗</a></figcaption>
+  </figure>
+
+  <section>
+    <h2 id="architecture">平台如何保留每条样本的来路</h2>
+    <p>把这条来自 HiFi-UMI-2K 的记录叫作 A。操作员手持两个带定位标记的夹爪，采集设备以 25 Hz 记录位姿。即使没有摄像头，我们也能算出右夹爪移动了多少。要确认餐盒已经离开微波炉，就需要看画面。要确定夹爪接触到了什么，还需要另一种测量。</p>
+    <p>Pyramid 以一次连续采集为一条记录，保留来源、时间戳、任务和实际采到的信号。每条记录有固定的标识，运动窗再用起止帧定位。训练程序按需要读取不同清单。这样，视觉核验失败时，仍能使用可靠的位移。</p>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th scope="col">环节</th><th scope="col">留下的文件</th><th scope="col">可以查到什么</th></tr></thead>
+        <tbody>
+          <tr><th scope="row"><a href="https://github.com/pm1255/pyramid-data/blob/main/pyramid/storage.py">写入</a></th><td>Parquet、可用的 MP4、<code>meta/source.json</code></td><td>每帧有哪些信号，采用什么单位和坐标</td></tr>
+          <tr><th scope="row"><a href="https://github.com/pm1255/pyramid-data/blob/main/pyramid/checks.py">回读质检</a></th><td><code>quality.json</code>、<code>quarantine.jsonl</code></td><td>哪些记录被隔离，触发了哪条规则</td></tr>
+          <tr><th scope="row"><a href="https://github.com/pm1255/pyramid-data/blob/main/pyramid/annotation/driver.py">标注</a></th><td><code>measurements.jsonl</code>、<code>subtasks.jsonl</code>、<code>motion_cot.jsonl</code></td><td>哪些帧支持这个目标和动作，哪些量来自实测</td></tr>
+          <tr><th scope="row"><a href="https://github.com/pm1255/pyramid-data/blob/main/pyramid/analysis.py">分析与采样</a></th><td><code>tags.jsonl</code>、<code>scores.jsonl</code>、<code>train.jsonl</code>、<code>draws.jsonl</code></td><td>每个窗对被抽中的概率，抽到后如何找回原记录</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p>本次从<a href="explorer.html?lang=zh#datasets">六个数据集</a>取样，合并时去掉 3 条重复的 HiFi 记录，得到 1,141 条、486,731 帧。其中 1,132 条通过源质检，1,131 条至少有一个可用标注字段。只有 1,130 条具备这次位移预测实验要求的双手轨迹。三个数字对应不同的准入条件。</p>
+  </section>
+
+  <section>
+    <h2 id="coordinates">两只手为什么要共用一个原点</h2>
+    <p>假如把两只手各自的起点都归零，第一帧里它们的距离就消失了。对于已经确认工具轴和双手共同参考系的 HiFi、Hy 记录，我们先用矩阵 C 统一工具局部轴，再用首个有效右手位姿 (p₀, R₀) 建立片段坐标系。双手的状态和有效绝对目标做同一变换。</p>
+    <p class="equation">p′ = R₀ᵀ (p − p₀) <br> R′ = R₀ᵀ R C</p>
+    <p>位置用米，旋转存为 xyzw 顺序的四元数。我们保存轴映射和锚点，再用写入精度反算原位姿。A 的最大位置往返误差是 0.037 微米，452 对相邻帧的绝对目标也都与后继状态一致。小误差只验证<a href="https://github.com/pm1255/pyramid-data/blob/main/pyramid/frames.py">变换可逆</a>，跨设备的工具测量点仍可能不同。另一个 FastUMI 样本通过了全部 411 对动作检查，但缺少双手共同原点和工具轴映射的依据。我们保留了原值，将它暂时隔离。</p>
+    <p>质检程序会重新打开写出的文件。第一视角视频逐帧解码，比较显示时间与采集时间，同时检查黑屏和画面冻结。关节记录还要检查单位、指令停滞与越界。真机 SO-101 的一条记录中，指令最长连续 2.73 秒未变，单位也有待确认。直接把数值当成弧度会影响后续判断。</p>
+    <figure>
+      <svg width="100%" viewBox="0 0 640 238" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="仿真夹爪数据越界最多的连续区间为第 60 至 179 帧" fill="#18232f" font-size="16" font-family="inherit" style="font-variant-numeric:tabular-nums"><title>仿真夹爪数据越界最多的连续区间为第 60 至 179 帧</title>
+<text x="44.0" y="21.0" text-anchor="start" fill="#18232f">每 20 帧中越界的帧数</text><text x="604.0" y="21.0" text-anchor="end" fill="#b64c1b">178 / 400</text><path d="M44 174h560" stroke="#d5dbe1" fill="none"/><text x="30.0" y="179.0" text-anchor="end" fill="#53616d">0</text>
+<path d="M44 114h560" stroke="#d5dbe1" fill="none"/><text x="30.0" y="119.0" text-anchor="end" fill="#53616d">10</text>
+<path d="M44 54h560" stroke="#d5dbe1" fill="none"/><text x="30.0" y="59.0" text-anchor="end" fill="#53616d">20</text>
+<rect x="102.0" y="162.0" width="24.0" height="12.0" fill="#b64c1b"/>
+<rect x="130.0" y="54.0" width="24.0" height="120.0" fill="#b64c1b"/>
+<rect x="158.0" y="54.0" width="24.0" height="120.0" fill="#b64c1b"/>
+<rect x="186.0" y="54.0" width="24.0" height="120.0" fill="#b64c1b"/>
+<rect x="214.0" y="54.0" width="24.0" height="120.0" fill="#b64c1b"/>
+<rect x="242.0" y="54.0" width="24.0" height="120.0" fill="#b64c1b"/>
+<rect x="270.0" y="54.0" width="24.0" height="120.0" fill="#b64c1b"/>
+<rect x="298.0" y="162.0" width="24.0" height="12.0" fill="#b64c1b"/>
+<rect x="354.0" y="168.0" width="24.0" height="6.0" fill="#b64c1b"/>
+<rect x="382.0" y="54.0" width="24.0" height="120.0" fill="#b64c1b"/>
+<rect x="410.0" y="54.0" width="24.0" height="120.0" fill="#b64c1b"/>
+<rect x="438.0" y="126.0" width="24.0" height="48.0" fill="#b64c1b"/>
+<rect x="494.0" y="144.0" width="24.0" height="30.0" fill="#b64c1b"/>
+<text x="44.0" y="200.0" text-anchor="middle" fill="#53616d">0</text><text x="184.0" y="200.0" text-anchor="middle" fill="#53616d">100</text><text x="324.0" y="200.0" text-anchor="middle" fill="#53616d">200</text><text x="464.0" y="200.0" text-anchor="middle" fill="#53616d">300</text><text x="604.0" y="200.0" text-anchor="middle" fill="#53616d">400</text><text x="605.0" y="228.0" text-anchor="end" fill="#53616d">源帧边界</text>
+</svg>
+      <figcaption>图 1　ALOHA 仿真搬方块。每列覆盖 20 帧，任一夹爪状态或目标超出声明范围 [0, 1] 且超过 10⁻⁵ 容差，就记一帧。第 60 至 179 帧全部越界。<a href="explorer.html?lang=zh#quality">查看各来源的原始诊断</a></figcaption>
+    </figure>
+    <p>图中的连续越界值得先核对量程和单位。若把数据直接截到 [0, 1]，连续的变化就可能变成一串相同的指令，给下一项质检制造新的问题。本次 9 条待复核记录包括 6 条 FastUMI、1 条仿真和 2 条真机记录，原始读数全部保留。</p>
+    <p><a href="index.html?lang=zh#cases">切换查看 HiFi、EgoTouch、ALOHA 和 SO-101 的源视频</a>。SO-101 的质检只用到关节数据。对应的视频是在质检后关联的，方便对照。</p>
+  </section>
+
+  <section>
+    <h2 id="annotation">一条子任务里有六段运动</h2>
+    <p>借鉴 <a href="https://www.pi.website/blog/pi1">π₁</a> 对任务和运动两个时间尺度的处理，我们分别标注局部目标和短时动作。先找运动变化、夹爪开合与视觉事件的边界，把较长区间的端点对齐到运动窗边界。无效区间强制断开。对区间 [184, 200)，我们使用第 184 到 200 帧的 17 个状态计算 16 次转移，持续 0.64 秒。下一个窗从第 200 帧开始。</p>
+    <p><strong>子任务要有可观察的结束条件。</strong> Qwen3-VL-4B-Instruct 根据按时间排列的画面提出目标、物体、完成条件和结果。另一次请求交给 8B-Instruct 核验。A 的五个候选中，只保留第 184 至 275 帧的“取出容器”。完成条件是容器离开微波炉。只有已核验且判定成功的目标才导出末帧图像。</p>
+    <figure>
+      <svg width="100%" viewBox="0 0 640 332" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="从微波炉取餐盒，六个运动窗的左右手净位移，右手在第 228 到 247 帧净移最大" fill="#18232f" font-size="16" font-family="inherit" style="font-variant-numeric:tabular-nums"><title>从微波炉取餐盒，六个运动窗的左右手净位移，右手在第 228 到 247 帧净移最大</title>
+<text x="14.0" y="22.0" text-anchor="start" fill="#53616d">帧区间</text><rect x="125.0" y="11.0" width="18.0" height="10.0" fill="#1454be"/><text x="152.0" y="22.0" text-anchor="start" fill="#53616d">左手净移</text><rect x="266.0" y="11.0" width="18.0" height="10.0" fill="#b64c1b"/><text x="293.0" y="22.0" text-anchor="start" fill="#53616d">右手净移</text><text x="625.0" y="22.0" text-anchor="end" fill="#53616d">方向</text><path d="M125 42v254" stroke="#d5dbe1" fill="none"/><text x="125.0" y="319.0" text-anchor="middle" fill="#53616d">0</text><path d="M221 42v254" stroke="#d5dbe1" fill="none"/><text x="221.0" y="319.0" text-anchor="middle" fill="#53616d">2</text><path d="M317 42v254" stroke="#d5dbe1" fill="none"/><text x="317.0" y="319.0" text-anchor="middle" fill="#53616d">4</text><path d="M413 42v254" stroke="#d5dbe1" fill="none"/><text x="413.0" y="319.0" text-anchor="middle" fill="#53616d">6</text><path d="M509 42v254" stroke="#d5dbe1" fill="none"/><text x="509.0" y="319.0" text-anchor="middle" fill="#53616d">8</text><text x="549.0" y="319.0" text-anchor="start" fill="#53616d">cm</text><text x="15.0" y="66.0" text-anchor="start" fill="#18232f">184–200</text><text x="624.0" y="66.0" text-anchor="end" fill="#18232f">−Z</text><rect x="125.0" y="48.0" width="51.8" height="10.0" fill="#1454be"/><text x="183.8" y="58.0" text-anchor="start" fill="#1454be">1.08</text><rect x="125.0" y="63.0" width="99.8" height="10.0" fill="#b64c1b"/><text x="231.8" y="73.0" text-anchor="start" fill="#b64c1b">2.08</text>
+<text x="15.0" y="109.0" text-anchor="start" fill="#18232f">200–213</text><text x="624.0" y="109.0" text-anchor="end" fill="#18232f">−X</text><rect x="125.0" y="91.0" width="39.8" height="10.0" fill="#1454be"/><text x="171.8" y="101.0" text-anchor="start" fill="#1454be">0.83</text><rect x="125.0" y="106.0" width="91.2" height="10.0" fill="#b64c1b"/><text x="223.2" y="116.0" text-anchor="start" fill="#b64c1b">1.90</text>
+<text x="15.0" y="152.0" text-anchor="start" fill="#18232f">213–228</text><text x="624.0" y="152.0" text-anchor="end" fill="#18232f">−X</text><rect x="125.0" y="134.0" width="73.4" height="10.0" fill="#1454be"/><text x="205.4" y="144.0" text-anchor="start" fill="#1454be">1.53</text><rect x="125.0" y="149.0" width="198.7" height="10.0" fill="#b64c1b"/><text x="330.7" y="159.0" text-anchor="start" fill="#b64c1b">4.14</text>
+<text x="15.0" y="195.0" text-anchor="start" fill="#18232f">228–247</text><text x="624.0" y="195.0" text-anchor="end" fill="#18232f">−X</text><rect x="125.0" y="177.0" width="184.3" height="10.0" fill="#1454be"/><text x="316.3" y="187.0" text-anchor="start" fill="#1454be">3.84</text><rect x="125.0" y="192.0" width="393.1" height="10.0" fill="#b64c1b"/><text x="525.1" y="202.0" text-anchor="start" fill="#b64c1b">8.19</text>
+<text x="15.0" y="238.0" text-anchor="start" fill="#18232f">247–264</text><text x="624.0" y="238.0" text-anchor="end" fill="#18232f">+Z</text><rect x="125.0" y="220.0" width="37.9" height="10.0" fill="#1454be"/><text x="169.9" y="230.0" text-anchor="start" fill="#1454be">0.79</text><rect x="125.0" y="235.0" width="356.6" height="10.0" fill="#b64c1b"/><text x="488.6" y="245.0" text-anchor="start" fill="#b64c1b">7.43</text>
+<text x="15.0" y="281.0" text-anchor="start" fill="#18232f">264–275</text><text x="624.0" y="281.0" text-anchor="end" fill="#18232f">+Z</text><rect x="125.0" y="263.0" width="49.0" height="10.0" fill="#1454be"/><text x="181.0" y="273.0" text-anchor="start" fill="#1454be">1.02</text><rect x="125.0" y="278.0" width="193.0" height="10.0" fill="#b64c1b"/><text x="325.0" y="288.0" text-anchor="start" fill="#b64c1b">4.02</text>
+
+</svg>
+      <figcaption>图 2　同一子任务内六个窗的净位移。方向取净位移较大一侧在片段坐标系中的主轴。第 228 至 247 帧右手净移 8.19 厘米，夹爪开度保持稳定。<a href="explorer.html?lang=zh#annotation">逐窗查看证据帧</a></figcaption>
+    </figure>
+    <p><strong>Motion CoT 记录手如何配合。</strong> 模型在已核验的子任务内描述起始关系、左右手动作和预期变化。<a href="https://github.com/pm1255/pyramid-data/blob/main/pyramid/annotation/quality.py">检查程序</a>要求动作区间落在父区间内，证据帧包含两个端点且属于父任务的证据集，并对照可用的测量。图 2 只有第一窗通过语义核验。右夹爪伸入并收拢，右手净移 2.08 厘米，左手净移 1.08 厘米。</p>
+    <p>这里留下了一处错误线索。动作描述提到了“桌下”，父任务却指向微波炉。两个模型可能共享错误，当前检查漏过了这处场景冲突。夹爪收拢也无法证明抓住餐盒。接触字段只接受有效触觉或仿真事件。</p>
+    <p>在另一个 EgoTouch 柜门片段里，画面能支持门关上了，却无法确定物品已按要求放好。这条纯视频贡献了两条动作描述，左右手位移都留空。整个批次共有 26,271 个实测窗，只有 8 条记录附有视频证据，其中 2 条通过语义核验，共产出 2 个子任务、3 条 Motion CoT，传感器接触标签为 0。流程无需人工逐帧精标，目前也没有独立真值来估计语义准确率。</p>
+  </section>
+
+  <section>
+    <h2 id="tags">“取出”这个标签丢掉了哪些信息</h2>
+    <p>从微波炉取出餐盒和取出牙刷都能匹配“取出”。如果只按任务名统计，左手主导的短动作和双手配合的长动作会被并在一起。我们把标签分成两组，保留词语在原指令中的位置和运动窗在原记录中的位置。</p>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th scope="col">证据</th><th scope="col">维度</th><th scope="col">记录 A 的取值</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">指令</th><td>技能、物体</td><td>取出，餐盒与微波炉</td></tr>
+          <tr><th scope="row">指令</th><td>明确场景、环境线索</td><td>未知，烹饪设备</td></tr>
+          <tr><th scope="row">实测</th><td>运动形式、双手活动</td><td>平移与转动，双侧活动</td></tr>
+          <tr><th scope="row">实测</th><td>主要方向、夹爪变化</td><td>+X，有开有合</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p><a href="https://github.com/pm1255/pyramid-data/blob/main/pyramid/analysis_tags.py">中英文词表</a>优先匹配同一起点的较长短语，保留多项命中，单值视图取首项。全库命中 20 种技能和 47 类物体，但只有 2 条指令明确提到场景。把微波炉推断成厨房，会人为增加厨房样本的计数。</p>
+    <p>一个窗内，平移达到 3 厘米、转动达到 10° 或夹爪变化，任一条件成立就算该手活动。净位移不足 5 毫米时不分方向。整段的运动形式、活动侧与方向分别取已知窗的众数，并列取先出现者，开合则汇总全部事件。A 的 30 个窗中，+X 只有 10 票，−Z 有 9 票。若用整段的 +X 监督子任务的第一窗，就会把实测的 −Z 标错。<a href="explorer.html?lang=zh#tags">查看八维分布与交叉统计</a>。</p>
+  </section>
+
+  <section>
+    <h2 id="embodiment">从头戴相机到双臂，误差相对谁计算</h2>
+    <p>如果把纯视频转换成机器人轨迹，能否加入位移预测？我们另取了一段 Humanola 切胡萝卜的实拍视频。仅输入左目 RGB，用 MediaPipe 跟踪双手，通过背景特征估计相机的平面运动，再用手在画面中的大小和近似水平的桌面估计深度。这个假设会受手部遮挡和高度变化影响。</p>
+    <figure>
+      <video width="1536" height="480" controls playsinline muted preload="none" poster="media/humanola-004-frame0.jpg" src="media/humanola-004-comparison.mp4" aria-label="左侧实拍切胡萝卜，右侧双臂 Panda 仿真"><a href="media/humanola-004-comparison.mp4">打开对比视频</a></video>
+      <figcaption>图 3　左侧实拍，右侧为手部遮罩、背景补全和 MuJoCo 双臂渲染合成的画面。原视频来自 <a href="https://huggingface.co/datasets/humanola-inc/egocentric-sample">Humanola, Inc.</a> 第 004 段，截取第 0 至 249 帧并缩放，30 Hz。<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a> · <a href="https://github.com/pm1255/pyramid-data/blob/main/guides/data-sources.md#humanola-replay">来源与修改记录</a></figcaption>
+    </figure>
+    <p><a href="https://github.com/pm1255/pyramid-data/blob/main/scripts/run_rgb_robot.py">转换程序</a>从手部轨迹构造末端目标，用逆运动学求 Panda 关节角，再用正运动学计算实际到达的位置。每帧取双臂中较大的目标跟踪误差，第 95 百分位是 5.24 毫米，峰值在第 32 帧，为 14.54 毫米。即使目标跟踪完全准确，深度估错也会让夹爪错过刀柄。</p>
+    <p>我们又让 UR5e 和 KUKA iiwa 14 追踪同一组目标。初次搜索 iiwa 底座位置时，评分只惩罚双臂之间的碰撞，漏掉了同一条臂上的接触。即使末端误差在阈值内，夹爪支架仍在 164 帧碰到第五连杆。把自碰撞计入评分、扩大底座间距搜索后，复验时在 250 帧和 2,241 个插值点上都没有再检出接触。</p>
+    <p>还有个容易漏看的瞬间。iiwa 的位置误差第 95 百分位约为 0.30 毫米，第 91 帧却达到 24.86 毫米。该帧求解器原本要求某个关节在 1/30 秒内转动 39.45°，我们把单步变化限制到 14°，末端只好偏离目标。底座位置用这段视频本身拟合，不能据此评价机型优劣。<a href="https://github.com/pm1255/pyramid-data/blob/main/guides/arm-study.md">查看三套模型、阈值与复现步骤</a>。</p>
+    <p>本次只做仿真，刀具接触和切割结果都没有验证。回放的训练权重为零，单独统计。<a href="explorer.html?lang=zh#embodiment">定位误差峰值</a>，或<a href="index.html?lang=zh#embodiment">比较不同机械臂</a>。</p>
+  </section>
+
+  <section>
+    <h2 id="sampling">同样是取餐盒，为什么抽样概率不同</h2>
+    <p><a href="https://www.spirit-ai.com/research/spirit-v1-8#section-2">Spirit v1.8</a> 从轨迹覆盖和梯度方向分析数据配比。我们把问题缩小到一个可以在 CPU 上验证的预测任务。输入当前窗双手各三维的位移和时长，经过 16 个 tanh 隐藏单元，预测下一窗的六个位移分量。损失是跨窗对、跨坐标轴的均方误差，单位 cm²。</p>
+    <p>同一记录内首尾相接的两个有效窗构成一个样本。A 的 30 个连续窗给出 29 对。按源记录分组划分后，训练集有 904 条、20,103 对，验证集有 113 条、2,604 对，测试集有 113 条、2,434 对。训练中每个窗对均匀抽样的概率约为百万分之 49.74。</p>
+    <p><strong>覆盖。</strong> 将双手轨迹按时间分成 16 段，分别统计相对位置、速度、局部角速度、路径速率与转动速率，加上 9 个全局统计量，得到 361 维向量。只在训练集估计缩放参数、拟合 12 个聚类中心。<a href="index.html?lang=zh#atlas">查看 1,130 条轨迹的投影</a>。八个离散标签中，只有主技能直接参与内置权重。记主技能与轨迹簇各自在训练窗对中的占比为 s 和 c。</p>
+    <p><strong>梯度。</strong> 均匀预热 40 步后，在同一组参数上，分别计算每条训练记录的平均损失梯度 g 和验证梯度 v。沿 −g 走一小步，验证损失的一阶变化约为 −η g·v。用余弦 a 消除梯度长度影响。904 条中有 22 条余弦为负，我们保留这些记录。这个局部近似无法预言完整训练后的结果。</p>
+    <p class="equation">a = (g · v) / (‖g‖ ‖v‖)<br>m = (s c)<sup>−¼</sup> exp(1.25 a)</p>
+    <p>联合配方把每条记录原本的窗对占比乘以 m，再归一化。单条记录的概率最多是原来的三倍，超出的部分按比例分回其余记录。选中记录后在内部均匀抽一对。无法计算余弦时，梯度因子取 1。<a href="https://github.com/pm1255/pyramid-data/blob/main/pyramid/analysis_trajectory.py">轨迹特征</a>与<a href="https://github.com/pm1255/pyramid-data/blob/main/pyramid/analysis_proxy.py">采样实现</a>均可检查。</p>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th scope="col">取出餐盒</th><th scope="col">轨迹簇</th><th scope="col">窗对</th><th scope="col">余弦</th><th scope="col">单对概率 / 百万</th><th scope="col">整段概率</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">A</th><td>C08</td><td>29</td><td>0.3402</td><td>43.22</td><td>0.12533%</td></tr>
+          <tr><th scope="row">B</th><td>C08</td><td>22</td><td>0.5612</td><td>56.97</td><td>0.12533%</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p>两条记录同属 C08，主技能也相同，覆盖项完全一样。B 的梯度方向更接近验证梯度，每个窗对被抽中的机会比 A 高约 31.8%。但 B 少了 7 个窗对，算到整条记录上，两者被抽中的概率几乎相等。<a href="explorer.html?lang=zh#trace">切换配方对比 A、B 和取牙刷的 C</a>。</p>
+  </section>
+
+  <section>
+    <h2 id="results">验证集领先，为什么还保留均匀采样</h2>
+    <p>主实验固定随机种子 42，四种配方从同一预热参数开始，重置 Adam 状态，学习率 0.01，每步抽 128 对，训练 200 步。配方之间共用随机分位数。我们按最终验证损失选出一种配方，只将它和均匀基线送入留出测试。</p>
+    <figure>
+      <svg width="100%" viewBox="0 0 640 314" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="联合配方与均匀基线的验证误差差值，20 步后更高，40 步至 200 步各检查点更低" fill="#18232f" font-size="16" font-family="inherit" style="font-variant-numeric:tabular-nums"><title>联合配方与均匀基线的验证误差差值，20 步后更高，40 步至 200 步各检查点更低</title>
+<text x="85.0" y="24.0" text-anchor="start" fill="#18232f">验证误差差值（联合 − 均匀），cm²</text><path d="M85 56.0h520" stroke="#d5dbe1" fill="none"/><text x="70.0" y="61.0" text-anchor="end" fill="#53616d">+0.1</text>
+<path d="M85 96h520" stroke="#53616d" fill="none"/><text x="70.0" y="101.0" text-anchor="end" fill="#53616d">0</text>
+<path d="M85 136.0h520" stroke="#d5dbe1" fill="none"/><text x="70.0" y="141.0" text-anchor="end" fill="#53616d">−0.1</text>
+<path d="M85 176.0h520" stroke="#d5dbe1" fill="none"/><text x="70.0" y="181.0" text-anchor="end" fill="#53616d">−0.2</text>
+<path d="M85 216.0h520" stroke="#d5dbe1" fill="none"/><text x="70.0" y="221.0" text-anchor="end" fill="#53616d">−0.3</text>
+<path d="M85 256.0h520" stroke="#d5dbe1" fill="none"/><text x="70.0" y="261.0" text-anchor="end" fill="#53616d">−0.4</text>
+<text x="85.0" y="282.0" text-anchor="middle" fill="#53616d">0</text><text x="189.0" y="282.0" text-anchor="middle" fill="#53616d">40</text><text x="293.0" y="282.0" text-anchor="middle" fill="#53616d">80</text><text x="397.0" y="282.0" text-anchor="middle" fill="#53616d">120</text><text x="501.0" y="282.0" text-anchor="middle" fill="#53616d">160</text><text x="605.0" y="282.0" text-anchor="middle" fill="#53616d">200</text><rect x="126.0" y="74.9" width="22.0" height="21.1" fill="#b64c1b"/>
+<rect x="178.0" y="96.0" width="22.0" height="32.2" fill="#1454be"/>
+<rect x="230.0" y="96.0" width="22.0" height="42.9" fill="#1454be"/>
+<rect x="282.0" y="96.0" width="22.0" height="67.6" fill="#1454be"/>
+<rect x="334.0" y="96.0" width="22.0" height="133.7" fill="#1454be"/>
+<rect x="386.0" y="96.0" width="22.0" height="184.0" fill="#1454be"/>
+<rect x="438.0" y="96.0" width="22.0" height="133.1" fill="#1454be"/>
+<rect x="490.0" y="96.0" width="22.0" height="166.3" fill="#1454be"/>
+<rect x="542.0" y="96.0" width="22.0" height="154.5" fill="#1454be"/>
+<rect x="594.0" y="96.0" width="22.0" height="106.1" fill="#1454be"/>
+<text x="605.0" y="306.0" text-anchor="end" fill="#53616d">预热后的更新步数</text><text x="103.0" y="238.0" text-anchor="start" fill="#1454be">联合误差更低</text>
+</svg>
+      <figcaption>图 4　每 20 步计算联合配方相对均匀基线的验证误差差值。第 20 步误差略高，到第 200 步低了 0.2653 cm²。<a href="recipes.csv">下载原始曲线 CSV</a></figcaption>
+    </figure>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th scope="col">配方</th><th scope="col">主实验验证</th><th scope="col">五次验证均值 ± 标准差</th><th scope="col">留出测试</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">逐窗对均匀</th><td>35.1548</td><td>34.995 ± 0.149</td><td><strong>35.4241</strong></td></tr>
+          <tr><th scope="row">仅覆盖</th><td>35.0126</td><td>34.914 ± 0.106</td><td>未评估</td></tr>
+          <tr><th scope="row">仅梯度</th><td>34.9523</td><td>34.868 ± 0.124</td><td>未评估</td></tr>
+          <tr><th scope="row">联合</th><td><strong>34.8895</strong></td><td>34.794 ± 0.062</td><td>35.4429</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p>固定数据划分和采样概率，改变初始化和抽样序列，联合配方在五次验证中四次领先。留出测试的误差却高了 0.0188 cm²。验证集参与了梯度赋权和配方选择，单次留出测试没有显示收益，也无法确定这点差距能否稳定重现。</p>
+    <p>下一轮首先要检查 38 对跨划分的相似近邻轨迹，确认是否存在重复采集。验证和测试目前都只包含 HiFi，跨设备效果还需要新的独立录制。至于视觉语言动作策略能否提高真机成功率，需要另做策略训练和执行评估。</p>
+    <p><a href="explorer.html?lang=zh#results">比较四条训练曲线</a> · <a href="https://github.com/pm1255/pyramid-data/blob/main/guides/quickstart.md">运行离线合成示例</a> · <a href="https://github.com/pm1255/pyramid-data/blob/main/guides/data-sources.md">数据来源和许可</a></p>
+  </section>
+</article>
+<article lang="en">
+  <header>
+    <p class="eyebrow">Pyramid · Technical report</p>
+    <h1>How a demonstration becomes a training example</h1>
+    <p class="deck">A 453-frame recording of someone taking a food container out of a microwave yielded 30 measured movements. Our automatic checks accepted one motion description. The sampler found 29 training examples. What does each number count?</p>
+  </header>
+  <figure>
+    <video controls playsinline muted width="640" height="512" preload="none" src="media/samples/hifi.mp4" poster="media/samples/hifi.jpg" aria-label="HiFi-UMI-2K · A"></video>
+    <figcaption>Head camera from recording A. At 7.36 s the right gripper reaches in. Excerpted and transcoded from HiFi-UMI-2K by Simple World Lab / Simple AI. <a href="https://github.com/pm1255/pyramid-data/blob/main/docs/media/samples/README.md">HiFi · CC BY 4.0 ↗</a></figcaption>
+  </figure>
+
+  <section>
+    <h2 id="architecture-en">Following a sample back to its source</h2>
+    <p>We’ll call this HiFi-UMI-2K recording A. An operator holds two tracked grippers, with poses recorded at 25 Hz. We can measure how far the right gripper moved even if we turn the camera off. To see the container clear the microwave, we need images. Establishing physical contact takes another kind of measurement.</p>
+    <p>Pyramid stores a continuous recording as an episode with a source identity, timestamps, a task and the signals actually recorded. An episode ID and two frame numbers locate each motion window. Training jobs read separate manifests for the supervision they need. A displacement can survive even if its visual description fails verification.</p>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th scope="col">Stage</th><th scope="col">Files</th><th scope="col">What they tell us</th></tr></thead>
+        <tbody>
+          <tr><th scope="row"><a href="https://github.com/pm1255/pyramid-data/blob/main/pyramid/storage.py">Storage</a></th><td>Parquet, available MP4s, <code>meta/source.json</code></td><td>Which signals, units and reference frames we have</td></tr>
+          <tr><th scope="row"><a href="https://github.com/pm1255/pyramid-data/blob/main/pyramid/checks.py">Read-back checks</a></th><td><code>quality.json</code>, <code>quarantine.jsonl</code></td><td>Which episodes we held back and why</td></tr>
+          <tr><th scope="row"><a href="https://github.com/pm1255/pyramid-data/blob/main/pyramid/annotation/driver.py">Annotation</a></th><td><code>measurements.jsonl</code>, <code>subtasks.jsonl</code>, <code>motion_cot.jsonl</code></td><td>The frames supporting a goal, a description or a measurement</td></tr>
+          <tr><th scope="row"><a href="https://github.com/pm1255/pyramid-data/blob/main/pyramid/analysis.py">Analysis and sampling</a></th><td><code>tags.jsonl</code>, <code>scores.jsonl</code>, <code>train.jsonl</code>, <code>draws.jsonl</code></td><td>The probability of a window pair and a path back to its source</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p>We sampled <a href="explorer.html?lang=en#datasets">six datasets</a>. Removing three duplicate HiFi episodes left 1,141 episodes and 486,731 frames. Of these, 1,132 passed the source checks, 1,131 contributed at least one accepted annotation field, and 1,130 had the bimanual trajectories required by our displacement experiment.</p>
+  </section>
+
+  <section>
+    <h2 id="coordinates-en">Why both hands need one origin</h2>
+    <p>Zero each hand at its own starting point and the distance between the hands disappears in frame zero. For HiFi and Hy recordings with known tool axes and a verified shared frame, we use a matrix C to standardize the local axes. The first valid right-hand pose after this change, (p₀, R₀), defines the episode frame. We apply the same transform to both hands and all valid absolute targets.</p>
+    <p class="equation">p′ = R₀ᵀ (p − p₀) <br> R′ = R₀ᵀ R C</p>
+    <p>We store metres and xyzw quaternions, keep the basis and anchor, then invert the transform at storage precision. A’s largest round-trip position error was 0.037 micrometres. All 452 absolute targets agreed with their next states. This checks the <a href="https://github.com/pm1255/pyramid-data/blob/main/pyramid/frames.py">reversibility of the transform</a>. Devices can still track different physical points. A FastUMI example passed all 411 neighbouring action checks, yet lacked evidence for the shared origin and tool axes. We kept its native values and withheld it from training.</p>
+    <p>The checker reopens the written files. For first-person videos it decodes every frame, compares presentation time with the source clock and looks for blackouts and frozen images. For joint recordings, it also checks units, command holds and limits. On one physical SO-101, the command stayed constant for 2.73 seconds. The units were unconfirmed. Assuming radians would affect the interpretation of the joint motion.</p>
+    <figure>
+      <svg width="100%" viewBox="0 0 640 238" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Every frame from 60 through 179 was out of range for a simulated gripper" fill="#18232f" font-size="16" font-family="inherit" style="font-variant-numeric:tabular-nums"><title>Every frame from 60 through 179 was out of range for a simulated gripper</title>
+<text x="44.0" y="21.0" text-anchor="start" fill="#18232f">Out-of-range frames per 20-frame interval</text><text x="604.0" y="21.0" text-anchor="end" fill="#b64c1b">178 / 400</text><path d="M44 174h560" stroke="#d5dbe1" fill="none"/><text x="30.0" y="179.0" text-anchor="end" fill="#53616d">0</text>
+<path d="M44 114h560" stroke="#d5dbe1" fill="none"/><text x="30.0" y="119.0" text-anchor="end" fill="#53616d">10</text>
+<path d="M44 54h560" stroke="#d5dbe1" fill="none"/><text x="30.0" y="59.0" text-anchor="end" fill="#53616d">20</text>
+<rect x="102.0" y="162.0" width="24.0" height="12.0" fill="#b64c1b"/>
+<rect x="130.0" y="54.0" width="24.0" height="120.0" fill="#b64c1b"/>
+<rect x="158.0" y="54.0" width="24.0" height="120.0" fill="#b64c1b"/>
+<rect x="186.0" y="54.0" width="24.0" height="120.0" fill="#b64c1b"/>
+<rect x="214.0" y="54.0" width="24.0" height="120.0" fill="#b64c1b"/>
+<rect x="242.0" y="54.0" width="24.0" height="120.0" fill="#b64c1b"/>
+<rect x="270.0" y="54.0" width="24.0" height="120.0" fill="#b64c1b"/>
+<rect x="298.0" y="162.0" width="24.0" height="12.0" fill="#b64c1b"/>
+<rect x="354.0" y="168.0" width="24.0" height="6.0" fill="#b64c1b"/>
+<rect x="382.0" y="54.0" width="24.0" height="120.0" fill="#b64c1b"/>
+<rect x="410.0" y="54.0" width="24.0" height="120.0" fill="#b64c1b"/>
+<rect x="438.0" y="126.0" width="24.0" height="48.0" fill="#b64c1b"/>
+<rect x="494.0" y="144.0" width="24.0" height="30.0" fill="#b64c1b"/>
+<text x="44.0" y="200.0" text-anchor="middle" fill="#53616d">0</text><text x="184.0" y="200.0" text-anchor="middle" fill="#53616d">100</text><text x="324.0" y="200.0" text-anchor="middle" fill="#53616d">200</text><text x="464.0" y="200.0" text-anchor="middle" fill="#53616d">300</text><text x="604.0" y="200.0" text-anchor="middle" fill="#53616d">400</text><text x="605.0" y="228.0" text-anchor="end" fill="#53616d">Source frame boundary</text>
+</svg>
+      <figcaption>Figure 1. ALOHA simulated cube transfer. Each bar covers 20 frames. A frame counts once if any gripper state or target exceeds the declared [0, 1] range by more than 10⁻⁵. Every frame from 60 through 179 triggered the check. <a href="explorer.html?lang=en#quality">Inspect all six diagnostics</a>.</figcaption>
+    </figure>
+    <p>A sustained violation like this warrants checking the scale and units first. Clipping to [0, 1] can turn varying values into repeated commands and create a second problem. We kept the original readings for all nine episodes under review, six FastUMI, one simulation and two physical robot episodes.</p>
+    <p><a href="index.html?lang=en#cases">Compare the source videos</a> for HiFi, EgoTouch, ALOHA and SO-101. The SO-101 checks used joint data alone. We linked the matching video afterwards for inspection.</p>
+  </section>
+
+  <section>
+    <h2 id="annotation-en">Six movements inside one subtask</h2>
+    <p>Taking a cue from the task and motion timescales in <a href="https://www.pi.website/blog/pi1">π₁</a>, we label local goals and short movements separately. We find boundaries from motion changes, gripper events and visual cues. We snap longer intervals to window edges and break at invalid spans. The interval [184, 200) uses 17 states from frame 184 through 200 for 16 transitions over 0.64 seconds. The next window starts at frame 200.</p>
+    <p><strong>A subtask needs a visible completion criterion.</strong> Qwen3-VL-4B-Instruct reads ordered frames and proposes a goal, object, criterion and outcome. A separate request to 8B-Instruct checks them. Of five proposals for A, one survived, taking the container out over frames 184–275. The container must clear the microwave. Only a verified goal marked successful yields an endpoint image.</p>
+    <figure>
+      <svg width="100%" viewBox="0 0 640 332" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Left and right net displacements by window. The largest right-hand displacement is 8.19 cm in frames 228–247." fill="#18232f" font-size="16" font-family="inherit" style="font-variant-numeric:tabular-nums"><title>Left and right net displacements by window. The largest right-hand displacement is 8.19 cm in frames 228–247.</title>
+<text x="14.0" y="22.0" text-anchor="start" fill="#53616d">Frames</text><rect x="125.0" y="11.0" width="18.0" height="10.0" fill="#1454be"/><text x="152.0" y="22.0" text-anchor="start" fill="#53616d">Left hand</text><rect x="266.0" y="11.0" width="18.0" height="10.0" fill="#b64c1b"/><text x="293.0" y="22.0" text-anchor="start" fill="#53616d">Right hand</text><text x="625.0" y="22.0" text-anchor="end" fill="#53616d">Axis</text><path d="M125 42v254" stroke="#d5dbe1" fill="none"/><text x="125.0" y="319.0" text-anchor="middle" fill="#53616d">0</text><path d="M221 42v254" stroke="#d5dbe1" fill="none"/><text x="221.0" y="319.0" text-anchor="middle" fill="#53616d">2</text><path d="M317 42v254" stroke="#d5dbe1" fill="none"/><text x="317.0" y="319.0" text-anchor="middle" fill="#53616d">4</text><path d="M413 42v254" stroke="#d5dbe1" fill="none"/><text x="413.0" y="319.0" text-anchor="middle" fill="#53616d">6</text><path d="M509 42v254" stroke="#d5dbe1" fill="none"/><text x="509.0" y="319.0" text-anchor="middle" fill="#53616d">8</text><text x="549.0" y="319.0" text-anchor="start" fill="#53616d">cm</text><text x="15.0" y="66.0" text-anchor="start" fill="#18232f">184–200</text><text x="624.0" y="66.0" text-anchor="end" fill="#18232f">−Z</text><rect x="125.0" y="48.0" width="51.8" height="10.0" fill="#1454be"/><text x="183.8" y="58.0" text-anchor="start" fill="#1454be">1.08</text><rect x="125.0" y="63.0" width="99.8" height="10.0" fill="#b64c1b"/><text x="231.8" y="73.0" text-anchor="start" fill="#b64c1b">2.08</text>
+<text x="15.0" y="109.0" text-anchor="start" fill="#18232f">200–213</text><text x="624.0" y="109.0" text-anchor="end" fill="#18232f">−X</text><rect x="125.0" y="91.0" width="39.8" height="10.0" fill="#1454be"/><text x="171.8" y="101.0" text-anchor="start" fill="#1454be">0.83</text><rect x="125.0" y="106.0" width="91.2" height="10.0" fill="#b64c1b"/><text x="223.2" y="116.0" text-anchor="start" fill="#b64c1b">1.90</text>
+<text x="15.0" y="152.0" text-anchor="start" fill="#18232f">213–228</text><text x="624.0" y="152.0" text-anchor="end" fill="#18232f">−X</text><rect x="125.0" y="134.0" width="73.4" height="10.0" fill="#1454be"/><text x="205.4" y="144.0" text-anchor="start" fill="#1454be">1.53</text><rect x="125.0" y="149.0" width="198.7" height="10.0" fill="#b64c1b"/><text x="330.7" y="159.0" text-anchor="start" fill="#b64c1b">4.14</text>
+<text x="15.0" y="195.0" text-anchor="start" fill="#18232f">228–247</text><text x="624.0" y="195.0" text-anchor="end" fill="#18232f">−X</text><rect x="125.0" y="177.0" width="184.3" height="10.0" fill="#1454be"/><text x="316.3" y="187.0" text-anchor="start" fill="#1454be">3.84</text><rect x="125.0" y="192.0" width="393.1" height="10.0" fill="#b64c1b"/><text x="525.1" y="202.0" text-anchor="start" fill="#b64c1b">8.19</text>
+<text x="15.0" y="238.0" text-anchor="start" fill="#18232f">247–264</text><text x="624.0" y="238.0" text-anchor="end" fill="#18232f">+Z</text><rect x="125.0" y="220.0" width="37.9" height="10.0" fill="#1454be"/><text x="169.9" y="230.0" text-anchor="start" fill="#1454be">0.79</text><rect x="125.0" y="235.0" width="356.6" height="10.0" fill="#b64c1b"/><text x="488.6" y="245.0" text-anchor="start" fill="#b64c1b">7.43</text>
+<text x="15.0" y="281.0" text-anchor="start" fill="#18232f">264–275</text><text x="624.0" y="281.0" text-anchor="end" fill="#18232f">+Z</text><rect x="125.0" y="263.0" width="49.0" height="10.0" fill="#1454be"/><text x="181.0" y="273.0" text-anchor="start" fill="#1454be">1.02</text><rect x="125.0" y="278.0" width="193.0" height="10.0" fill="#b64c1b"/><text x="325.0" y="288.0" text-anchor="start" fill="#b64c1b">4.02</text>
+
+</svg>
+      <figcaption>Figure 2. Net displacement in six windows. We report the dominant episode axis of the hand with the larger displacement. From frame 228 to 247 the right hand moved 8.19 cm while aperture stayed steady. <a href="explorer.html?lang=en#annotation">Inspect the evidence frames</a>.</figcaption>
+    </figure>
+    <p><strong>Motion CoT describes how the hands work together.</strong> Within an accepted subtask, the model describes the starting relation, each hand’s action and the intended change. The <a href="https://github.com/pm1255/pyramid-data/blob/main/pyramid/annotation/quality.py">verifier</a> checks available measurements, containment within the parent interval, and evidence covering both endpoints drawn from the parent evidence set. Only the first window in Figure 2 passed the semantic checks. The right gripper reached in and narrowed. Net displacement was 2.08 cm on the right and 1.08 cm on the left.</p>
+    <p>One discrepancy slipped through. The motion description placed the action under a table while the subtask named a microwave. Both models can share errors. Closing the gripper also leaves the grasp uncertain. A contact label requires a valid tactile or simulator event.</p>
+    <p>In an EgoTouch clip we could see a cabinet door close. Whether the items were put away as instructed remained unclear. The video supplied two motion descriptions and no measured hand displacements. Across the batch, we obtained 26,271 measured windows. Eight episodes had linked video, two passed semantic checks and together supplied two subtasks and three Motion CoT records. No sensor contacts were accepted. The pipeline needs no manual frame labels. We lack independent ground truth for semantic accuracy.</p>
+  </section>
+
+  <section>
+    <h2 id="tags-en">What the label “take out” leaves out</h2>
+    <p>Removing a food container and retrieving a toothbrush both match “take out”. Counting by task alone merges a short left-handed movement and a long coordinated sequence. We retain two sets of labels, with offsets into the instruction for one and frame ranges for the other.</p>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th scope="col">Evidence</th><th scope="col">Dimensions</th><th scope="col">Episode A</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">Instruction</th><td>Skill, objects</td><td>Take out, food container and microwave</td></tr>
+          <tr><th scope="row">Instruction</th><td>Explicit scene, context</td><td>Unknown, cooking appliance</td></tr>
+          <tr><th scope="row">Measurement</th><td>Motion, hand activity</td><td>Translation with rotation, both active</td></tr>
+          <tr><th scope="row">Measurement</th><td>Direction, gripper events</td><td>+X, opens and closes</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p>The <a href="https://github.com/pm1255/pyramid-data/blob/main/pyramid/analysis_tags.py">English and Chinese vocabulary</a> favours the longer phrase at a given offset and preserves multiple matches. Single-value summaries keep the first match. We saw 20 skills and 47 object categories, yet only two instructions named a scene. Inferring a kitchen from every microwave would inflate kitchen counts.</p>
+    <p>A hand counts as active when it translates at least 3 cm, rotates at least 10° or changes its gripper signal. Net motion below 5 mm has negligible direction. We take the most frequent known motion, activity and direction across windows, breaking ties by first occurrence. We pool gripper events. Of A’s 30 windows, just 10 voted for +X and nine for −Z. Applying +X to the first window would overwrite its measured −Z. <a href="explorer.html?lang=en#tags">Explore all eight distributions</a>.</p>
+  </section>
+
+  <section>
+    <h2 id="embodiment-en">What does replay error measure?</h2>
+    <p>Could a robot trajectory derived from video enter the displacement experiment? We took a separate Humanola clip of a person slicing carrots. Using only the left RGB camera, we tracked both hands with MediaPipe and estimated planar camera motion from background features. Apparent hand size and an approximately horizontal work surface supplied depth estimates. Occlusion and changes in hand height can upset these assumptions.</p>
+    <figure>
+      <video width="1536" height="480" controls playsinline muted preload="none" poster="media/humanola-004-frame0.jpg" src="media/humanola-004-comparison.mp4" aria-label="Recorded carrot slicing on the left and simulated dual Panda arms on the right"><a href="media/humanola-004-comparison.mp4">Open the comparison video</a></video>
+      <figcaption>Figure 3. Recorded video on the left. On the right, we masked the hands, filled the background and composited the MuJoCo arms. We excerpted and resized frames 0–249 at 30 Hz from <a href="https://huggingface.co/datasets/humanola-inc/egocentric-sample">Humanola, Inc.</a> episode 004. <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a> · <a href="https://github.com/pm1255/pyramid-data/blob/main/guides/data-sources.md#humanola-replay">Credits and edits</a></figcaption>
+    </figure>
+    <p>The <a href="https://github.com/pm1255/pyramid-data/blob/main/scripts/run_rgb_robot.py">replay pipeline</a> builds tool targets from hand tracks, solves inverse kinematics for the Panda arms and uses forward kinematics to recover the reached positions. Taking the worse arm at each frame gives a 95th percentile of 5.24 mm and a peak error of 14.54 mm at frame 32. Even perfect target tracking can miss the knife handle if our depth estimate is wrong.</p>
+    <p>We tracked the same targets with UR5e and KUKA iiwa 14. The first iiwa base search penalized contacts between arms but missed contact within an arm. Despite acceptable tool positions, a gripper mount touched link 5 on 164 frames. We added self-contact to the score and widened the base search. The next audit found no contacts in 250 frames and 2,241 interpolated samples.</p>
+    <p>The iiwa’s 95th percentile error was about 0.30 mm, yet it missed by 24.86 mm at frame 91. A joint would have needed to move 39.45° in 1/30 s. Our 14° step limit made the tool fall short. Because the mounts were fitted to this clip, these results cannot rank the arms. <a href="https://github.com/pm1255/pyramid-data/blob/main/guides/arm-study.md">Models, limits and reproduction</a>.</p>
+    <p>We ran this in simulation. Knife contact and cutting success remain unverified. Replay receives zero training weight and stays outside the study counts. <a href="explorer.html?lang=en#embodiment">Inspect the peak error</a> or <a href="index.html?lang=en#embodiment">compare robot arms</a>.</p>
+  </section>
+
+  <section>
+    <h2 id="sampling-en">Two similar demonstrations, two sampling probabilities</h2>
+    <p><a href="https://www.spirit-ai.com/research/spirit-v1-8#section-2">Spirit v1.8</a> examines trajectory coverage and gradient directions to inform data mixtures. We tested a narrower question on a CPU. Given each hand’s 3D displacement in the current window and its duration, a network with 16 tanh hidden units predicts six displacement components for the next window. We average squared error across pairs and axes in cm².</p>
+    <p>Two adjacent valid windows in the same episode form one sample. A’s 30 windows yield 29 pairs. Grouping by source recording gave 904 training episodes with 20,103 pairs, 113 validation episodes with 2,604 pairs and 113 test episodes with 2,434 pairs. Under uniform sampling each training pair has about 49.74 chances per million draws.</p>
+    <p><a href="index.html?lang=en#atlas">Explore the two-dimensional projection of 1,130 trajectories</a>.</p>
+    <p><strong>Coverage.</strong> We divide each bimanual trajectory into 16 equal time bins. Relative position, velocity, local angular velocity, path speed and turning rate, plus nine global statistics, give a 361-dimensional vector. We fit scales and 12 cluster centres on the training set. Only the primary skill directly enters the built-in weights among the eight labels. Let s and c denote the shares of training pairs belonging to the episode’s primary skill and cluster.</p>
+    <p><strong>Gradients.</strong> After 40 uniform warm-up steps, we compute each training episode’s mean loss gradient g and the validation gradient v at the same parameters. A small step along −g changes validation loss by roughly −η g·v to first order. Cosine a removes the effect of gradient length. We retained all 22 of the 904 episodes with negative cosine. This local approximation cannot predict the result of a full run.</p>
+    <p class="equation">a = (g · v) / (‖g‖ ‖v‖)<br>m = (s c)<sup>−¼</sup> exp(1.25 a)</p>
+    <p>The combined recipe scales an episode’s original pair share by m and normalizes. We cap each episode at three times its initial probability and redistribute excess mass proportionally. Within the selected episode we draw one pair uniformly. An undefined cosine gives a neutral gradient factor of one. See the <a href="https://github.com/pm1255/pyramid-data/blob/main/pyramid/analysis_trajectory.py">trajectory features</a> and <a href="https://github.com/pm1255/pyramid-data/blob/main/pyramid/analysis_proxy.py">sampling code</a>.</p>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th scope="col">Episode</th><th scope="col">Cluster</th><th scope="col">Pairs</th><th scope="col">Cosine</th><th scope="col">Pair / million</th><th scope="col">Episode probability</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">A</th><td>C08</td><td>29</td><td>0.3402</td><td>43.22</td><td>0.12533%</td></tr>
+          <tr><th scope="row">B</th><td>C08</td><td>22</td><td>0.5612</td><td>56.97</td><td>0.12533%</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p>Both demonstrations involve taking out a food container. They share a skill and cluster C08, so coverage is identical. B’s gradient aligns more closely with validation, giving each pair a 31.8% higher chance than A’s. B also has seven fewer pairs. The probabilities of drawing the two episodes end up almost identical. <a href="explorer.html?lang=en#trace">Switch recipes and compare A, B and the toothbrush example C</a>.</p>
+  </section>
+
+  <section>
+    <h2 id="results-en">Why keep uniform sampling after a validation win?</h2>
+    <p>For seed 42 all four recipes started at the same warm-up weights with fresh Adam moments. Each ran for 200 updates at a learning rate of 0.01, drawing 128 pairs per step with shared random quantiles. Final validation loss selected one candidate. Only that candidate and uniform sampling went to the held-out test.</p>
+    <figure>
+      <svg width="100%" viewBox="0 0 640 314" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Combined minus uniform validation MSE, higher at step 20 and lower at each checkpoint from 40 to 200" fill="#18232f" font-size="16" font-family="inherit" style="font-variant-numeric:tabular-nums"><title>Combined minus uniform validation MSE, higher at step 20 and lower at each checkpoint from 40 to 200</title>
+<text x="85.0" y="24.0" text-anchor="start" fill="#18232f">Validation MSE difference (combined − uniform), cm²</text><path d="M85 56.0h520" stroke="#d5dbe1" fill="none"/><text x="70.0" y="61.0" text-anchor="end" fill="#53616d">+0.1</text>
+<path d="M85 96h520" stroke="#53616d" fill="none"/><text x="70.0" y="101.0" text-anchor="end" fill="#53616d">0</text>
+<path d="M85 136.0h520" stroke="#d5dbe1" fill="none"/><text x="70.0" y="141.0" text-anchor="end" fill="#53616d">−0.1</text>
+<path d="M85 176.0h520" stroke="#d5dbe1" fill="none"/><text x="70.0" y="181.0" text-anchor="end" fill="#53616d">−0.2</text>
+<path d="M85 216.0h520" stroke="#d5dbe1" fill="none"/><text x="70.0" y="221.0" text-anchor="end" fill="#53616d">−0.3</text>
+<path d="M85 256.0h520" stroke="#d5dbe1" fill="none"/><text x="70.0" y="261.0" text-anchor="end" fill="#53616d">−0.4</text>
+<text x="85.0" y="282.0" text-anchor="middle" fill="#53616d">0</text><text x="189.0" y="282.0" text-anchor="middle" fill="#53616d">40</text><text x="293.0" y="282.0" text-anchor="middle" fill="#53616d">80</text><text x="397.0" y="282.0" text-anchor="middle" fill="#53616d">120</text><text x="501.0" y="282.0" text-anchor="middle" fill="#53616d">160</text><text x="605.0" y="282.0" text-anchor="middle" fill="#53616d">200</text><rect x="126.0" y="74.9" width="22.0" height="21.1" fill="#b64c1b"/>
+<rect x="178.0" y="96.0" width="22.0" height="32.2" fill="#1454be"/>
+<rect x="230.0" y="96.0" width="22.0" height="42.9" fill="#1454be"/>
+<rect x="282.0" y="96.0" width="22.0" height="67.6" fill="#1454be"/>
+<rect x="334.0" y="96.0" width="22.0" height="133.7" fill="#1454be"/>
+<rect x="386.0" y="96.0" width="22.0" height="184.0" fill="#1454be"/>
+<rect x="438.0" y="96.0" width="22.0" height="133.1" fill="#1454be"/>
+<rect x="490.0" y="96.0" width="22.0" height="166.3" fill="#1454be"/>
+<rect x="542.0" y="96.0" width="22.0" height="154.5" fill="#1454be"/>
+<rect x="594.0" y="96.0" width="22.0" height="106.1" fill="#1454be"/>
+<text x="605.0" y="306.0" text-anchor="end" fill="#53616d">Updates after warm-up</text><text x="103.0" y="238.0" text-anchor="start" fill="#1454be">Lower error with combined</text>
+</svg>
+      <figcaption>Figure 4. Combined minus uniform validation MSE, measured every 20 steps. The combined recipe scored slightly worse at step 20 and 0.2653 cm² better by step 200. <a href="recipes.csv">Download the CSV</a>.</figcaption>
+    </figure>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th scope="col">Recipe</th><th scope="col">Validation</th><th scope="col">Five runs, mean ± SD</th><th scope="col">Held-out test</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">Uniform pairs</th><td>35.1548</td><td>34.995 ± 0.149</td><td><strong>35.4241</strong></td></tr>
+          <tr><th scope="row">Coverage</th><td>35.0126</td><td>34.914 ± 0.106</td><td>Unevaluated</td></tr>
+          <tr><th scope="row">Gradient</th><td>34.9523</td><td>34.868 ± 0.124</td><td>Unevaluated</td></tr>
+          <tr><th scope="row">Combined</th><td><strong>34.8895</strong></td><td>34.794 ± 0.062</td><td>35.4429</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p>With fixed splits and probabilities, varying initialization and draws gave the combined recipe four validation wins in five runs. Its held-out error was 0.0188 cm² higher. Validation informed both the gradients and the recipe choice. The single test comparison showed no gain and cannot establish whether this small difference would persist.</p>
+    <p>We next need to audit 38 similar trajectory pairs that crossed splits for repeated demonstrations. Validation and test contain only HiFi. Evaluating transfer requires independent recordings from other devices. Establishing a benefit for a vision-language-action policy requires training that policy and measuring physical task success.</p>
+    <p><a href="explorer.html?lang=en#results">Compare four learning curves</a> · <a href="https://github.com/pm1255/pyramid-data/blob/main/guides/quickstart.md">Run the offline synthetic demo</a> · <a href="https://github.com/pm1255/pyramid-data/blob/main/guides/data-sources.md">Sources and licences</a></p>
+  </section>
+</article>
+</main>
+<footer id="end"></footer>
+</body>
+</html>

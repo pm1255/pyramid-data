@@ -2,6 +2,8 @@
 <p align="center"><strong>An open toolkit for embodied data curation</strong></p>
 <p align="center">
   <a href="https://pm1255.github.io/pyramid-data/">Project Page</a> ·
+  <a href="https://pm1255.github.io/pyramid-data/method.html?lang=en">Technical article</a> ·
+  <a href="https://pm1255.github.io/pyramid-data/explorer.html?lang=en">Explorer</a> ·
   <a href="guides/quickstart.md">Quickstart</a> ·
   <a href="guides/method.md">Method</a> ·
   <a href="guides/data-sources.md">Data sources</a> ·
@@ -15,7 +17,7 @@ A gripper closes. Did it pick up the cup? The trajectory tells us how far the fi
 
 ## Measured examples
 
-[Datasets](https://pm1255.github.io/pyramid-data/?lang=en#datasets) · [Quality charts](https://pm1255.github.io/pyramid-data/?lang=en#quality) · [Annotation timeline](https://pm1255.github.io/pyramid-data/?lang=en#annotation) · [Eight label dimensions](https://pm1255.github.io/pyramid-data/?lang=en#tags) · [Embodiment transfer](https://pm1255.github.io/pyramid-data/?lang=en#embodiment) · [Sampling by episode](https://pm1255.github.io/pyramid-data/?lang=en#trace)
+[Datasets](https://pm1255.github.io/pyramid-data/explorer.html?lang=en#datasets) · [Quality charts](https://pm1255.github.io/pyramid-data/explorer.html?lang=en#quality) · [Annotation timeline](https://pm1255.github.io/pyramid-data/explorer.html?lang=en#annotation) · [Eight label dimensions](https://pm1255.github.io/pyramid-data/explorer.html?lang=en#tags) · [Embodiment transfer](https://pm1255.github.io/pyramid-data/?lang=en#embodiment) · [Sampling by episode](https://pm1255.github.io/pyramid-data/explorer.html?lang=en#trace)
 
 | Type | Dataset | Episodes | Passed | Review | What we checked |
 |---|---|---:|---:|---:|---|
@@ -27,24 +29,30 @@ A gripper closes. Did it pick up the cup? The trajectory tells us how far the fi
 | Robot | real_so101_record_v1 | 2 | 0 | 2 | Unconfirmed joint units |
 | **Total** | **486,731 frames** | **1,141** | **1,132** | **9** | **0 failures** |
 
-Counts cover the deduplicated study sample. Each source has an [interactive diagnostic](https://pm1255.github.io/pyramid-data/?lang=en#quality) and a [source credit](guides/data-sources.md).
+Counts cover the deduplicated study sample. Each source has an [interactive diagnostic](https://pm1255.github.io/pyramid-data/explorer.html?lang=en#quality) and a [source credit](guides/data-sources.md).
 
 ### Taking a food container out of a microwave
 
 1. **Convert and check.** Both hands in HiFi recording A share the right-hand frame at sample zero. Over 453 frames, the largest position error after recovering the original coordinates was 0.037 µm.
 2. **Annotate.** One of five candidate subtasks passed verification. The container leaves the microwave during F184–275. At F184–200, the right hand moves a net 2.08 cm as the gripper closes. The motion model refers to a space under a table, a discrepancy highlighted on the timeline.
 3. **Label.** The episode’s most frequent direction is +X. That short window points along −Z. Keeping both time scales helps find different motions within one skill. Gripper closure alone cannot confirm contact or a successful grasp.
-4. **Sample and evaluate.** A and B share a skill and cluster C08. Their gradient cosines are 0.340 and 0.561, giving individual window pairs 0.869× and 1.145× the uniform probability under the combined recipe. [Held-out error](https://pm1255.github.io/pyramid-data/?lang=en#results) did not improve.
+4. **Sample and evaluate.** A and B share a skill and cluster C08. Their gradient cosines are 0.340 and 0.561, giving individual window pairs 0.869× and 1.145× the uniform probability under the combined recipe. [Held-out error](https://pm1255.github.io/pyramid-data/explorer.html?lang=en#results) did not improve.
 
-### From a head camera to two simulated Panda arms
+### Three pairs of arms from one head camera
 
-[![Frame zero of the comparison video. Camera footage on the left and simulated arms on the right. Click to play.](docs/media/humanola-004-frame0.jpg)](https://pm1255.github.io/pyramid-data/?lang=en&v=ego-video#embodiment)
+[![Clockwise from top left, camera footage, Panda, KUKA iiwa 14 and UR5e. Click for synchronized playback.](docs/media/humanola-004-arms.jpg)](https://pm1255.github.io/pyramid-data/?lang=en#embodiment)
 
-[Play synchronized video](https://pm1255.github.io/pyramid-data/?lang=en&v=ego-video#embodiment) · [Open MP4](https://pm1255.github.io/pyramid-data/media/humanola-004-comparison.mp4) · [RGB pipeline](scripts/run_rgb_robot.py) · [Retargeting](pyramid/e2r_motion.py) · [Rendering](scripts/e2r_rgb_render.py) · [Verify the clip](scripts/verify_replay.py)
+[Compare tracking errors](https://pm1255.github.io/pyramid-data/?lang=en#embodiment) · [Four-view MP4](docs/media/humanola-004-arms.mp4) · [RGB pipeline](scripts/run_rgb_robot.py) · [IK and rendering](scripts/e2r_rgb_render.py) · [Reproduction guide](guides/arm-study.md)
 
-On the left, a head camera records a person slicing carrots in [Humanola](https://huggingface.co/datasets/humanola-inc/egocentric-sample) episode 004. On the right, we estimate the hand movements from those RGB frames, fill the background, solve inverse kinematics and render two Panda arms. Click the first frame above to step through the result or enlarge either view.
+The upper left shows scaled, transcoded frames 0–249 of the left camera in [Humanola, Inc. episode 004](https://huggingface.co/datasets/humanola-inc/egocentric-sample), under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). We estimated hand targets from this RGB clip, masked the hands, filled the background and composited each MuJoCo pair onto the same scene. All views span 8.33 seconds.
 
-We resized frames 0–249 from the left camera and encoded them alongside the simulation for 8.33 seconds. The source is licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). See the [processing record and credits](guides/data-sources.md#humanola-replay). Peak simulated tool tracking error was 14.54 mm. Tool contact and task success are unverified. The experiment used no physical robot and has zero training weight.
+At F91, a limit on the iiwa joint step left a 24.86 mm residual. We measure simulated tool position against inferred targets. Physical execution, knife contact and cutting success remain unverified. This separate experiment carries zero training weight.
+
+### Inspect source recordings and sampling weights
+
+[Four dataset videos](https://pm1255.github.io/pyramid-data/?lang=en#cases) link to the HiFi microwave and EgoTouch cabinet annotations, ALOHA gripper flags and a long SO-101 command hold. The SO-101 video was linked after the joint check. [Sources, modifications and licenses](docs/media/samples/README.md)
+
+The [trajectory plot](https://pm1255.github.io/pyramid-data/?lang=en#atlas) projects 1,130 bimanual tracks onto two dimensions. Filter by primary skill and inspect cluster, split and gradient alignment. The [exporter](scripts/export_map.py) retains rounded statistics and controlled labels.
 
 ## Try it on a CPU
 
@@ -66,7 +74,7 @@ The [demo](guides/quickstart.md) generates 13 synthetic bimanual trajectories. A
 
 ## From recordings to sampling decisions
 
-[Explore the pipeline](https://pm1255.github.io/pyramid-data/?lang=en#pipeline) · [Browse all eight tag dimensions](https://pm1255.github.io/pyramid-data/?lang=en#tags)
+[Explore the pipeline](https://pm1255.github.io/pyramid-data/?lang=en#pipeline) · [Browse all eight tag dimensions](https://pm1255.github.io/pyramid-data/explorer.html?lang=en#tags)
 
 ```mermaid
 flowchart TD
@@ -99,7 +107,7 @@ flowchart TD
 
 ## What we observed
 
-The exploratory study used [six sources](guides/data-sources.md). This release includes aggregate results, the synthetic demo and the separate Humanola comparison clip. Recordings from the six study datasets and model weights remain separate.
+The exploratory study used [six sources](guides/data-sources.md). The release includes diagnostics, four licensed video examples, the synthetic demo and a separate Humanola replay study. Full datasets and model weights remain separate.
 
 - Of **1,141 episodes** across 486,731 frames, **1,132** passed source QA and 1,131 had at least one accepted annotation field.
 - The pipeline measured **26,271 motion windows**. Eight episodes had video evidence. Two passed semantic verification, yielding two subtasks and three Motion CoT records. These counts measure coverage. Semantic accuracy remains unevaluated.

@@ -4,7 +4,7 @@
   'use strict';
   const $ = id => document.getElementById(id);
   const data = window.EXAMPLES;
-  let zh = false, current = 0, selected = 0;
+  let zh = false, current = Number(new URLSearchParams(location.search).get("sample") === "ego"), selected = 0;
   const t = (english, chinese) => zh ? chinese : english;
   const times = ([a,b], fps) => 'F' + a + '–' + b + ' · ' + (a/fps).toFixed(2) + '–' + (b/fps).toFixed(2) + ' s';
   const en = {右侧为主:'Right dominant', 双侧活动:'Both active', 双侧不同运动:'Different motions',

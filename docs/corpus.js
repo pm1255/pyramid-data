@@ -13,7 +13,8 @@
   const hf = 'https://huggingface.co/datasets/';
   const $ = id => document.getElementById(id);
   const fmt = n => n.toLocaleString('en-US');
-  let zh = false, active = 'sim';
+  const requested = new URLSearchParams(location.search).get('sample');
+  let zh = false, active = Object.hasOwn(snapshot, requested) ? requested : 'sim';
   const t = (en, cn) => zh ? cn : en;
 
   function sources() {
