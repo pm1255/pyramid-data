@@ -1,38 +1,36 @@
-/* The hand and robot diagrams share the recording clock but use separate scales. */
-#embodiment .eb-top,#embodiment .eb-row {display:flex;align-items:center;flex-wrap:wrap;gap:8px 18px}
-#embodiment .eb-top {padding:14px 24px;border-bottom:1px solid var(--line);font-size:15px}
-#embodiment .eb-isolated,#eb-reading {font-size:12px;background:#eaf2ee;color:#235b4f;border-radius:4px;padding:3px 8px}
-#embodiment .eb-isolated {margin-left:auto}
+#embodiment .eb-top,#embodiment .eb-row,.eb-toolbar {display:flex;align-items:center;flex-wrap:wrap;gap:8px 18px}
+#embodiment .eb-top {padding:12px 22px;border-bottom:1px solid var(--line);font-size:15px}
+#embodiment .fixed {text-transform:none;letter-spacing:.02em}
+#eb-views {margin-left:auto}
+.eb-labels {display:flex;color:#eff7f4;background:#15363b;text-align:center;font-size:14px;font-weight:500}
+.eb-labels span {flex:1;min-width:0;padding:9px 4px}
+.eb-labels span:last-child {background:#25484b}
+#eb-video {display:block;width:100%;height:auto;aspect-ratio:16 / 5;object-fit:cover;background:#091b1d}
+#eb-card[data-view=input] #eb-video {aspect-ratio:8 / 5;object-position:left center}
+#eb-card[data-view=output] #eb-video {aspect-ratio:8 / 5;object-position:right center}
+#eb-card[data-view=input] .eb-labels span:last-child,#eb-card[data-view=output] .eb-labels span:first-child {display:none}
+#eb-card #eb-video:fullscreen {object-fit:contain;object-position:center;background:black}
+#eb-error {color:#97431b;padding-inline:20px;font-size:14px}
+.eb-toolbar {gap:8px;padding:11px 22px;border-bottom:1px solid var(--line);font-size:13px}
+#eb-clock {font-size:14px;margin-right:8px;min-width:112px;color:var(--ink)}
+.eb-toolbar a {margin-left:auto}
+.eb-toolbar button,#embodiment .eb-jumps button {padding:5px 9px;border:1px solid #c4d4cb;border-radius:5px}
+.eb-toolbar button:disabled {opacity:.48;cursor:default}
+.eb-toolbar button:enabled:hover,.eb-toolbar button[aria-pressed=true],#embodiment .eb-jumps button:hover {background:#e5f1eb;color:#07584e}
+#eb-reading {font-size:12px;background:#eaf2ee;color:#235b4f;border-radius:4px;padding:3px 8px}
 #eb-reading.eb-alert {background:#fdf0e5;color:#97431b}
-#embodiment .eb-pair {display:grid;grid-template-columns:1fr 1fr;background:#f4f8f5;border-bottom:1px solid var(--line)}
-#embodiment .eb-panel {padding:22px 24px 0;position:relative}
-#embodiment .eb-panel+.eb-panel {border-left:1px solid #ceded6}
-#embodiment .eb-panel+.eb-panel:before {
-  content:"→";position:absolute;left:-17px;top:52%;height:32px;width:32px;
-  text-align:center;font-size:20px;line-height:30px;color:var(--accent);
-  background:#fff;border-radius:50%;border:1px solid #c7d9d0;
-}
-#embodiment .eb-panel small {display:block;color:var(--muted);margin-top:5px;font-size:13px}
-#embodiment .eb-panel svg {
-  width:100%;background-image:radial-gradient(#b8cfc68c .8px,transparent .9px);
-  background-size:14px 14px;margin:12px auto;max-height:255px;
-}
-#embodiment .eb-body {padding:20px 24px}
+#embodiment .eb-body {padding:18px 22px}
 #embodiment .eb-body .legends {margin:0 0 0 auto;font-variant-numeric:tabular-nums;gap:18px}
 #embodiment .eb-body .legends span:first-child:before {background:#06776b}
 #embodiment .eb-body .legends .orange:before {background:#bc5726}
-#embodiment .eb-plot {position:relative;margin:18px 0 0;height:85px;cursor:crosshair;border-bottom:1px solid var(--line)}
+#eb-chart {margin:14px 0}
+#embodiment .eb-plot {position:relative;height:75px;cursor:crosshair;border-bottom:1px solid var(--line)}
 #embodiment .eb-plot svg {width:100%;height:100%}
 #embodiment .eb-axis {position:absolute;right:0;top:calc(37.5% - 19px);color:#964621;font-size:12px}
 #eb-pin {position:absolute;top:0;bottom:0;border-left:1.5px solid var(--ink);pointer-events:none}
 #eb-pin:before {content:"";position:absolute;top:0;left:-4.5px;border:4px solid transparent;border-top:6px solid var(--ink)}
-#embodiment .player {border:0;padding:14px 0 18px}
-#embodiment .player input {flex:1;min-width:0}
-#eb-clock {min-width:102px}
 #embodiment .eb-jumps {font-size:13px;gap:8px;font-variant-numeric:tabular-nums}
 #embodiment .eb-jumps span {margin-right:auto;font-size:14px}
-#embodiment .eb-jumps button {padding:5px 9px;border:1px solid #c4d4cb;border-radius:5px}
-#embodiment .eb-jumps button:hover {background:#eff6f1}
 #embodiment .eb-links {margin-top:17px;font-size:14px}
 #embodiment .terminal {margin:15px 0}
 #embodiment .terminal code {font-size:13px}
@@ -40,22 +38,21 @@
 @media(max-width:740px) {
   #embodiment .eb-top,#embodiment .eb-body {padding:14px;gap:6px 12px}
   #embodiment .eb-top {font-size:14px}
-  #embodiment .eb-isolated {margin-left:0}
-  #embodiment .eb-panel {padding:13px 8px 0}
-  #embodiment .eb-panel h3 {font-size:14px}
-  #embodiment .eb-panel small {font-size:11px}
-  #embodiment .eb-panel+.eb-panel:before {display:none}
   #embodiment .eb-body .legends {margin-left:0}
-  #embodiment .eb-jumps {font-size:12px}
-  #embodiment .eb-jumps button {padding:5px 6px}
+  #embodiment .eb-jumps,.eb-toolbar {font-size:12px;gap:6px}
+  #embodiment .eb-jumps button,.eb-toolbar button {padding:5px 6px}
+  .eb-toolbar {padding:11px 14px}
   #embodiment .explain {padding:14px}
   #embodiment .eb-links {gap:8px 12px}
 }
-@media(max-width:515px) {
-  #embodiment .eb-panel h3 {font-size:13px}
-  #embodiment .eb-panel svg {margin:6px auto}
+@media(max-width:575px) {
   #embodiment .eb-body h3 {font-size:16px}
   #embodiment .eb-body .legends {width:100%}
   #embodiment .eb-jumps span {width:100%}
   #embodiment .eb-jumps button {font-size:11px;flex:auto;padding:7px 3px}
+  #eb-views {margin:6px 0 0;width:100%}
+  #eb-views button {flex:1;padding:5px 2px;font-size:12px}
+  .eb-labels {font-size:12px}
+  #eb-clock {font-size:13px}
+  .eb-toolbar button {order:2;flex:1 0 28%;padding:8px 0}
 }

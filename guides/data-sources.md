@@ -1,6 +1,6 @@
 # Data sources and acknowledgements
 
-The [method report](method.md) describes an exploratory run on a small, uneven selection of recordings. The release provides code, aggregate results, and a small set of derived diagnostics. The timeline uses frame indices, summaries of model outputs, and rounded net displacements. The replay uses quantized two-dimensional projections and tracking errors. Source recordings, derived episode exports, checkpoints and external project checkouts remain separate. The [quickstart](quickstart.md) generates its own synthetic inputs.
+The [method report](method.md) describes an exploratory run on a small, uneven selection of recordings. The release provides code, aggregate results, and a small set of derived diagnostics. The timeline uses frame indices, summaries of model outputs, and rounded net displacements. The separate Humanola experiment includes one short side-by-side video, its first frame and tracking diagnostics. The original study datasets, full recordings, derived episode exports, checkpoints and external project checkouts remain separate. The [quickstart](quickstart.md) generates its own synthetic inputs.
 
 ## What went into the study
 
@@ -22,7 +22,24 @@ The [HiFi extraction script](../scripts/fetch_hifi.py) identifies a source shard
 
 - The layout draws on [LeRobot](https://github.com/huggingface/lerobot). Pyramid implements its own profile checks, annotation gates and sampling experiment.
 - The semantic run used [Qwen3-VL](https://github.com/QwenLM/Qwen3-VL). The optional boundary detector uses [VAGA](https://github.com/hu-zijing/VAGA) and [VAGA-ABD](https://huggingface.co/zj-hu/VAGA-ABD). The optional neural tracker pairs [Grounding DINO Tiny](https://huggingface.co/IDEA-Research/grounding-dino-tiny) with [SAM 2.1 Hiera Tiny](https://huggingface.co/facebook/sam2.1-hiera-tiny). The [model manifest](../scripts/vision-models.json) identifies the boundary, detection and tracking assets.
-- A separate replay experiment used the [Humanola Egocentric Sample](https://huggingface.co/datasets/humanola-inc/egocentric-sample), [MediaPipe Hand Landmarker](https://ai.google.dev/edge/mediapipe/solutions/vision/hand_landmarker), [Ego2Robot](https://github.com/www-Ye/ego2robot_blog) and [MuJoCo](https://github.com/google-deepmind/mujoco). The [replay figure](../docs/replay.svg) and the [interactive replay](https://pm1255.github.io/pyramid-data/?lang=en#embodiment) use a modified representation of Humanola’s Egocentric Hand-Pose Dataset — Sample Delivery ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)). We used only RGB, estimated the camera and hand geometry, and redrew the hands and MuJoCo arms at different scales. Its rendered trajectories carry zero training weight and are outside the study counts.
+- A separate replay experiment used the [Humanola Egocentric Sample](https://huggingface.co/datasets/humanola-inc/egocentric-sample), [MediaPipe Hand Landmarker](https://ai.google.dev/edge/mediapipe/solutions/vision/hand_landmarker), [Ego2Robot](https://github.com/www-Ye/ego2robot_blog) and [MuJoCo](https://github.com/google-deepmind/mujoco).
+
+## Humanola replay
+
+[Play the comparison](https://pm1255.github.io/pyramid-data/?lang=en&v=ego-video#embodiment) · [Comparison MP4](../docs/media/humanola-004-comparison.mp4) · [Frame zero](../docs/media/humanola-004-frame0.jpg)
+
+**Source.** Humanola, Inc., [Egocentric Hand-Pose Dataset — Sample Delivery](https://huggingface.co/datasets/humanola-inc/egocentric-sample), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). We sampled [episode 004, left head camera](https://huggingface.co/datasets/humanola-inc/egocentric-sample/blob/3c6e782911b4e82a56b288f6830d3a43bdb85d49/videos/chunk-000/observation.images.main_stereo_left/episode_000004.mp4), frames 0–249 inclusive at 30 Hz. The full recording has 2,904 frames. The task is slicing carrots. Attribution and the modification notes below apply to the comparison clip and its JPEG preview.
+
+**Edits and provenance.** [Pyramid’s RGB pipeline](../scripts/run_rgb_robot.py) takes only the camera MP4 as input. The left half downscales the original 1920 × 1200 RGB frames to 768 × 480. For the right half, we estimated camera and hand motion, masked the person’s hands, filled the background and composited simulated arms. We stacked corresponding frames horizontally and encoded silent H.264 at 1536 × 480. The poster is decoded from frame 0 of that exact file. The independent replay uses the [Panda model](https://github.com/www-Ye/ego2robot_blog/tree/244a4ee02f02b2e93e94a81f27963597e0815ce6/ego2robot/robot/xml/panda) distributed with Ego2Robot ([model license](https://github.com/www-Ye/ego2robot_blog/blob/244a4ee02f02b2e93e94a81f27963597e0815ce6/ego2robot/robot/xml/panda/LICENSE)). This release includes the rendered result. The external model files remain upstream.
+
+**Interpretation.** The error chart compares the simulated tool positions to their inferred targets. Camera geometry is estimated and filled areas can contain artifacts. The replay offers no physical execution, contact or task-success evidence. It has zero training weight and is outside the six-source study counts.
+
+The published comparison has SHA-256 `f6f9be05294d044f1e1c00d6ead9facc92f37c666afa58202bd172b324512b5d`. The [verification script](../scripts/verify_replay.py) checks the published video offline. With the source excerpt and the corresponding render from this run, it can also compare each half to the reference frames.
+
+```sh
+python -m scripts.verify_replay
+python -m scripts.verify_replay --ego evidence/hands/demo.mp4 --robot rgb-run/video_overlay_Panda_bimanual.mp4
+```
 
 ## Research context
 

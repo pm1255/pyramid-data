@@ -3,9 +3,9 @@
 From the repository root, after scripts.run_rgb_robot --work rgb-work:
 
     PYTHONPATH=third_party/ego2robot_blog .venv-e2r/bin/python \
-        -m scripts.export_embodiment rgb-run rgb-work/hands.npz sample.js
+        -m scripts.export_embodiment rgb-run rgb-work/hands.npz sample.js --errors-only
 
-This diagram is deliberately lossy. It contains only integer screen coordinates
+Use --errors-only for the video player. The optional offline diagram is lossy. It contains only integer screen coordinates
 and scalar tracking diagnostics. It contains no frames, robot mesh, 3D poses,
 joint angles, depth, instruction text or file paths.
 """
@@ -201,8 +201,15 @@ if __name__ == "__main__":
     parser.add_argument("run", type=Path)
     parser.add_argument("hands", type=Path)
     parser.add_argument("output", type=Path)
+    parser.add_argument(
+        "--errors-only",
+        action="store_true",
+        help="Write left/right tracking errors only, for the synchronized MP4 player",
+    )
     args = parser.parse_args()
     data = project(args.run, args.hands)
+    if args.errors_only:
+        data["frames"] = [frame[:2] for frame in data["frames"]]
     lines = [
         json.dumps(frame, allow_nan=False, separators=(",", ":"))
         for frame in data.pop("frames")

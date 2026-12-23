@@ -36,13 +36,15 @@ Counts cover the deduplicated study sample. Each source has an [interactive diag
 3. **Label.** The episode’s most frequent direction is +X. That short window points along −Z. Keeping both time scales helps find different motions within one skill. Gripper closure alone cannot confirm contact or a successful grasp.
 4. **Sample and evaluate.** A and B share a skill and cluster C08. Their gradient cosines are 0.340 and 0.561, giving individual window pairs 0.869× and 1.145× the uniform probability under the combined recipe. [Held-out error](https://pm1255.github.io/pyramid-data/?lang=en#results) did not improve.
 
-### From human hands to two Panda arms
+### From a head camera to two simulated Panda arms
 
-[![Estimated hands, simulated arms and tracking error at frame 32 of the Humanola replay](docs/replay.svg)](https://pm1255.github.io/pyramid-data/?lang=en#embodiment)
+[![Frame zero of the comparison video. Camera footage on the left and simulated arms on the right. Click to play.](docs/media/humanola-004-frame0.jpg)](https://pm1255.github.io/pyramid-data/?lang=en&v=ego-video#embodiment)
 
-[Play 250 frames](https://pm1255.github.io/pyramid-data/?lang=en#embodiment) · [RGB pipeline](scripts/run_rgb_robot.py) · [Retargeting](pyramid/e2r_motion.py) · [Rendering and checks](scripts/e2r_rgb_render.py)
+[Play synchronized video](https://pm1255.github.io/pyramid-data/?lang=en&v=ego-video#embodiment) · [Open MP4](https://pm1255.github.io/pyramid-data/media/humanola-004-comparison.mp4) · [RGB pipeline](scripts/run_rgb_robot.py) · [Retargeting](pyramid/e2r_motion.py) · [Rendering](scripts/e2r_rgb_render.py) · [Verify the clip](scripts/verify_replay.py)
 
-This separate experiment uses monocular RGB from [Humanola](https://huggingface.co/datasets/humanola-inc/egocentric-sample). The chart uses quantized projections from the run. Source videos remain separate. The largest simulated tool tracking error was 14.54 mm. The experiment has zero training weight. Task success and physical execution remain unverified.
+On the left, a head camera records a person slicing carrots in [Humanola](https://huggingface.co/datasets/humanola-inc/egocentric-sample) episode 004. On the right, we estimate the hand movements from those RGB frames, fill the background, solve inverse kinematics and render two Panda arms. Click the first frame above to step through the result or enlarge either view.
+
+We resized frames 0–249 from the left camera and encoded them alongside the simulation for 8.33 seconds. The source is licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). See the [processing record and credits](guides/data-sources.md#humanola-replay). Peak simulated tool tracking error was 14.54 mm. Tool contact and task success are unverified. The experiment used no physical robot and has zero training weight.
 
 ## Try it on a CPU
 
@@ -97,7 +99,7 @@ flowchart TD
 
 ## What we observed
 
-The exploratory study used [six sources](guides/data-sources.md). This release includes aggregate results and a separate synthetic demo. It excludes the recordings and model weights.
+The exploratory study used [six sources](guides/data-sources.md). This release includes aggregate results, the synthetic demo and the separate Humanola comparison clip. Recordings from the six study datasets and model weights remain separate.
 
 - Of **1,141 episodes** across 486,731 frames, **1,132** passed source QA and 1,131 had at least one accepted annotation field.
 - The pipeline measured **26,271 motion windows**. Eight episodes had video evidence. Two passed semantic verification, yielding two subtasks and three Motion CoT records. These counts measure coverage. Semantic accuracy remains unevaluated.

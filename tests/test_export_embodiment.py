@@ -48,7 +48,7 @@ def test_export_rejects_unverified_sources(tmp_path):
         verify_digest(path, "0" * 64)
 
 
-def test_public_page_contains_only_quantized_points_and_diagnostics():
+def test_public_video_chart_contains_only_tracking_errors():
     path = Path(__file__).resolve().parents[1] / "docs" / "embodiment-data.js"
     data = json.loads(
         path.read_text().strip().removeprefix("window.EMBODIMENT = ").removesuffix(";")
@@ -56,11 +56,9 @@ def test_public_page_contains_only_quantized_points_and_diagnostics():
     assert set(data) == {"frames", "fps", "p95", "alerts"}
     assert data["fps"] == 30
     frames = np.asarray(data["frames"], dtype=float)
-    assert frames.shape == (250, 90)
+    assert frames.shape == (250, 2)
     assert np.isfinite(frames).all()
-    xy = frames[:, 2:].reshape(-1, 2)
-    assert np.array_equal(xy, np.rint(xy))
-    assert np.all((xy >= 0) & (xy <= [160, 92]))
+    assert (frames >= 0).all()
     worst = frames[:, :2].max(axis=1)
     assert data["alerts"] == np.flatnonzero(worst > 10).tolist() == list(range(28, 37))
     assert data["p95"] == pytest.approx(np.percentile(worst, 95), abs=0.01)

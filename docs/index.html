@@ -6,7 +6,7 @@
 <meta name="description" content="Convert robot, UMI, simulated and first-person recordings. Check evidence, annotate subtasks and motion, and test gradient-informed sampling on 1,141 episodes.">
 <meta name="theme-color" content="#fbfaf6"><link rel="icon" href="mark.svg"><link rel="stylesheet" href="paper.css"><link rel="stylesheet" href="overview.css">
 <link rel="stylesheet" href="corpus.css"><link rel="stylesheet" href="evidence.css">
-<link rel="stylesheet" href="embodiment.css"><link rel="stylesheet" href="trace.css">
+<link rel="stylesheet" href="embodiment.css?v=video1"><link rel="stylesheet" href="trace.css">
 </head>
 <body>
 <header><div class="wrap nav">
@@ -22,6 +22,7 @@
  <div class="links">
  <a class="solid" href="https://github.com/pm1255/pyramid-data"><svg viewBox="0 0 24 24"><path d="m8 6-6 6 6 6M16 6l6 6-6 6M14 3l-4 18"/></svg><span data-zh="开源代码">Code</span></a>
  <a href="https://github.com/pm1255/pyramid-data/blob/main/guides/method.md"><svg viewBox="0 0 24 24"><path d="M5 2h10l5 5v15H5zM14 2v6h6M9 12h7M9 16h5"/></svg><span data-zh="技术报告">Method</span></a>
+ <a href="#embodiment"><svg viewBox="0 0 24 24"><path d="M2 5h14v14H2zM16 10l6-4v12l-6-4z"/></svg><span data-zh="Ego 转换视频">Ego video</span></a>
  <a href="#datasets"><svg viewBox="0 0 24 24"><path d="M3 4h18v16H3zM3 9h18M3 14h18M10 9v11"/></svg><span data-zh="数据集表">Datasets</span></a>
  <a href="#tags"><svg viewBox="0 0 24 24"><path d="M3 3h9l9 9-9 9-9-9z"/><circle cx="8" cy="8" r="1.5"/></svg><span data-zh="八维标签">Labels</span></a>
  <a href="#results"><svg viewBox="0 0 24 24"><path d="M3 3v18h18M7 15l4-6 4 3 6-8"/></svg><span data-zh="交互实验">Results</span></a>
@@ -74,7 +75,7 @@
    </button>
   </div>
   <div class="routeDetail" id="routeDetail" aria-live="polite"></div>
-  <div class="sidePath"><b>↳ Ego2Robot</b><span data-zh="可选支路。第一视角视频可合成机器人回放。结果单独质检和隔离，在本次实验中的训练权重为 0。">Optional branch. Robot replays synthesized from ego video undergo separate checks and receive zero weight in this study.</span><a href="#embodiment" data-zh="查看回放 ↓">Replay ↓</a></div>
+  <div class="sidePath"><b>↳ Ego2Robot</b><span data-zh="可选支路。第一视角视频可合成机器人回放。结果单独质检和隔离，在本次实验中的训练权重为 0。">Optional branch. Robot replays synthesized from ego video undergo separate checks and receive zero weight in this study.</span><a href="#embodiment" data-zh="看实拍与仿真对比 ↓">Watch the video ↓</a></div>
  </div>
  <p class="caption"><b data-zh="图 1">Figure 1</b><span data-zh="点选阶段查看输入、处理规则和输出。片段通过源质检后，每类监督仍须单独核验。被隔离的原始指令可用于统计采集意图，训练权重为零。">Select a stage to inspect its inputs, rules and outputs. After source checks, each supervision field is evaluated separately. Instructions from quarantined episodes count toward intent coverage only.</span></p>
 </section>
@@ -206,7 +207,60 @@ print(labels["coordination"], labels["direction"], labels["gripper"])</code></pr
   <p data-zh="20 种技能候选在取首项后对应 14 种主技能，训练集中出现 13 种。当前覆盖配方用主技能和轨迹簇调权，联合配方再叠加梯度对齐。物体、场景、环境线索和四个运动标签用于分析覆盖与偏差，未分别设定抽样倍率。">Twenty candidate skills reduce to 14 primary skills after taking the first match. Thirteen occur in training. The coverage recipe uses primary skill and trajectory cluster. The combined recipe adds gradient alignment. The other seven label dimensions describe coverage and bias without separate sampling multipliers.</p>
  </div>
 </section>
-<section class="part" id="embodiment"></section>
+<section class="part" id="embodiment" aria-labelledby="eb-title">
+ <div class="kicker" data-zh="独立实验 / 本体转换 · Ego2Robot">Separate experiment / Embodiment transfer · Ego2Robot</div>
+ <h2 id="eb-title" data-zh="从第一视角实拍到双臂 Panda 仿真">From a head camera to two simulated Panda arms</h2>
+ <p class="lead" data-zh="同一段切胡萝卜视频，左侧是头戴相机实拍，右侧是根据画面中双手的动作生成的仿真回放。两侧逐帧同步，可单独放大任一侧。">On the left, a head camera records a person slicing carrots. On the right, two simulated arms follow hand motion estimated from that recording. Both views share the same frames. Enlarge either side to compare details.</p>
+ <div class="paperBox" id="eb-card" data-view="both">
+  <div class="eb-top">
+    <b>Humanola · #004</b><span class="fixed">250 <span data-zh="帧">frames</span> · 30 fps · 8.33 s</span>
+    <div class="miniSwitch" id="eb-views">
+     <button type="button" aria-controls="eb-video" aria-pressed="true" data-view="both" data-zh="同步对照">Compare</button>
+     <button type="button" aria-controls="eb-video" aria-pressed="false" data-view="input" data-zh="只看实拍">Camera</button>
+     <button type="button" aria-controls="eb-video" aria-pressed="false" data-view="output" data-zh="只看仿真">Simulation</button>
+    </div>
+  </div>
+  <div class="eb-labels" id="eb-labels">
+   <span data-zh="输入 · 第一视角实拍">Input · Head camera</span>
+   <span data-zh="输出 · Panda 双臂仿真">Output · Simulated Panda arms</span>
+  </div>
+  <video id="eb-video" width="1536" height="480" controls muted playsinline loop preload="metadata"
+         poster="media/humanola-004-frame0.jpg" src="media/humanola-004-comparison.mp4"
+         aria-labelledby="eb-labels" aria-describedby="eb-about">
+   <a href="media/humanola-004-comparison.mp4" data-zh="播放 MP4 对比视频">Open the MP4 comparison</a>
+  </video>
+  <p hidden id="eb-error" role="status" data-zh="播放器加载失败，可使用下方链接打开或下载 MP4。">If the player cannot load, open or download the MP4 below.</p>
+  <div class="eb-toolbar">
+    <output class="fixed" id="eb-clock" for="eb-video">F0 · 0.00 s</output>
+    <button type="button" id="eb-prev" data-zh="上一帧">Previous frame</button>
+    <button type="button" id="eb-next" data-zh="下一帧">Next frame</button>
+    <button type="button" id="eb-slow" aria-pressed="false" data-zh="0.5× 慢放">0.5× speed</button>
+    <a href="media/humanola-004-comparison.mp4" download data-zh="下载 MP4 ↓">Download MP4 ↓</a>
+  </div>
+  <div class="eb-body">
+   <div class="eb-row"><h3 data-zh="末端跟踪误差">End-effector tracking error</h3>
+    <span id="eb-reading"></span>
+    <div class="row legends"><span id="eb-left"></span><span id="eb-right" class="orange"></span></div>
+   </div>
+   <div id="eb-chart"></div>
+   <div class="eb-row eb-jumps">
+    <span>P95 <b id="eb-p95"></b></span>
+    <button type="button" id="eb-start" data-zh="起点 · F0">Start · F0</button>
+    <button type="button" id="eb-alerts"></button>
+    <button type="button" id="eb-peak"></button>
+   </div>
+  </div>
+  <div class="explain" data-zh="点击曲线可暂停到对应帧。误差衡量仿真末端与估计目标之间的距离。9 帧超过 10 毫米提醒线，均未超过 50 毫米仿真检查上限。">Click the chart to pause on a frame. Error measures the distance from the simulated tool centre to the estimated target. Nine frames exceeded the 10 mm review line. All remained within the 50 mm simulation limit.</div>
+ </div>
+ <p class="caption" id="eb-about"><b data-zh="如何生成右侧画面">How we made the right view</b><span data-zh="仅使用左侧 RGB 视频估计手部姿态与相机运动，遮去人手并补全背景，再用逆运动学驱动 MuJoCo 双臂，合成到画面中。补全区域可能有残影，夹爪与刀具的接触未经验证。这个实验没有在真机上执行，训练权重为 0。">We estimated hand poses and camera motion from the RGB video alone, masked the hands, filled the background and composited two MuJoCo arms driven by inverse kinematics. Filled areas may show artifacts. Tool contact is unverified. The experiment used no physical robot and has zero training weight.</span></p>
+ <div class="exampleLinks">
+  <a href="media/humanola-004-comparison.mp4" data-zh="打开原始对比视频 ↗">Open comparison MP4 ↗</a>
+  <a href="https://huggingface.co/datasets/humanola-inc/egocentric-sample/blob/3c6e782911b4e82a56b288f6830d3a43bdb85d49/videos/chunk-000/observation.images.main_stereo_left/episode_000004.mp4" data-zh="完整相机视频 ↗">Full camera recording ↗</a>
+  <a href="https://github.com/pm1255/pyramid-data/blob/main/guides/data-sources.md#humanola-replay" data-zh="来源与处理记录 ↗">Provenance ↗</a>
+ </div>
+ <p class="caption"><b data-zh="视频来源">Video credit</b><a href="https://huggingface.co/datasets/humanola-inc/egocentric-sample">Humanola, Egocentric Hand-Pose Dataset — Sample Delivery</a> · <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a> · <span data-zh="左目第 0–249 帧，经缩放、合成与并排编码。">Left camera, frames 0–249, resized, composited and encoded side by side.</span></p>
+ <div id="eb-extra"></div>
+</section>
 <section class="part" id="trace"></section>
 <section class="part" id="gradient">
  <div class="kicker" data-zh="06 / 分布与样本梯度">06 / Coverage &amp; sample gradients</div>
@@ -257,6 +311,6 @@ python -m scripts.verify_tags demo-output</code></pre></div>
 <footer><div class="wrap row"><a href="#top" class="brand"><img src="mark.svg" width="23" height="23" alt="">Pyramid</a><a href="https://github.com/pm1255/pyramid-data/blob/main/guides/data-sources.md" data-zh="数据来源与致谢">Data &amp; credits</a><a href="https://github.com/pm1255/pyramid-data/blob/main/CITATION.cff" data-zh="引用软件">Cite software</a><a href="https://github.com/pm1255/pyramid-data/blob/main/LICENSE">MIT</a></div></footer>
 <script src="study.js"></script><script src="scene.js"></script><script src="tags.js"></script><script src="overview.js?v=3"></script>
 <script src="corpus.js"></script><script src="evidence-data.js"></script><script src="evidence.js"></script>
-<script src="embodiment-data.js"></script><script src="embodiment.js"></script>
+<script src="embodiment-data.js?v=video1"></script><script src="embodiment.js?v=video1"></script>
 <script src="trace.js"></script><script src="paper.js?v=3"></script>
 </body></html>

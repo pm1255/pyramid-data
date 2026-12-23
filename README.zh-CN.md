@@ -36,13 +36,15 @@
 3. **离散标签**　整条片段的高频方向是 +X，上述短窗的方向是 −Z。保留两个时间尺度，既能统计任务覆盖，又能找出同一任务下的运动差异。夹爪闭合不足以证明接触或抓取成功。
 4. **配比与评估**　A、B 的主技能都是取出，轨迹簇都是 C08。梯度余弦分别为 0.340、0.561，联合配方分给每个窗对的概率分别为均匀基线的 0.869 倍、1.145 倍。[留出测试](https://pm1255.github.io/pyramid-data/?lang=zh#results)未显示误差下降。
 
-### 从人手到双臂 Panda
+### 实拍视频如何转换为双臂仿真？
 
-[![Humanola 第 32 帧的人手估计、仿真双臂投影与跟踪误差](docs/replay.svg)](https://pm1255.github.io/pyramid-data/?lang=zh#embodiment)
+[![左侧为第一视角实拍，右侧为 Panda 仿真，点击播放同步视频](docs/media/humanola-004-frame0.jpg)](https://pm1255.github.io/pyramid-data/?lang=zh&v=ego-video#embodiment)
 
-[播放 250 帧](https://pm1255.github.io/pyramid-data/?lang=zh#embodiment) · [RGB 合成入口](scripts/run_rgb_robot.py) · [运动映射](pyramid/e2r_motion.py) · [渲染与检查](scripts/e2r_rgb_render.py)
+[播放同步视频](https://pm1255.github.io/pyramid-data/?lang=zh&v=ego-video#embodiment) · [直接打开 MP4](https://pm1255.github.io/pyramid-data/media/humanola-004-comparison.mp4) · [RGB 转换代码](scripts/run_rgb_robot.py) · [本体映射](pyramid/e2r_motion.py) · [渲染代码](scripts/e2r_rgb_render.py) · [视频核验](scripts/verify_replay.py)
 
-独立实验使用 [Humanola](https://huggingface.co/datasets/humanola-inc/egocentric-sample) 的单目 RGB 输入。图中是实测结果的降精度投影，原始视频不随仓库分发。仿真末端跟踪误差峰值为 14.54 毫米，训练权重为 0。尚未验证操作成功或真机执行。
+左侧是 [Humanola](https://huggingface.co/datasets/humanola-inc/egocentric-sample) 第 004 段切胡萝卜的头戴相机实拍。右侧是同一段视频经过人手检测、背景补全、逆运动学和双臂渲染后生成的仿真结果。点击上方首帧可逐帧查看，也可以单独放大实拍或仿真。
+
+视频选取左目第 0–249 帧，缩放后与仿真结果并排编码，时长 8.33 秒。原始素材采用 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)，详见[来源与处理记录](guides/data-sources.md#humanola-replay)。仿真末端跟踪误差峰值为 14.54 毫米。夹爪与刀具的接触和任务成功均未验证。没有真机执行，训练权重为 0。
 
 ## 在 CPU 上运行
 
@@ -97,7 +99,7 @@ flowchart TD
 
 ## 实验结果
 
-本次探索性实验使用了[六个数据来源](guides/data-sources.md)。仓库公开汇总结果和独立的合成演示，不包含原始记录和模型权重。
+本次探索性实验使用了[六个数据来源](guides/data-sources.md)。仓库包含汇总结果、独立合成示例及上方的 Humanola 对比短片。六个主实验数据集的原始记录和模型权重均单独保存。
 
 - 去重后共有 **1,141 条片段**、486,731 帧。**1,132 条**通过源质检，1,131 条至少有一个标注字段可以进入训练清单。
 - 共提取 **26,271 个运动测量窗**。8 条片段有视频证据，2 条通过语义核验，产出 2 个子任务和 3 条 Motion CoT。这些数字反映覆盖情况，语义准确率还需独立评估。

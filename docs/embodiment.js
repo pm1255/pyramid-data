@@ -1,4 +1,4 @@
-// Two independently scaled projections from scripts/export_embodiment.py.
+// Both views use one decoded MP4. Only the tracking error chart is drawn.
 (() => {
   'use strict';
   const root = document.getElementById('embodiment');
@@ -15,46 +15,6 @@
   const colors = ['#06776b', '#bc5726'];
   const code = 'https://github.com/pm1255/pyramid-data/blob/main/';
   const upstream = '244a4ee02f02b2e93e94a81f27963597e0815ce6';
-  let frame = peak, playing = false, handle, chinese = false;
-  const tr = (en, zh) => chinese ? zh : en;
-
-  // First two numbers are errors in mm, then 12 points per hand and 10 per arm.
-  const at = (frame, offset, j) => frames[frame].slice(offset + j*2, offset + j*2 + 2);
-  const midpoint = (p, q) => [(p[0]+q[0])/2, (p[1]+q[1])/2];
-  const poly = (pts, color, width) =>
-    `<polyline points="${pts.join(' ')}" fill="none" stroke="${color}" stroke-width="${width}" stroke-linecap="round" stroke-linejoin="round"/>`;
-  const dot = ([x,y], r, color, line='none', width=0) =>
-    `<circle cx="${x}" cy="${y}" r="${r}" fill="${color}" stroke="${line}" stroke-width="${width}"/>`;
-
-  function pose(side, robot) {
-    const offset = robot ? 50 + side*20 : 2 + side*24;
-    const p = Array.from({length:robot ? 10 : 12}, (_,i) => at(frame, offset, i));
-    const col = colors[side], fill = side ? '#ffead7' : '#c6e8de';
-    const tip = i => robot ? at(i, offset, 9) : midpoint(at(i,offset,3), at(i,offset,7));
-    const trail = Array.from({length:Math.min(36, frame) + 1}, (_,j) => tip(frame-j));
-    let result = `<g opacity=".5">${poly(trail, col, .95)}</g>`;
-    if (robot) {
-      const arm = p.slice(0, 7);
-      result += `<ellipse cx="${p[0][0]}" cy="${p[0][1]}" rx="8" ry="2.8" fill="${col}" opacity=".25"/>`;
-      result += poly(arm, col, 5.6) + poly(arm, '#fff', 3.8);
-      result += [0,1,2,4,5,6].map(j => dot(p[j],j===0 ? 4.4 : 3.1,fill,col,.85) + dot(p[j],1.25,col)).join('');
-      for (const finger of [7,8]) {
-        // Project an equal extension along the tool axis for both fingertips.
-        const center = midpoint(p[7],p[8]);
-        const end = p[finger].map((v,i) => v + p[9][i] - center[i]);
-        result += poly([p[6],p[finger],end],col,1.45);
-      }
-    } else {
-      result += `<polygon points="${[p[0],p[1],p[4],p[8]].join(' ')}" fill="${fill}" stroke="${col}" stroke-width=".8"/>`;
-      for (const start of [1,4,8]) {
-        const ray = [p[0],...p.slice(start,start+(start===1 ? 3 : 4))];
-        result += poly(ray,col,1.3) + ray.slice(1).map(pt => dot(pt,1.25,'white',col,.7)).join('');
-      }
-      result += dot(p[0],2.3,col) + `<g stroke-dasharray="1.5 1.5">${poly([p[3],p[7]],col,.9)}</g>`;
-    }
-    return result + dot(tip(frame),2.05,'#132e35','white',.7);
-  }
-
   function chart() {
     const x = i => 100*i/last, y = v => 16-v;
     const curve = side => `<polyline points="${frames.map((f,i)=>x(i)+','+y(f[side])).join(' ')}"
@@ -69,48 +29,136 @@
       <span class="eb-axis">10 mm</span><i id="eb-pin"></i></div>`;
   }
 
-  function draw() {
-    const f = frames[frame];
-    $('hands').innerHTML = pose(0,false) + pose(1,false);
-    $('panda').innerHTML = pose(0,true) + pose(1,true);
+  const video = $('video');
+  const clamp = n => Math.max(0, Math.min(last, n));
+  let frame = 0, chinese = false;
+  const tr = (en, zh) => chinese ? zh : en;
+
+  // Decode one side-by-side recording. Cropping never swaps sources or clocks.
+  const switches = [...$('views').querySelectorAll('button')];
+  switches.forEach(btn => btn.onclick = () => {
+    $('card').dataset.view = btn.dataset.view;
+    switches.forEach(b => b.setAttribute('aria-pressed', String(b === btn)));
+  });
+
+  function update(n) {
+    frame = clamp(n);
+    const [left, right] = frames[frame];
     $('pin').style.left = (frame/last*100)+'%';
     $('clock').textContent = 'F'+frame+' · '+(frame/fps).toFixed(2)+' s';
-    $('seek').value = frame;
-    $('seek').setAttribute('aria-valuetext', $('clock').textContent);
-    $('left').textContent = tr('Left ','左臂 ') + f[0].toFixed(2) + ' mm';
-    $('right').textContent = tr('Right ','右臂 ') + f[1].toFixed(2) + ' mm';
-    $('reading').classList.toggle('eb-alert',alerts.includes(frame));
+    $('left').textContent = tr('Left ','左臂 ') + left.toFixed(2) + ' mm';
+    $('right').textContent = tr('Right ','右臂 ') + right.toFixed(2) + ' mm';
+    $('reading').classList.toggle('eb-alert', alerts.includes(frame));
     $('reading').textContent = alerts.includes(frame) ? tr('Above 10 mm','超过 10 mm') : tr('Within 10 mm','未超过 10 mm');
+    $('prev').disabled = frame === 0;
+    $('next').disabled = frame === last;
   }
 
-  function setPlayback(on) {
-    playing = on;
-    if (handle !== undefined) cancelAnimationFrame(handle);
-    handle = undefined;
-    const label = on ? tr('Pause','暂停') : tr('Play','播放');
-    $('toggle').setAttribute('aria-label',label);
-    $('toggle').title = label;
-    $('toggle').innerHTML = `<svg viewBox="0 0 20 20" aria-hidden="true"><path d="${on?'M4 3h4v14H4zM12 3h4v14h-4z':'M5 2l13 8-13 8z'}"/></svg>`;
-    if (!on) return;
-    if (frame === last) frame = 0;
-    let start;
-    const first = frame;
-    const tick = now => {
-      if (!playing) return;
-      if (start === undefined) start = now;
-      frame = Math.min(last,first + Math.floor((now-start)*fps/1000));
-      draw();
-      if (frame === last) setPlayback(false);
-      else handle = requestAnimationFrame(tick);
+  // Some static hosts return HTTP 200 to byte-range requests. Chromium can
+  // decode the entire clip there but reports a seekable range of [0, 0].
+  // Only in that case, use the same 6 MB clip as a seekable in-memory URL.
+  let loading = false, pending = null, clipURL;
+  const supportsSeeking = () => video.seekable.length > 0 &&
+    video.seekable.end(video.seekable.length - 1) >= last/fps;
+  async function ensureSeeking() {
+    if (loading || clipURL || supportsSeeking() || location.protocol === 'file:') return;
+    loading = true;
+    try {
+      const response = await fetch(video.src);
+      if (!response.ok) throw new Error('Clip unavailable');
+      const bytes = await response.blob();
+      if (supportsSeeking()) return;
+      const resume = !video.paused;
+      const time = video.currentTime;
+      const speed = video.playbackRate;
+      clipURL = URL.createObjectURL(bytes);
+      video.addEventListener('loadedmetadata', () => {
+        video.playbackRate = speed;
+        if (pending !== null) {
+          const target = pending;
+          pending = null;
+          seek(target);
+        } else {
+          video.currentTime = time;
+          if (resume) video.play().catch(() => {});
+        }
+      }, {once:true});
+      video.src = clipURL;
+    } catch {
+      pending = null;
+      $('error').hidden = false;
+    } finally {
+      loading = false;
+      if (pending !== null && !clipURL && supportsSeeking()) {
+        const target = pending;
+        pending = null;
+        seek(target);
+      }
+    }
+  }
+  video.addEventListener('canplay', ensureSeeking, {once:true});
+  if (video.readyState >= 3) ensureSeeking();
+  function seek(n) {
+    video.pause();
+    const target = clamp(Math.round(n));
+    if (loading || video.readyState < 1 || (!clipURL && !supportsSeeking() && location.protocol !== 'file:')) {
+      pending = target;
+      if (!clipURL) ensureSeeking();
+      return;
+    }
+    // Seek into the requested frame, away from boundaries rounded by decoders.
+    video.currentTime = target === 0 ? 0 : (target + 0.25) / fps;
+    update(target);
+  }
+  const readClock = () => update(Math.floor(video.currentTime * fps + 1e-5));
+  $('chart').innerHTML = chart();
+  $('chart').onclick = e => {
+    const box = e.currentTarget.getBoundingClientRect();
+    seek((e.clientX - box.left)/box.width*last);
+  };
+  $('prev').onclick = () => seek(frame - 1);
+  $('next').onclick = () => seek(frame + 1);
+  $('start').onclick = () => seek(0);
+  $('alerts').onclick = () => seek(alerts[0]);
+  $('peak').onclick = () => seek(peak);
+  $('slow').onclick = () => {video.playbackRate = video.playbackRate === 0.5 ? 1 : 0.5};
+  video.addEventListener('ratechange', () => {
+    $('slow').setAttribute('aria-pressed', String(video.playbackRate === 0.5));
+  });
+  video.addEventListener('seeked', readClock);
+  video.addEventListener('pause', readClock);
+  video.addEventListener('error', () => { $('error').hidden = false; });
+  if (video.error) $('error').hidden = false;
+  if (typeof video.requestVideoFrameCallback === 'function') {
+    const track = (_, metadata) => {
+      if (!video.seeking) update(Math.round(metadata.mediaTime * fps));
+      video.requestVideoFrameCallback(track);
     };
-    handle = requestAnimationFrame(tick);
+    video.requestVideoFrameCallback(track);
+  } else {
+    video.addEventListener('timeupdate', readClock);
   }
 
-  function seek(i) {
-    setPlayback(false);
-    frame = Math.max(0,Math.min(last,Math.round(i)));
-    draw();
+  // Start once on entry. Honor reduced motion, a manual pause and browser policy.
+  if ('IntersectionObserver' in window) {
+    let started = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    video.addEventListener('play', () => { started = true; });
+    video.addEventListener('seeking', () => { started = true; });
+    const observer = new IntersectionObserver(entries => {
+      const entry = entries[entries.length-1];
+      if (!entry.isIntersecting) {
+        if (!video.paused) video.pause();
+      } else if (!started && entry.intersectionRatio >= 0.5 && !document.hidden) {
+        started = true;
+        video.muted = true;
+        video.play().catch(() => {}); // Native controls remain available.
+      }
+    }, {threshold:[0, 0.5]});
+    observer.observe(video);
   }
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden && !video.paused) video.pause();
+  });
 
   function commands() {
     return `git clone https://github.com/www-Ye/ego2robot_blog.git third_party/ego2robot_blog
@@ -124,7 +172,7 @@ done
 .venv/bin/python -m scripts.run_rgb_robot --movie evidence/hands/demo.mp4 \\
   --output rgb-run --work rgb-work
 PYTHONPATH=third_party/ego2robot_blog .venv-e2r/bin/python \\
-  -m scripts.export_embodiment rgb-run rgb-work/hands.npz sample.js`;
+  -m scripts.export_embodiment rgb-run rgb-work/hands.npz sample.js --errors-only`;
   }
 
   window.localizeEmbodiment = zh => {
@@ -132,49 +180,18 @@ PYTHONPATH=third_party/ego2robot_blog .venv-e2r/bin/python \\
     const expanded = $('how')?.open;
     const link = (file,name) => `<a href="${code + file}">${name} ↗</a>`;
     const range = 'F' + alerts[0] + '–' + alerts[alerts.length-1];
-    const panel = (id, title, text) => `<div class="eb-panel">
-      <h3>${title}</h3><small>${text}</small>
-      <svg id="eb-${id}" viewBox="0 0 160 92" role="img" aria-label="${title}"></svg></div>`;
-    root.innerHTML = `
-      <div class="kicker">${tr('Separate experiment / Embodiment transfer','独立实验 / 本体转换')} · Ego2Robot</div>
-      <h2>${tr('From a first-person video to two Panda arms','从第一视角视频到双臂 Panda')}</h2>
-      <p class="lead">${tr('We used only RGB from a Humanola carrot-slicing clip. The pipeline estimates hand poses, maps each pinch to a gripper target, then solves inverse kinematics and renders two simulated arms. Scrub the two projections together to inspect the motion.',
-      '我们从 Humanola 切胡萝卜片段的单目 RGB 画面估计手部姿态，把两手的捏合动作映射为夹爪目标，再求解逆运动学并渲染双臂。拖动时间轴可以对照同一帧的人手与仿真机械臂。')}</p>
-      <div class="paperBox">
-        <div class="eb-top"><b>Humanola · #004</b><span class="fixed">250 ${tr('frames','帧')} · 30 fps · 8.33 s</span>
-          <span class="eb-isolated">${tr('Isolated · training weight 0','独立隔离 · 训练权重 0')}</span></div>
-        <div class="eb-pair">
-          ${panel('hands',tr('01 · Estimated hand motion','01 · 人手运动估计'),tr('RGB projection · simplified fingers','画面投影 · 简化手指'))}
-          ${panel('panda',tr('02 · Simulated Panda arms','02 · 双臂仿真回放'),tr('Joint replay · oblique projection','关节回放 · 斜视投影'))}
-        </div>
-        <div class="eb-body">
-          <div class="eb-row"><h3>${tr('End-effector tracking error','末端跟踪误差')}</h3>
-          <span id="eb-reading"></span>
-          <div class="row legends"><span id="eb-left"></span><span id="eb-right" class="orange"></span></div></div>
-          ${chart()}
-          <div class="player">
-            <button id="eb-toggle" type="button"></button>
-            <input type="range" id="eb-seek" min="0" max="${last}" step="1" aria-label="${tr('Replay frame','回放帧号')}">
-            <output id="eb-clock" for="eb-seek" aria-live="off"></output>
-          </div>
-          <div class="eb-row eb-jumps">
-            <span>P95 <b>${data.p95.toFixed(2)} mm</b></span>
-            <button id="eb-start">${tr('Start','起点')} · F0</button>
-            <button id="eb-alerts">${tr('Review','告警')} · ${range}</button>
-            <button id="eb-peak">${tr('Peak','峰值')} · F${peak} · ${worst[peak].toFixed(2)} mm</button>
-          </div>
-        </div>
-        <div class="explain">${tr('The chart compares each simulated end effector with its inferred 3D target. The larger error exceeded our 10 mm review line on nine frames. All 250 states and 249 transitions passed the simulation checks, which allow up to 50 mm of position error.',
-        '曲线衡量仿真末端与推断出的三维目标之间的距离。按每帧较大值统计，有 9 帧超过 10 mm 提醒线。仿真检查允许的位置误差上限为 50 mm，250 个状态和 249 对连续动作均通过检查。')}</div>
-      </div>
-      <p class="caption"><b>${tr('Reading the replay','回放说明')}</b>${tr('Black dots mark pinch centres and simulated tool centres. Both diagrams use quantized measurements from one run at different scales. Camera geometry is estimated. These checks cannot establish object contact, task success or safe hardware execution.',
-      '黑点标出捏合中心和仿真末端。两图按不同尺度绘制同一次运行的降精度投影。相机参数来自估计，尚无法验证物体接触、任务成功或真机执行安全。')}</p>
+    $('p95').textContent = data.p95.toFixed(2) + ' mm';
+    $('alerts').textContent = tr('Review','告警') + ' · ' + range;
+    $('peak').textContent = tr('Peak','峰值') + ' · F' + peak + ' · ' + worst[peak].toFixed(2) + ' mm';
+    $('views').setAttribute('aria-label', tr('Video view','播放视图'));
+    $('extra').innerHTML = `
       <p class="caption"><b>${tr('Rejected example','拒绝样例')}</b>${tr('In a 116-frame excerpt of EgoTouch #905, the detector never found both hands together. The pipeline stopped before motion generation and rendering.',
         '从 EgoTouch #905 截取的 116 帧中，没有一帧同时检出双手。流程提前终止，未生成动作或机器人视频。')}</p>
       <div class="eb-row eb-links">${link('scripts/run_rgb_robot.py',tr('Run pipeline','运行入口'))}
         ${link('pyramid/e2r_motion.py',tr('Retarget','本体映射'))}
         ${link('scripts/e2r_rgb_render.py',tr('Render & check','渲染与质检'))}
-        ${link('scripts/export_embodiment.py',tr('Project traces','投影导出'))}</div>
+        ${link('scripts/export_embodiment.py',tr('Tracking data','跟踪数据'))}
+        ${link('scripts/verify_replay.py',tr('Verify video','视频校验'))}</div>
       <details class="pairs" id="eb-how">
         <summary>${tr('Reproduce the RGB experiment','复现 RGB 本体转换')}<small>Python 3.12 · MuJoCo · ffmpeg</small></summary>
         <div class="pairBody">
@@ -189,21 +206,8 @@ PYTHONPATH=third_party/ego2robot_blog .venv-e2r/bin/python \\
           <code>rgb-run/comparison.mp4</code> ${tr('and','和')} <code>rgb-run/verification.json</code>${tr('.','。')}</p>
         </div>
       </details>
-      <p class="caption">${tr('Input credit','来源')} · <a href="https://huggingface.co/datasets/humanola-inc/egocentric-sample">Humanola, Egocentric Hand-Pose Dataset — Sample Delivery</a>
-        (<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>) · <a href="https://github.com/www-Ye/ego2robot_blog/tree/${upstream}">Ego2Robot</a> · MuJoCo</p>`;
+      <p class="caption"><a href="https://github.com/www-Ye/ego2robot_blog/tree/${upstream}">Ego2Robot</a> · MuJoCo · <a href="https://github.com/www-Ye/ego2robot_blog/tree/${upstream}/ego2robot/robot/xml/panda">Franka Emika Panda</a></p>`;
     if (expanded) $('how').open = true;
-    $('toggle').onclick = () => setPlayback(!playing);
-    $('seek').oninput = e => seek(Number(e.target.value));
-    $('start').onclick = () => seek(0);
-    $('alerts').onclick = () => seek(alerts[0]);
-    $('peak').onclick = () => seek(peak);
-    root.querySelector('.eb-plot').onclick = e => {
-      const box = e.currentTarget.getBoundingClientRect();
-      seek((e.clientX - box.left)/box.width*last);
-    };
-    seek(frame);
+    update(frame);
   };
-  document.addEventListener('visibilitychange', () => {
-    if (document.hidden && playing) setPlayback(false);
-  });
 })();
