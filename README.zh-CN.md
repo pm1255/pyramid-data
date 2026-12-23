@@ -40,6 +40,14 @@
 
 表中统计本次去重后的片段。每个来源有独立的[诊断图](https://pm1255.github.io/pyramid-data/explorer.html?lang=zh#quality)和[数据出处](guides/data-sources.md)。
 
+### 第一视角视频里，能看清杂物放进柜子了吗？
+
+[![EgoTouch 905 第 144 帧，点击逐帧查看全片标注](docs/media/ego-905-review.jpg)](https://pm1255.github.io/pyramid-data/ego.html?lang=zh)
+
+[逐帧看 20 个动作窗](https://pm1255.github.io/pyramid-data/ego.html?lang=zh) · [中文标注视频](https://pm1255.github.io/pyramid-data/media/ego-905-review.mp4) · [视频与全部标注](https://pm1255.github.io/pyramid-data/media/ego-905/package.zip) · [逐字段导出](docs/media/ego-905/publication.json) · [Linux 复现](guides/ego-review.md)
+
+原指令是把杂物放进柜子。353 帧中，自动核验从 3 个子任务里保留了「收手」，完成条件是 F236 柜门关闭。物品是否放好仍然未知。通过的两段 Motion CoT（F133–152、F152–174）都描述左手伸入、右手静止。[完整记录](docs/media/ego-905/record.json)也保留了被拒绝的提议、证据帧和重试记录。82 张掩码都是候选，接触仅有视觉判断，本次没有传感器证据。
+
 ### 从微波炉取出餐盒
 
 1. **转换与质检**　HiFi 记录 A 共 453 帧。以第 0 帧右手位姿为基准对齐双手，逆变换还原后的最大位置误差为 0.037 微米。

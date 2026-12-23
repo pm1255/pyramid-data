@@ -1,6 +1,7 @@
 (() => {
   'use strict';
   const url = new URL(location.href);
+  const episode = document.body.classList.contains('episode');
   const article = document.body.classList.contains('story');
   const zh = url.searchParams.has('lang') ? url.searchParams.get('lang') === 'zh' :
     /^zh/i.test(navigator.language);
@@ -12,17 +13,17 @@
   const lab = (hash) => path('explorer.html', hash);
   const legacy = ['datasets','conversion','quality','annotation','tags','trace','gradient',
     'results','feedback','reproduce','cross','tagCode','overviewChecks','demo'];
-  if (!article && legacy.includes(url.hash.slice(1))) {
+  if (!article && !episode && legacy.includes(url.hash.slice(1))) {
     location.replace(lab(url.hash === '#demo' ? 'annotation' : url.hash.slice(1)));
     return;
   }
   document.documentElement.lang = lang;
-  document.title = article ? t('Pyramid · Architecture, annotation and sampling','Pyramid 具身数据平台 · 架构、自动标注与数据配比')
+  document.title = episode ? t('EgoTouch 905 · Full annotations · Pyramid','第一视角视频完整标注 · EgoTouch 905 · Pyramid') : article ? t('Pyramid · Architecture, annotation and sampling','Pyramid 具身数据平台 · 架构、自动标注与数据配比')
     : t('Pyramid · Open embodied data platform','Pyramid · 具身数据平台');
   document.querySelectorAll('article[lang]').forEach(e => e.hidden = e.lang !== lang);
   if (zh) document.querySelectorAll('[data-zh]').forEach(e => e.textContent=e.dataset.zh);
   for (const el of document.querySelectorAll('a[href]')) {
-    if (/^(index|explorer|method)\.html(#|$)/.test(el.getAttribute('href'))) {
+    if (/^(index|explorer|method|ego)\.html(#|$)/.test(el.getAttribute('href'))) {
       const dest = new URL(el.href);
       dest.searchParams.set('lang',lang);
       el.href=dest.href;
@@ -32,8 +33,8 @@
   const item = (target, text) => '<a href="'+target+'">'+text+'</a>';
   const mast = document.getElementById('mast');
   mast.innerHTML = brand + '<nav>' +
-    item(article ? home('cases') : '#cases', t('Examples','案例')) +
-    item(article ? home('pipeline') : '#pipeline', t('Architecture','平台结构')) +
+    item(article || episode ? home('cases') : '#cases', t('Examples','案例')) +
+    item(article || episode ? home('pipeline') : '#pipeline', t('Architecture','平台结构')) +
     item(lab('datasets'),t('Explorer','实验数据')) +
     item(path('method.html'),t('Blog','技术博客')) +
     '</nav><div class="utility">' + item(repo,'GitHub ↗') +

@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="zh">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>第一视角视频标注 · EgoTouch 905 · Pyramid</title>
+<meta name="description" content="Follow all 353 frames of EgoTouch 905, from source instruction to subtask proposals, Motion CoT, visual masks and release decisions.">
+<meta property="og:image" content="https://pm1255.github.io/pyramid-data/media/ego-905-review.jpg">
+<link rel="icon" href="mark.svg">
+<link rel="stylesheet" href="publication.css">
+<link rel="stylesheet" href="ego.css">
+<script src="publication.js?v=7" defer></script>
+<script src="media/ego-905/data.js" defer></script>
+<script src="ego-model.js" defer></script>
+<script src="ego.js" defer></script>
+</head>
+<body class="episode">
+<header id="mast"></header>
+<main>
+  <header class="intro">
+    <div><p class="eyebrow" data-zh="第一视角标注　/　EgoTouch 905　·　353 帧　·　30 Hz">Ego annotation　/　EgoTouch 905　·　353 frames　·　30 Hz</p>
+      <h1 data-zh="把杂物放进柜子">Put miscellaneous items into a cabinet</h1>
+      <p class="source-task"><span data-zh="原始指令">Source instruction</span>　Home/put misc items into cabinet</p>
+    </div>
+    <div class="assets">
+      <a class="primary" href="media/ego-905-review.mp4" data-zh="▶　看完整标注视频">▶　Watch annotated cut (中文)</a>
+      <a href="media/ego-905/package.zip" download data-zh="原片与全部标注 ↓">Video + all annotations ↓</a>
+    </div>
+  </header>
+  <nav class="jump"><a href="#viewer" data-zh="逐帧回放">Player</a><a href="#tasks" data-zh="3 个子任务">3 subtasks</a><a href="#motion" data-zh="20 个动作窗">20 motions</a><a href="#space" data-zh="掩码与接触">Masks &amp; contact</a><a href="#labels" data-zh="8 维标签">8 labels</a><a href="#audit" data-zh="核验记录与下载">Audit &amp; files</a></nav>
+  <section id="viewer">
+    <div class="stage">
+      <div class="screen">
+        <div class="player">
+          <video controls playsinline muted preload="auto" width="640" height="480" id="video" src="media/samples/ego.mp4" poster="media/samples/ego.jpg" aria-label="EgoTouch 905 RGB"></video>
+          <div id="seg" hidden aria-hidden="true"><span></span><i></i></div>
+          <output id="stamp"></output><button id="toggle-mask" aria-pressed="true"></button>
+        </div>
+        <div class="player-controls">
+          <button id="play"></button>
+          <button id="restart" data-zh="从头播">Replay</button>
+          <button id="back">−1F</button>
+          <button id="step">+1F</button>
+          <output id="clock"></output>
+          <select id="speed" aria-label="Playback speed / 播放速度"><option value=".25">0.25×</option><option value=".5">0.5×</option><option value="1" selected>1×</option></select>
+        </div>
+      </div>
+      <aside class="inspect">
+        <div class="split bar"><b data-zh="当前帧标注">Frame annotation</b><output id="frame-index"></output></div>
+        <div id="now"></div>
+        <div class="stepper split">
+          <button id="prev" data-zh="← 上一窗">← Previous</button>
+          <button id="loop" data-zh="播放本窗">Play window</button>
+          <button id="next" data-zh="下一窗 →">Next →</button>
+        </div>
+      </aside>
+    </div>
+    <div class="timeline">
+      <div class="line"><b data-zh="原片帧号">Frame</b><div id="ticks"></div></div>
+      <div class="line"><b data-zh="子任务">Subtask</b><div class="lane" id="sub-bars"></div></div>
+      <div class="line"><b>Motion CoT</b><div class="lane" id="motion-bars"></div></div>
+      <div class="line"><b data-zh="候选掩码">Mask</b><div class="lane" id="mask-bars"></div></div>
+      <div class="line"><b data-zh="拖动定位">Seek</b><input type="range" id="scrub" min="0" max="352" value="144" aria-label="Seek to frame / 原片帧号"></div>
+      <div class="pointer" aria-hidden="true"><i></i></div>
+    </div>
+    <div class="legend">
+      <span class="released" data-zh="核验通过">Accepted</span><span class="withheld" data-zh="未发布">Withheld</span><span class="tracked" data-zh="区域候选">Mask proposal</span>
+      <span data-zh="窗口共享端点。正向播放到边界时显示下一窗。">Adjacent windows share an endpoint. Playback shows the new window at a boundary.</span>
+    </div>
+    <p class="deck" data-zh="这条视频能证明杂物都放好了吗？模型保留了“收手、柜门关闭”这一段，并在其中两段短窗里标出了手的配合。看不到物品最终落点，整项任务的成功状态仍未知。">Was everything put away? The pipeline kept a hand withdrawal with a closed-door criterion and two short descriptions of hand coordination. The final placement of the items remains unconfirmed.</p>
+  </section>
+  <section id="tasks" class="part">
+    <header><div><p class="eyebrow" data-zh="01　/　子任务与目标帧">01　/　Subtasks &amp; goals</p><h2 data-zh="三个提议，一个保留">Three proposals, one retained</h2></div>
+    <p data-zh="Qwen3-VL-4B 提出目标，8B 更换证据帧复核。下方三张图都是对应区间的真实终帧，只有 F236 进入目标图监督。点击帧号可对照原片。">Qwen3-VL-4B proposed each goal. The 8B verifier checked other frames. All three images are observed endpoints. Only F236 became a supervision target. Select a frame number to inspect the video.</p></header>
+    <div id="goal-grid"></div>
+    <p class="caution" data-zh="复核文字提到“取出”，与原始指令“放入”的方向相反。这里只确认了局部的关门结果。第 3 段即使通过了模型的终态检查，也因缺少放入证据被规则拒绝。">The second review mentions removal, the opposite of the requested placement. The door closure is a local outcome. The final subtask passed the model’s end-state check but failed the placement evidence rule.</p>
+  </section>
+  <section id="motion" class="part">
+    <header><div><p class="eyebrow" data-zh="02　/　Motion CoT">02　/　Motion CoT</p><h2 data-zh="全部动作窗的去留">All motion decisions</h2></div>
+    <p data-zh="表中每行展示最后一次提议，只有绿色的两行写入动作语义。展开一行可查起始关系、双手动作、配合、预期变化、接触可见性和每次复核。模型的原话可能与画面冲突。">Rows show the last proposal. Only the two green rows contributed motion semantics. Expand any row for its full fields, evidence and retries. The original model statements, recorded in Chinese, can conflict with the images.</p></header>
+    <p class="funnel" data-zh="初审通过 15 条。复核撤回两个父任务及其 11 条动作，另有 1 条双手静止、1 条换帧复核未通过。最终保留第 09、10 窗。">15 motions passed the initial check. Parent rejection removed 11, one had two still hands and one failed re-review. Windows 09 and 10 remained.</p>
+    <div class="split filters"><div id="filter"></div><output id="shown"></output></div>
+    <div id="windows"></div>
+  </section>
+  <section id="space" class="part">
+    <header><div><p class="eyebrow" data-zh="03　/　空间与接触">03　/　Spatial evidence</p><h2 data-zh="蓝色区域跟到了哪里？">Where did the mask go?</h2></div>
+    <p data-zh="OpenCV 从颜色出发，跟踪到一块蓝色区域。它没有可靠的物体身份。后 271 帧缺少有效掩码，保留为空。">OpenCV tracked a blue region by color. Its identity is unverified. The remaining 271 frames have no masks and stay empty.</p></header>
+    <div class="space-grid">
+      <figure><button class="still" data-frame="0"><img loading="lazy" src="media/annotation/ego-0.jpg" width="640" height="480" alt="EgoTouch 905 F0"><span></span><i>F000 ↗</i></button>
+        <figcaption data-zh="F0 的区域掩码，点击从原片查看。">The candidate mask at frame zero. Select to inspect.</figcaption></figure>
+      <div id="spatial"></div>
+    </div>
+  </section>
+  <section id="labels" class="part">
+    <header><div><p class="eyebrow" data-zh="04　/　离散标签">04　/　Discrete tags</p><h2 data-zh="指令提供了哪四个维度？">What can text alone tell us?</h2></div>
+    <p data-zh="前四项来自原始英文指令。后四项需要实测运动。即使视觉标注说“单手操作”，也不能代替双手轨迹统计。这条视频没有进入位移预测训练集，没有样本梯度或采样概率。">The first four fields derive from the English instruction. The others need measured motion. A visual description such as “one hand” cannot substitute for trajectories. This episode has no displacement training pair, gradient or sampling probability.</p></header>
+    <div id="tag-list"></div>
+  </section>
+  <section id="audit" class="part">
+    <header><div><p class="eyebrow" data-zh="05　/　核验与导出">05　/　Audit &amp; export</p><h2 data-zh="从标注回到原始记录">Trace the decisions</h2></div>
+    <p data-zh="标注等级 A 表示至少一个子任务通过核验。它不衡量整片准确率。模型输出是自动标注，尚无人工精标作为参照。">Grade A means at least one subtask was accepted. It gives no video-wide accuracy estimate. No hand-labeled reference was used.</p></header>
+    <div id="checks"></div>
+    <div class="files">
+      <a href="media/ego-905/package.zip" download data-zh="全部标注与视频　ZIP ↓">Complete package　ZIP ↓</a>
+      <a href="media/ego-905/publication.json" download data-zh="逐字段导出　JSON ↓">Field exports　JSON ↓</a>
+      <a href="media/ego-905/record.json" download data-zh="完整记录　JSON ↓">Annotation record　JSON ↓</a>
+      <a href="media/ego-905-review.mp4" download data-zh="中文标注回放　MP4 ↓">Annotated cut (中文)　MP4 ↓</a>
+      <a href="media/samples/ego.mp4" download data-zh="无叠加原片　MP4 ↓">Clean clip　MP4 ↓</a>
+      <a href="media/ego-905/tags.json" download data-zh="八维标签　JSON ↓">Discrete labels　JSON ↓</a>
+      <a href="media/ego-905/quality.json" download data-zh="源质检　JSON ↓">Source QA　JSON ↓</a>
+    </div>
+    <p class="credits">© 2026 TouchAnything contributors · <a href="media/samples/LICENSE-EGOTOUCH.txt">MIT</a>　/　<a id="source-link">EgoTouch · easyminnn · 905</a>　/　<a href="https://github.com/pm1255/pyramid-data/blob/main/docs/media/ego-905/README.md" data-zh="来源、处理与复现">Provenance &amp; reproduction</a>　/　<a href="method.html#annotation" data-zh="标注架构">Methods</a></p>
+  </section>
+</main>
+<footer id="end"></footer>
+</body>
+</html>

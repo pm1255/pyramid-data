@@ -40,6 +40,14 @@ The [platform diagram and module index](https://pm1255.github.io/pyramid-data/?l
 
 Counts cover the deduplicated study sample. Each source has an [interactive diagnostic](https://pm1255.github.io/pyramid-data/explorer.html?lang=en#quality) and a [source credit](guides/data-sources.md).
 
+### What did the camera see inside the cabinet?
+
+[![EgoTouch 905 at frame 144. Select to replay all 353 frames with their annotations.](docs/media/ego-905-review.jpg)](https://pm1255.github.io/pyramid-data/ego.html?lang=en)
+
+[Inspect all 20 motion windows](https://pm1255.github.io/pyramid-data/ego.html?lang=en) · [Annotated film](https://pm1255.github.io/pyramid-data/media/ego-905-review.mp4) · [Video and all labels](https://pm1255.github.io/pyramid-data/media/ego-905/package.zip) · [Field exports](docs/media/ego-905/publication.json) · [Rebuild on Linux](guides/ego-review.md)
+
+The instruction asks the wearer to put items in a cabinet. Automatic verification retained one of three subtasks, a hand withdrawal with a closed-door criterion at F236. Placement remains unconfirmed. Two Motion CoT windows (F133–152 and F152–174) describe the left hand reaching in while the right stays still. The [full record](docs/media/ego-905/record.json) includes rejected proposals, evidence frames and retries. All 82 masks remain candidates. Contact is a visual judgment with no sensor evidence in this run.
+
 ### Taking a food container out of a microwave
 
 1. **Convert and check.** Both hands in HiFi recording A share the right-hand frame at sample zero. Over 453 frames, the largest position error after recovering the original coordinates was 0.037 µm.

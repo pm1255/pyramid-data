@@ -8,8 +8,8 @@
 <meta property="og:image" content="https://pm1255.github.io/pyramid-data/media/humanola-004-arms.jpg">
 <link rel="icon" href="mark.svg">
 <link rel="stylesheet" href="publication.css">
-<link rel="stylesheet" href="home.css?v=6">
-<script src="publication.js?v=6" defer></script>
+<link rel="stylesheet" href="home.css?v=7">
+<script src="publication.js?v=7" defer></script>
 
 <link rel="stylesheet" href="platform.css">
 <link rel="stylesheet" href="annotation-figure.css">
@@ -25,7 +25,7 @@
 <script src="mixing.js" defer></script>
 
 <script src="map-data.js" defer></script>
-<script src="home.js?v=6" defer></script>
+<script src="home.js?v=7" defer></script>
 </head>
 <body class="home">
 <header id="mast"></header>
@@ -34,7 +34,7 @@
   <section class="opening" id="abstract">
     <div>
       <h1 data-zh="Pyramid 具身数据平台">Pyramid for embodied data</h1>
-      <div class="entry-links"><a href="#pipeline" data-zh="平台架构 ↓">Platform architecture ↓</a><a href="method.html" data-zh="技术博客 ↗">Technical article ↗</a><a href="#run" data-zh="Linux 部署 ↓">Linux setup ↓</a></div>
+      <div class="entry-links"><a href="ego.html" data-zh="Ego 全片标注 ↗">Full Ego labels ↗</a><a href="#pipeline" data-zh="平台架构 ↓">Platform architecture ↓</a><a href="method.html" data-zh="技术博客 ↗">Technical article ↗</a><a href="#run" data-zh="Linux 部署 ↓">Linux setup ↓</a></div>
     </div>
     <div class="summary">
       <p data-zh="把真机、UMI、仿真和第一视角视频转成可追溯的训练样本。Pyramid 对齐时钟和坐标，逐项检查标注依据，再用小规模试训比较数据配比。">Pyramid turns robot logs, UMI tracks, simulation and ego video into traceable examples. It aligns time and coordinates, verifies each label against its evidence and tests sampling recipes.</p>
@@ -95,7 +95,16 @@
   <section class="chapter" id="supervision">
     <div class="chapter-head"><div><p class="eyebrow" data-zh="04　/　自动标注">04　/　Automatic annotation</p>
       <h2 data-zh="从任务目标到短时动作">From a goal to individual motions</h2></div>
-      <p data-zh="先量化运动，再让 Qwen3-VL-4B 提议子任务和 Motion CoT，由 8B 模型另看证据帧复核。全程无需人工精标。下面可对照自动核验结果、目标图、候选区域和接触证据。">We measure motion first. Qwen3-VL-4B proposes subtasks and Motion CoT. An 8B model reviews frame evidence separately. Compare accepted fields, goal frames, candidate regions and contact evidence. No manual frame labels were used.</p></div>
+      <p data-zh="有轨迹时先量化运动。第一视角视频只有画面和指令时，先用视觉变化切分片段。Qwen3-VL-4B 提议子任务和 Motion CoT，8B 模型换一组证据帧复核。全程无需人工精标。">We measure motion when trajectories are available. For RGB and text alone, visual changes suggest boundaries. Qwen3-VL-4B proposes subtasks and Motion CoT. An 8B model checks new evidence frames. No manual frame labels were used.</p></div>
+    <article class="ego-demo" id="ego-demo">
+      <video controls playsinline muted preload="none" width="1280" height="720" src="media/ego-905-review.mp4" poster="media/ego-905-review.jpg" aria-label="EgoTouch 905 · 353 frames · 中文标注回放"></video>
+      <div>
+        <p class="eyebrow">EgoTouch　/　905　·　11.77 s</p>
+        <h3 data-zh="一段第一视角视频的完整标注">One ego clip, every annotation</h3>
+        <p data-zh="指令要求把杂物放进柜子。3 个子任务中，只有“收手、柜门关闭”通过核验。20 个动作窗保留了 2 条 Motion CoT。放置是否成功仍不确定。">The instruction says to put items away. One of three subtasks and two of twenty motion descriptions survived verification. The door closes, but placement remains uncertain.</p>
+        <div class="routes"><a href="ego.html" data-zh="逐帧查看 20 个动作窗 ↗">Inspect all 20 windows ↗</a><a href="media/ego-905/package.zip" download data-zh="原片与标注包 ↓">Video + labels ↓</a></div>
+      </div>
+    </article>
     <div class="annotation-figure"></div>
     <div class="routes"><a href="explorer.html#annotation" data-zh="逐窗核对运动量 ↗">Inspect motion windows ↗</a><a href="method.html#annotation" data-zh="边界融合、重试与发布规则 ↗">Boundaries, retries and release rules ↗</a></div>
   </section>

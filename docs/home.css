@@ -141,3 +141,10 @@ a.minor{color:var(--link);display:inline-block;margin-top:7px}
 .cue-list button:hover,.cue-list button.inside{color:var(--link);text-decoration:underline;text-underline-offset:4px}
 #reading .eyebrow{text-transform:none}
 #reading .routes{margin-top:14px}
+
+.ego-demo{display:grid;grid-template-columns:minmax(0,1.9fr) minmax(0,1fr);align-items:center;gap:4%;padding-block:24px;margin-bottom:28px;border-block:1px solid var(--line)}
+.ego-demo video{width:100%;aspect-ratio:16/9}
+.ego-demo h3{font-size:clamp(23px,2.1vw,32px);line-height:1.25;margin-bottom:14px}
+.ego-demo p:not(.eyebrow){color:#394858;line-height:1.75}
+.ego-demo .routes{gap:8px 18px}
+@media(max-width:880px){.ego-demo{grid-template-columns:1fr;gap:20px}}

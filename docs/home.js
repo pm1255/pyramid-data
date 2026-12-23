@@ -213,8 +213,8 @@
       video.src=base(i)+'.mp4';
       video.setAttribute('aria-label',task);
       const qa=['hifi','ego','sim','robot'][i];
-      const link=i<4 ? lab(anchor).replace('#','&sample='+qa+'#') : '#'+anchor;
-      const label=i<2?t('Label timeline ↗','标注时间轴 ↗'):i<4?t('Quality chart ↗','质检图 ↗'):t('Explore this stage ↓','查看对应模块 ↓');
+      const link=i===1 ? 'ego.html?lang='+(zh?'zh':'en') : i<4 ? lab(anchor).replace('#','&sample='+qa+'#') : '#'+anchor;
+      const label=i===1?t('All 20 motion windows ↗','看整条视频的全部标注 ↗'):i<2?t('Label timeline ↗','标注时间轴 ↗'):i<4?t('Quality chart ↗','质检图 ↗'):t('Explore this stage ↓','查看对应模块 ↓');
       $('reading').innerHTML='<div class="eyebrow">'+title+'　/　'+fps+' Hz · F'+start+'–'+(stop-1)+
         (size<count?'　'+t('Full episode ','原片 ')+count+t(' frames',' 帧'):'')+'</div><h3>'+task+'</h3><p>'+comment+
         '</p><div class="checkpoint"><button>'+t('Replay from F','从 F')+f+t(' ▶',' 播放 ▶')+'</button><output id="sample-frame">F000</output></div>'+

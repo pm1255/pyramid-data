@@ -7,7 +7,7 @@
   <meta name="description" content="Pyramid 具身数据平台的系统架构、数据契约、分型质检、自动标注与训练配比实验。">
   <link rel="icon" href="mark.svg" type="image/svg+xml">
   <link rel="stylesheet" href="publication.css">
-  <script defer src="publication.js?v=6"></script>
+  <script defer src="publication.js?v=7"></script>
 
 <link rel="stylesheet" href="platform.css">
 <link rel="stylesheet" href="annotation-figure.css">
@@ -110,6 +110,11 @@
 
   <section>
     <h2 id="annotation">05　自动标注与证据核验</h2>
+    <h3>一条纯视频最终留下了什么</h3>
+    <p>以 EgoTouch 905 为例，原指令要求把杂物放进柜子。胸前相机记录了 353 帧。算法从 91 个视觉事件中选出 19 个内部边界，得到 20 个动作窗，组成 3 个候选子任务。只有 F121–236 的“收手”通过最终核验，完成条件是柜门关闭。这不能证明所有物品都已放好。</p>
+    <figure><video playsinline controls muted preload="none" width="1280" height="720" src="media/ego-905-review.mp4" poster="media/ego-905-review.jpg"></video><figcaption>EgoTouch 905 · 胸前相机　<a href="ego.html?lang=zh">逐帧查看提议、核验和全部标注 ↗</a>　<a href="media/ego-905/package.zip" download>下载原片与标注</a></figcaption></figure>
+    <p>20 个动作窗中，15 个通过了初审。复核淘汰首尾两个子任务，连带撤回 11 条动作。剩余 4 条里，F121–133 的双手都被判为静止，F199–221 的拉门描述没有通过换帧复核。最后保留 F133–152 和 F152–174。两窗都写着左手伸入、右手保持静止，证据帧和初审核验语各不相同。</p>
+    <p>原指令中的“放置”与复核文字中的“取出”方向冲突。我们分别保留指令、模型原话和发布字段，让使用者能回到原片判断。本次没有读取触觉或手部轨迹，画面中的接触可见性只作为视觉描述。</p>
     <h3>P0　动作边界与语义核验</h3>
     <p>运动事件、夹爪变化、光流与 <a href="https://github.com/hu-zijing/VAGA">VAGA-ABD</a> 的缓存预测共同提出边界。当不同信号在前后 0.18 秒内支持同一边界时，提高其得分。常规切点至少相隔 0.4 秒，有效性断点强制保留。记录 A 有 49 个 VAGA 候选、9 个视觉事件、13 个夹爪事件和 12 个运动事件。融合后得到含首尾在内的 27 个边界，再按约 1 秒的目标细分，形成 30 个实测窗。</p>
     <p>借鉴 <a href="https://www.pi.website/blog/pi1">π₁</a> 对任务和运动两个时间尺度的处理，我们分别标注局部目标和短时动作。先找运动变化、夹爪开合与视觉事件的边界，把较长区间的端点对齐到运动窗边界。无效区间强制断开。对区间 [184, 200)，我们使用第 184 到 200 帧的 17 个状态计算 16 次转移，持续 0.64 秒。下一个窗从第 200 帧开始。</p>
@@ -318,6 +323,11 @@
 
   <section>
     <h2 id="annotation-en">05　Automatic annotation</h2>
+    <h3>What survives from one camera-only episode?</h3>
+    <p>The instruction for EgoTouch 905 calls for placing items in a cabinet. On 353 chest camera frames, the system combined 91 visual events into 19 interior boundaries, yielding 20 windows and three proposed subtasks. Only the withdrawal at F121–236 passed. Its completion criterion was a closed door. This leaves the actual placement unresolved.</p>
+    <figure><video playsinline controls muted preload="none" width="1280" height="720" src="media/ego-905-review.mp4" poster="media/ego-905-review.jpg"></video><figcaption>EgoTouch 905 · Chinese captions　<a href="ego.html?lang=en">Inspect all fields and decisions ↗</a>　<a href="media/ego-905/package.zip" download>Download the annotated sample</a></figcaption></figure>
+    <p>Fifteen windows passed the initial check. Rejecting two parent subtasks removed eleven of them. Both hands were labeled still at F121–133. The door pull at F199–221 failed a second review. F133–152 and F152–174 remained. The two descriptions agree on a left-hand reach and a still right hand, using different frames and verification statements.</p>
+    <p>The review mentions removing an item, which conflicts with the original placement instruction. We preserve both accounts alongside the final fields. Without tactile or trajectory measurements, contact visibility is only a visual description.</p>
     <h3>P0 · Temporal segmentation and semantic verification</h3>
     <p>Motion events, gripper changes, optical flow and cached <a href="https://github.com/hu-zijing/VAGA">VAGA-ABD</a> predictions generate candidate boundaries. Events from different sources within 0.18 seconds reinforce each other. Ordinary cuts are at least 0.4 seconds apart. Validity changes always force a cut. In recording A, 49 VAGA, 9 visual, 13 gripper and 12 motion events led to 27 boundaries including the endpoints. Refinement towards one-second windows yielded 30 measurements.</p>
     <p>Taking a cue from the task and motion timescales in <a href="https://www.pi.website/blog/pi1">π₁</a>, we label local goals and short movements separately. We find boundaries from motion changes, gripper events and visual cues. We snap longer intervals to window edges and break at invalid spans. The interval [184, 200) uses 17 states from frame 184 through 200 for 16 transitions over 0.64 seconds. The next window starts at frame 200.</p>
