@@ -473,7 +473,11 @@ def floor_extend(plate, count):
     return np.clip(plate * (1.0 - alpha) + target * alpha, 0, 255).astype(np.uint8)
 
 
-def refine(name, frames, masks, raw):
+def refine(name, frames, masks, raw, *, skip_shirt=False):
+    # Only the white-shirt tabletop take needs the extra torso rectangle.
+    # On a laundry take the shirt may itself be the manipulated object.
+    if name == "humanola" and skip_shirt:
+        return masks
     if name == "905":
         for i, (frame, m) in enumerate(zip(frames, masks)):
             h, w = m.shape
@@ -515,13 +519,13 @@ def refine(name, frames, masks, raw):
     return masks
 
 
-def render(name, frames, fps, masks, ms, raw, out, provenance):
+def render(name, frames, fps, masks, ms, raw, out, provenance, *, skip_shirt=False):
     import av
     from fractions import Fraction
 
     shape = frames[0].shape[:2]
     h, w = shape
-    masks = refine(name, frames, masks, raw)
+    masks = refine(name, frames, masks, raw, skip_shirt=skip_shirt)
     # A door closing changes background geometry. Detect the transition from
     # the area of bright surfaces in the upper half, not from task metadata.
     if name == "905":
@@ -632,7 +636,7 @@ def rgb_hands(path, n, original, target):
     return valid, uv * (sx if sx == sy else np.array([sx, sy]))
 
 
-def run(name, movie, hand_path, out, cache_dir=None):
+def run(name, movie, hand_path, out, cache_dir=None, *, skip_shirt=False):
     """Regenerate from the RGB input, with an optional source-verified DINO cache."""
     if not movie.is_file() or movie.suffix.lower() not in (".mp4", ".zip"):
         raise ValueError("Supply a local MP4 or a bundle ZIP containing 0/input.mp4")
@@ -685,7 +689,9 @@ def run(name, movie, hand_path, out, cache_dir=None):
         transform="frame_pixel_to_reference_pixel_2x3",
         reference_frame=ref,
     )
-    render(name, frames, fps, masks, ms, rows, out, provenance)
+    if skip_shirt and name == "humanola":
+        provenance["shirt_refinement"] = False
+    render(name, frames, fps, masks, ms, rows, out, provenance, skip_shirt=skip_shirt)
     np.save(out / "T.npy", ms)
 
 
@@ -694,6 +700,10 @@ def main():
         description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
     )
     parser.add_argument("--profile", "--clip", choices=list(PROMPTS), required=True)
+    parser.add_argument(
+        "--skip-shirt", action="store_true",
+        help="Humanola only. Keep hand and wrist masks without the white-shirt torso pass.",
+    )
     parser.add_argument(
         "--movie",
         type=Path,
@@ -729,6 +739,7 @@ def main():
         args.hands,
         args.output,
         args.cache_dir if args.cache else None,
+        skip_shirt=args.skip_shirt,
     )
 
 
