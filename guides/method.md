@@ -8,6 +8,8 @@ This guide describes [the end-to-end pipeline](https://pm1255.github.io/pyramid-
 
 Each adapter returns an [episode](../pyramid/model.py) with a source identity, timestamps, sampling rate, task, available signals, cameras and metadata. [Storage](../pyramid/storage.py) writes a LeRobot v3-style directory per episode with Parquet data and indices, source metadata, optional MP4 streams and checksums. Profiles retain different signal schemas. Video-only episodes have no action columns.
 
+The [built-in format checks](format-checks.md) validate eleven groups for each motion unit. The data table, axis order and recomputed statistics must agree with the declarations. A video-only episode follows its own profile.
+
 [Quality checks](../pyramid/checks.py) read the serialized data back, verify integrity and inspect frame timing. When video is available, the checker decodes the full stream and tests timestamps, drift, blackouts and frozen frames. Additional checks depend on what was recorded.
 
 | Profile | What Pyramid preserves | What can hold an episode back |

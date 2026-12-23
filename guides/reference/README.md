@@ -33,6 +33,8 @@ python3.12 -m venv .venv
 
 ## 从运行结果定位问题
 
+[格式报告字段与复现实验](../format-checks.md) · [Linux 服务器集成测试](../../scripts/check_server.sh)
+
 [格式检查](../../pyramid/contract.py)面向平台写出的单片段运动数据，逐组核对目录结构、元信息、帧表、统计量、任务表、片段表、任务引用、相机、关节与可选 URDF、视频和索引覆盖范围。缺少可选 URDF 时保留缺失状态。[分型质检](../../pyramid/checks.py)另外检查时间轴、运动和视频内容。纯 Ego 视频采用自身的字段检查，缺少关节或机器人动作不会触发运动格式错误。
 
 从合成演示中取第一条已通过的记录，可以对照格式合规结果和完整质检结果。
@@ -63,8 +65,10 @@ PY
 
 ```bash
 BATCH=workspace/runs/EXTERNAL_RUN
-.venv/bin/python -m scripts.compare_contracts "$BATCH" --workspace workspace
+.venv/bin/python -m scripts.compare_contracts "$BATCH" --workspace workspace --full
 ```
+
+`--full` 会额外重跑每条片段的分型质检，并对照清单里的源状态。研究批次的 1,139 条运动记录格式检查均通过。加入两条纯视频后，完整质检结果为 1,132 条通过、9 条复核，与历史清单逐条相符。由于历史格式报告中没有失败样本，还需用 [故障注入测试](../../tests/test_contract.py) 检验拦截能力。
 
 平台也支持通过 `--qa-dir` 指向额外的受信任本地检查实现。该目录中的 Python 模块会在当前进程执行，请勿将数据目录作为插件路径。常规转换和内置检查不需要外部质检包。
 

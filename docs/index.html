@@ -34,7 +34,7 @@
   <section class="opening" id="abstract">
     <div>
       <h1 data-zh="Pyramid 具身数据平台">Pyramid for embodied data</h1>
-      <div class="entry-links"><a href="#pipeline" data-zh="平台架构 ↓">Platform architecture ↓</a><a href="method.html" data-zh="技术博客 ↗">Technical article ↗</a><a href="#run" data-zh="本地运行 ↓">Run locally ↓</a></div>
+      <div class="entry-links"><a href="#pipeline" data-zh="平台架构 ↓">Platform architecture ↓</a><a href="method.html" data-zh="技术博客 ↗">Technical article ↗</a><a href="#run" data-zh="Linux 部署 ↓">Linux setup ↓</a></div>
     </div>
     <div class="summary">
       <p data-zh="把真机、UMI、仿真和第一视角视频转成可追溯的训练样本。Pyramid 对齐时钟和坐标，逐项检查标注依据，再用小规模试训比较数据配比。">Pyramid turns robot logs, UMI tracks, simulation and ego video into traceable examples. It aligns time and coordinates, verifies each label against its evidence and tests sampling recipes.</p>
@@ -50,7 +50,7 @@
   <section class="chapter" id="pipeline">
     <div class="chapter-head">
       <div><p class="eyebrow" data-zh="系统架构　/　四个工作区">Architecture　/　Four workspaces</p><h2 data-zh="同一条记录，三次独立判断">Three separate decisions</h2></div>
-      <p data-zh="源文件是否可用、某个字段能否发布、这个样本是否适合当前训练任务，由三个模块依次判断。本体转换走独立支路。下图对应本地平台的四个工作区。">The data, annotation and sampling workspaces decide whether to use a recording, release a field and train on a sample. Retargeting runs independently. These are the four workspaces in the local platform.</p>
+      <p data-zh="源文件是否可用、某个字段能否发布、这个样本是否适合当前训练任务，由三个模块依次判断。本体转换走独立支路。下图展示平台的四个工作区。">The data, annotation and sampling workspaces decide whether to use a recording, release a field and train on a sample. Retargeting runs independently. These are the four workspaces in the local platform.</p>
     </div>
     <div class="system-map"></div>
     <div class="subhead"><h3 data-zh="十个模块的输入、判断和产物">The ten modules and their outputs</h3>
@@ -90,6 +90,7 @@
       <h2 data-zh="同一套索引，不同的检查项">Different checks for each signal</h2></div>
       <p data-zh="每张图取一个来源的首条记录，沿时间分成 20 段。视频查时钟，UMI 查工具速度和坐标依据，仿真与真机还要查关节和夹爪。各图单独定标，点击查看帧范围和阈值。">Each plot divides the first episode from a source into 20 intervals. We inspect clocks, tool motion, calibration, commands or gripper ranges as appropriate. Scales differ. Open a plot to inspect frame ranges and thresholds.</p></div>
     <div class="qa-plot"></div>
+    <div class="routes"><a href="https://github.com/pm1255/pyramid-data/blob/main/guides/format-checks.md" data-zh="11 组内置格式检查 ↗">11 built-in format checks ↗</a><a href="https://github.com/pm1255/pyramid-data/blob/main/tests/test_contract.py" data-zh="逐组故障注入测试 ↗">Fault-injection tests ↗</a></div>
   </section>
   <section class="chapter" id="supervision">
     <div class="chapter-head"><div><p class="eyebrow" data-zh="04　/　自动标注">04　/　Automatic annotation</p>
@@ -197,15 +198,22 @@
       <a href="method.html" data-zh="读完整实验与方法 ↗">Read the full study ↗</a>
       <a href="explorer.html#results" data-zh="交互比较四种配方 ↗">Compare four recipes ↗</a>
       <a href="recipes.csv" download data-zh="下载测量数据 CSV ↓">Download results CSV ↓</a>
-      <a href="explorer.html#reproduce" data-zh="本地运行示例 ↗">Run locally ↗</a>
+      <a href="explorer.html#reproduce" data-zh="CPU 示例 ↗">CPU demo ↗</a>
     </div>
   </section>
   <section id="run" class="chapter">
-    <div class="chapter-head"><div><p class="eyebrow" data-zh="本地平台">Local platform</p><h2 data-zh="运行四个工作区">Run the workspaces locally</h2></div>
-    <p data-zh="此处展示实测结果。下载代码并安装依赖后，可在本地导入、质检、自动标注、管理回放和调配比。下面的 CPU 示例用合成轨迹自检，不会下载原始数据集或模型，视觉标注和回放需另配视频及模型。">This site presents measured results. After installing the repository dependencies, use the local app to import, inspect, annotate, replay and test recipes. The CPU demo uses synthetic tracks. Vision and retargeting need separate recordings and models.</p></div>
-    <pre class="run-block"><code>python -m scripts.demo_release
-python -m pyramid serve --output demo-output --config configs/offline.json --open</code></pre>
-    <div class="routes"><a href="https://github.com/pm1255/pyramid-data/blob/main/guides/quickstart.md" data-zh="安装与启动 ↗">Setup ↗</a><a href="https://github.com/pm1255/pyramid-data" data-zh="源代码与测试 ↗">Code and tests ↗</a></div>
+    <div class="chapter-head"><div><p class="eyebrow" data-zh="开源代码　/　Linux 服务器">Open source　/　Linux server</p><h2 data-zh="在服务器上运行四个工作区">Run the four workspaces</h2></div>
+    <p data-zh="在 Linux 服务器上用 Python 3.12 安装依赖，运行下方 CPU 示例。它会生成 13 条合成轨迹，故意在其中一条加入 35 厘米的位置跳变，供你检查它如何被隔离。视觉推理和机器人回放另需视频、模型与相应环境。">Install Python 3.12 on Linux and try the CPU demo. It generates 13 synthetic trajectories with a deliberate 35 cm jump in one. Inspect why the platform quarantines that episode. Vision and robot replays need separate models, environments and recordings.</p></div>
+    <pre class="run-block"><code>git clone https://github.com/pm1255/pyramid-data.git
+cd pyramid-data
+python3.12 -m venv .venv
+source .venv/bin/activate
+python -m pip install -r requirements.txt
+python -m scripts.demo_release
+python -m pyramid serve --output demo-output --config configs/offline.json</code></pre>
+    <p data-zh="在自己的电脑上另开终端，将 gpu-server 换成服务器的 SSH 别名。转发后在浏览器打开 http://127.0.0.1:8741/。">On your computer, replace gpu-server with the SSH host alias and run the following command. Then open http://127.0.0.1:8741/ in a browser.</p>
+    <pre class="run-block"><code>ssh -N -L 127.0.0.1:8741:127.0.0.1:8741 gpu-server</code></pre>
+    <div class="routes"><a href="https://github.com/pm1255/pyramid-data/blob/main/guides/reference/README.md" data-zh="开发手册 ↗">Developer manual ↗</a><a href="https://github.com/pm1255/pyramid-data/blob/main/guides/reference/gpu-annotation.md" data-zh="GPU 自动标注 ↗">GPU annotation ↗</a><a href="https://github.com/pm1255/pyramid-data/blob/main/guides/experiments.md" data-zh="深度与回放实验 ↗">Depth &amp; replay ↗</a><a href="https://github.com/pm1255/pyramid-data/actions/workflows/linux.yml" data-zh="Linux 测试 ↗">Linux tests ↗</a></div>
   </section>
 </main>
 <footer id="end"></footer>

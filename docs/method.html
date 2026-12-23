@@ -39,14 +39,14 @@
   </section>
   <section>
     <h2 id="architecture">02　系统架构与模块分工</h2>
-    <p>本地平台有四个工作区。数据与质检、自动标注、分析与配比共享主流程。Ego2Robot 单独把视频变成仿真回放。图中的宽度表示采集层级，不能据此分配训练比例。</p>
+    <p>平台有四个工作区。数据与质检、自动标注、分析与配比共享主流程。Ego2Robot 单独把视频变成仿真回放。图中的宽度表示采集层级，不能据此分配训练比例。</p>
     <div class="system-map"></div>
     <h3>工作区之间如何传递结果</h3>
     <p>一次导入产生一个转换批次。源数据按片段写入并回读，合并后保留来源批次和内容摘要。标注任务遍历完整清单，待复核记录可供诊断，发布时还会检查源状态。分析前重验来源和标注摘要，再把训练集合冻结到新的运行目录。由此可以从一次抽样反查到原片。</p>
     <div class="lineage"><code>draws.jsonl</code> 中的抽样窗对 → <code>train.jsonl</code> 中的片段概率 → <code>measurements.jsonl</code> 中的起止帧 → <code>manifest.jsonl</code> 中的源记录和质检报告</div>
     <p>本体转换另存关节估计、合成视频和跟踪诊断。一次成功的仿真复验不会改写原片的动作列，也不会让它自动进入动作训练池。</p>
     <details class="technical-index"><summary>展开十个分析模块、输入输出与实现文件</summary><div class="module-list"></div></details>
-    <p><a href="index.html?lang=zh#run">启动本地平台</a>　·　<a href="index.html?lang=zh#cases">查看八组原片与处理结果</a>　·　<a href="https://github.com/pm1255/pyramid-data/blob/main/pyramid/server.py">本地服务实现</a></p>
+    <p><a href="index.html?lang=zh#run">Linux 服务器部署</a>　·　<a href="index.html?lang=zh#cases">查看八组原片与处理结果</a>　·　<a href="https://github.com/pm1255/pyramid-data/blob/main/pyramid/server.py">本地服务实现</a></p>
   </section>
   <section>
     <h2 id="contract">03　数据契约与准入规则</h2>
@@ -77,6 +77,8 @@
     <p class="equation">p′ = R₀ᵀ (p − p₀) <br> R′ = R₀ᵀ R C</p>
     <div class="coord-figure"></div>
     <p>位置用米，旋转存为 xyzw 顺序的四元数。我们保存轴映射和锚点，再用写入精度反算原位姿。A 的最大位置往返误差是 0.037 微米，452 对相邻帧的绝对目标也都与后继状态一致。小误差只验证<a href="https://github.com/pm1255/pyramid-data/blob/main/pyramid/frames.py">变换可逆</a>，跨设备的工具测量点仍可能不同。另一个 FastUMI 样本通过了全部 411 对动作检查，但缺少双手共同原点和工具轴映射的依据。我们保留了原值，将它暂时隔离。</p>
+    <p>平台现在为运动记录内置了<a href="https://github.com/pm1255/pyramid-data/blob/main/pyramid/contract.py">11 组格式检查</a>。例如，若左右手的坐标列名对调，向量宽度仍然正确，按轴名逐项比对才能识别这类错误。即使有人重新计算了文件校验和，统计量仍要从帧表复算。纯视频走独立检查。</p>
+    <p>我们将新实现与研究时保存的外部报告逐条对照。1,139 条运动记录都通过了两套格式检查，其中 9 条因坐标依据、夹爪或关节问题进入复核。由于历史格式报告都为通过，另用<a href="https://github.com/pm1255/pyramid-data/blob/main/tests/test_contract.py">逐组故障注入</a>测试对损坏数据的处理。</p>
     <p>质检程序会重新打开写出的文件。第一视角视频逐帧解码，比较显示时间与采集时间，同时检查黑屏和画面冻结。关节记录还要检查单位、指令停滞与越界。真机 SO-101 的一条记录中，指令最长连续 2.73 秒未变，单位也有待确认。直接把数值当成弧度会影响后续判断。</p>
     <figure>
       <svg width="100%" viewBox="0 0 640 238" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="仿真夹爪数据越界最多的连续区间为第 60 至 179 帧" fill="#18232f" font-size="16" font-family="inherit" style="font-variant-numeric:tabular-nums"><title>仿真夹爪数据越界最多的连续区间为第 60 至 179 帧</title>
@@ -252,7 +254,7 @@
     <div class="lineage">Window pair in <code>draws.jsonl</code> → episode probability in <code>train.jsonl</code> → frame interval in <code>measurements.jsonl</code> → original unit and quality report in <code>manifest.jsonl</code></div>
     <p>The replay workspace saves inferred joints, rendered video and tracking residuals separately. Even a passing simulation leaves the source action columns and training eligibility unchanged.</p>
     <details class="technical-index"><summary>Ten analysis modules, outputs and implementation links</summary><div class="module-list"></div></details>
-    <p><a href="index.html?lang=en#run">Run locally</a>　·　<a href="index.html?lang=en#cases">Eight recordings and outcomes</a>　·　<a href="https://github.com/pm1255/pyramid-data/blob/main/pyramid/server.py">Local service</a></p>
+    <p><a href="index.html?lang=en#run">Linux deployment</a>　·　<a href="index.html?lang=en#cases">Eight recordings and outcomes</a>　·　<a href="https://github.com/pm1255/pyramid-data/blob/main/pyramid/server.py">Local service</a></p>
   </section>
   <section>
     <h2 id="contract-en">03　Data contracts and admission</h2>
@@ -283,6 +285,8 @@
     <p class="equation">p′ = R₀ᵀ (p − p₀) <br> R′ = R₀ᵀ R C</p>
     <div class="coord-figure"></div>
     <p>We store metres and xyzw quaternions, keep the basis and anchor, then invert the transform at storage precision. A’s largest round-trip position error was 0.037 micrometres. All 452 absolute targets agreed with their next states. This checks the <a href="https://github.com/pm1255/pyramid-data/blob/main/pyramid/frames.py">reversibility of the transform</a>. Devices can still track different physical points. A FastUMI example passed all 411 neighbouring action checks, yet lacked evidence for the shared origin and tool axes. We kept its native values and withheld it from training.</p>
+    <p>Motion units now have <a href="https://github.com/pm1255/pyramid-data/blob/main/pyramid/contract.py">eleven built-in format checks</a>. Swapping left and right axis names preserves vector width, so we validate their order. We recompute statistics from the frame table even if the file checksums have been regenerated. Camera-only recordings follow their own profile.</p>
+    <p>All 1,139 motion records passed both the historical external format checks and the new implementation. Nine still required review for coordinate, gripper or joint issues. The historical format reports contain no negative cases. We use <a href="https://github.com/pm1255/pyramid-data/blob/main/tests/test_contract.py">fault injection</a> to test rejection in each group.</p>
     <p>The checker reopens the written files. For first-person videos it decodes every frame, compares presentation time with the source clock and looks for blackouts and frozen images. For joint recordings, it also checks units, command holds and limits. On one physical SO-101, the command stayed constant for 2.73 seconds. The units were unconfirmed. Assuming radians would affect the interpretation of the joint motion.</p>
     <figure>
       <svg width="100%" viewBox="0 0 640 238" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Every frame from 60 through 179 was out of range for a simulated gripper" fill="#18232f" font-size="16" font-family="inherit" style="font-variant-numeric:tabular-nums"><title>Every frame from 60 through 179 was out of range for a simulated gripper</title>

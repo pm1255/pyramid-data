@@ -137,6 +137,10 @@ def test_compare_and_skip_ego(tmp_path, samples):
         checked=1, video_only=1, different=0, outcomes={"pass -> pass": 1}
     )
     file = next(folder.rglob("contract.json"))
+    report = compare(folder, output, full=True)
+    assert report["source_checks"]["checked"] == 2
+    assert report["source_checks"]["different"] == 0
+    assert read(file) == previous
     saved = read(file)
     saved.update(n_fail=1, compliant=False)
     storage.save(file.with_name("external-contract.json"), saved)

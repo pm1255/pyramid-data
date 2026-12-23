@@ -22,7 +22,7 @@ def test_symmetric_rigid_placement_preserves_both_hands(worker, human):
     positions = np.array(
         [[[0.1, 0.2, 0.3], [-0.2, 0.0, 0.1]], [[0.2, 0.3, 0.37], [-0.1, 0.11, 0.14]]]
     )
-    rotations = Rotation.from_euler("y", [30, 0, 40, 180], degrees=True)
+    rotations = Rotation.from_euler("y", [[30], [0], [40], [180]], degrees=True)
     p = np.concatenate([positions, rotations.as_quat().reshape(2, 2, 4)], axis=-1)
     target, world, tool = worker.placement(p.reshape(-1, 14), human)
     points = target[:, :, :3]

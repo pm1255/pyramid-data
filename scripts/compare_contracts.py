@@ -2,14 +2,16 @@
 
 import argparse
 import json
+import sys
 from collections import Counter
 from pathlib import Path
 
+from pyramid.checks import check
 from pyramid.contract import GROUPS, inspect_contract
 from pyramid.storage import verify_checksums
 
 
-def compare(folder, workspace):
+def compare(folder, workspace, *, full=False):
     folder = Path(folder).resolve()
     workspace = Path(workspace).resolve()
     if not folder.is_relative_to(workspace):
@@ -17,6 +19,7 @@ def compare(folder, workspace):
     totals = Counter()
     outcomes = Counter()
     seen = set()
+    source_outcomes = Counter()
     for line in (folder / "manifest.jsonl").read_text(encoding="utf-8").splitlines():
         row = json.loads(line)
         unit = (folder / row["path"]).resolve()
@@ -30,6 +33,15 @@ def compare(folder, workspace):
             or "/".join(source[k] for k in ("kind", "dataset", "key")) != row["id"]
         ):
             raise ValueError("Unit identity mismatch")
+        if full:
+            _, report = check(unit, persist=False)
+            original = row["status"]
+            if original not in ("pass", "review", "fail") or report["id"] != row["id"]:
+                raise ValueError("Unknown source decision or mismatched ID")
+            source_outcomes[f"{original} -> {report['status']}"] += 1
+            if original != report["status"]:
+                totals["source_changes"] += 1
+                print(row["id"], original, report["status"], file=sys.stderr)
         if row["kind"] == "ego":
             totals["video_only"] += 1
             continue
@@ -52,25 +64,40 @@ def compare(folder, workspace):
         outcomes[f"{status(saved)} -> {status(current)}"] += 1
         if status(saved) != status(current):
             totals["different"] += 1
-            print(row["id"], current["findings"])
+            print(row["id"], current["findings"], file=sys.stderr)
     if not totals["checked"]:
         raise ValueError("No motion records")
-    return {
+    result = {
         "checked": totals["checked"],
         "video_only": totals["video_only"],
         "different": totals["different"],
         "outcomes": dict(outcomes),
     }
+    if full:
+        result["source_checks"] = dict(
+            checked=sum(source_outcomes.values()),
+            different=totals["source_changes"],
+            outcomes=dict(source_outcomes),
+        )
+    return result
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("batch", type=Path)
     parser.add_argument("--workspace", type=Path, required=True)
+    parser.add_argument(
+        "--full",
+        action="store_true",
+        help="Also recheck the full source decision for each row, including video-only units.",
+    )
     args = parser.parse_args()
-    report = compare(args.batch, args.workspace)
+    report = compare(args.batch, args.workspace, full=args.full)
     print(json.dumps(report, indent=2))
-    return int(report["different"] > 0)
+    return int(
+        report["different"] > 0
+        or report.get("source_checks", {}).get("different", 0) > 0
+    )
 
 
 if __name__ == "__main__":

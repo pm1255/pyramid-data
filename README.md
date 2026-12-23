@@ -4,6 +4,7 @@
   <a href="https://pm1255.github.io/pyramid-data/">Project Page</a> ·
   <a href="https://pm1255.github.io/pyramid-data/method.html?lang=en">Technical article</a> ·
   <a href="https://pm1255.github.io/pyramid-data/explorer.html?lang=en">Explorer</a> ·
+  <a href="guides/reference/README.md">Linux manual (中文)</a> ·
   <a href="guides/quickstart.md">Quickstart</a> ·
   <a href="guides/method.md">Method</a> ·
   <a href="guides/data-sources.md">Data sources</a> ·
@@ -15,7 +16,13 @@ A gripper closes. Did it pick up the cup? The trajectory tells us how far the fi
 
 **Pyramid** converts heterogeneous recordings into traceable episodes, checks the saved files, verifies annotations field by field and tests how sampling changes a motion predictor. You can follow a training weight back to its motion windows, source recording and quality report.
 
-The [platform diagram and module index](https://pm1255.github.io/pyramid-data/?lang=en#pipeline) trace data through four local workspaces. Data and QA, automatic annotation and sampling share an episode index. Ego2Robot generates and checks simulated replays separately. The public site displays measured results. Use the [local platform](guides/quickstart.md) to process your own data.
+The [platform diagram and module index](https://pm1255.github.io/pyramid-data/?lang=en#pipeline) trace data through four local workspaces. Data and QA, automatic annotation and sampling share an episode index. Ego2Robot generates and checks simulated replays separately. The public site displays measured results. Use the [Linux service](guides/quickstart.md) to process your own data.
+
+## Release and reproducibility
+
+- [Eleven format checks](guides/format-checks.md) run by default with no separate QA installation. The 1,139 historical motion records all passed both format inspectors. [Fault-injection tests](tests/test_contract.py) cover malformed inputs separately.
+- [UMI catalog import](guides/umi-preparation.md), [RGB depth and arm diagnostics](guides/experiments.md) and the [four-GPU annotation workflow](guides/reference/gpu-annotation.md) include source code and setup instructions.
+- The original code is MIT licensed. Supply model weights, upstream packages and full data separately. Recreating the 12 intermediate UMI examples requires their source archive. Native HiFi data and the generated demo work independently of that archive.
 
 ## Measured examples
 
@@ -58,9 +65,9 @@ At F91, a limit on the iiwa joint step left a 24.86 mm residual. We measure simu
 
 The [trajectory plot](https://pm1255.github.io/pyramid-data/?lang=en#atlas) projects 1,130 bimanual tracks onto two dimensions. Filter by primary skill and inspect cluster, split and gradient alignment. The [exporter](scripts/export_map.py) retains rounded statistics and controlled labels.
 
-## Try it on a CPU
+## Run on a Linux server
 
-Use Python 3.12 on Linux or macOS. After dependency installation the demo runs offline.
+Use Linux, Bash and Python 3.12. After dependency installation the CPU demo runs offline.
 
 ```sh
 git clone https://github.com/pm1255/pyramid-data.git
@@ -70,9 +77,12 @@ source .venv/bin/activate
 python -m pip install -r requirements.txt
 python -m scripts.demo_release
 python -m scripts.verify_tags demo-output
+python -m pyramid serve --output demo-output --config configs/offline.json
 ```
 
-Open `demo-output/analysis/index.html`. In **数据配比** (sampling), adjust a skill weight and click **浏览器试训** (train in browser) to compare validation curves. The report interface is in Chinese.
+In a second terminal on your laptop, replace `gpu-server` with your SSH host alias and run `ssh -N -L 127.0.0.1:8741:127.0.0.1:8741 gpu-server`. Open [Pyramid](http://127.0.0.1:8741/). The service listens on loopback. See [Linux CI](https://github.com/pm1255/pyramid-data/actions/workflows/linux.yml) for the latest checks.
+
+In the analysis workspace, open **数据配比** (sampling), adjust a skill weight and click **浏览器试训** (train in browser) to compare validation curves. The report interface is in Chinese.
 
 The [demo](guides/quickstart.md) generates 13 synthetic bimanual trajectories. A deliberately injected jump sends one to review. With visual inference disabled, the other 12 contribute motion measurements. Inspect the conversion and QA in `demo-output/index.html` and the annotations in `demo-output/annotations/index.html`. Use `--output demo-output-2` for a fresh run.
 

@@ -272,15 +272,16 @@ print(labels["coordination"], labels["direction"], labels["gripper"])</code></pr
  <div class="kicker" data-zh="附录 / 复现实验流程">Appendix / Reproduction</div>
  <h2 data-zh="在 CPU 上运行离线示例">Run the pipeline on a CPU</h2>
  <p class="lead" data-zh="示例生成 13 条合成 UMI 轨迹，向其中一条注入 35 厘米跳变。运行后可在报告中查看隔离原因、运动测量与四种采样实验。此示例验证软件流程，复现上文的实测数值还需要原始数据。">Generate 13 synthetic UMI recordings, including one with a 35 cm position jump. Inspect its quarantine reason, the measured motions and four sampler trials. This demo checks the software path. Reproducing the study numbers requires the original inputs.</p>
- <div class="terminal"><div class="row"><span>Python 3.12 · Linux / macOS</span><button id="copy" data-zh="复制命令">Copy commands</button></div>
+ <div class="terminal"><div class="row"><span>Python 3.12 · Linux</span><button id="copy" data-zh="复制命令">Copy commands</button></div>
 <pre><code id="commands">git clone https://github.com/pm1255/pyramid-data.git
 cd pyramid-data
 python3.12 -m venv .venv
 source .venv/bin/activate
 python -m pip install -r requirements.txt
 python -m scripts.demo_release
-python -m scripts.verify_tags demo-output</code></pre></div>
- <p class="caption"><span data-zh="打开">Open</span> <code>demo-output/analysis/index.html</code> · <a href="https://github.com/pm1255/pyramid-data/blob/main/guides/quickstart.md" data-zh="示例说明 ↗">Quickstart ↗</a></p>
+python -m scripts.verify_tags demo-output
+python -m pyramid serve --output demo-output --config configs/offline.json</code></pre></div>
+ <p class="caption"><a href="index.html#run" data-zh="通过 SSH 访问服务 ↗">Access over SSH ↗</a> · <a href="https://github.com/pm1255/pyramid-data/blob/main/guides/quickstart.md" data-zh="示例说明 ↗">Quickstart ↗</a></p>
  <h3 class="refs" data-zh="研究背景与来源">Research context</h3>
  <p class="caption"><span data-zh="双层标注借鉴了">The annotation hierarchy draws on</span> <a href="https://www.pi.website/blog/pi1">π₁</a> <span data-zh="与">and</span> <a href="https://ego-lap.github.io/">EgoLAP</a>. <a href="https://www.spirit-ai.com/research/spirit-v1-8#section-2">Spirit v1.8</a> <span data-zh="启发了覆盖度与梯度对齐实验。本项目自行定义代理任务和配比公式。当前实验未评估 VLA 或真机任务成功率。">motivated our study of coverage and gradient alignment. We defined our own proxy task and weighting rules. This study did not evaluate a VLA policy or robot success.</span></p>
 </section>

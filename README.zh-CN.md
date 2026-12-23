@@ -4,6 +4,7 @@
   <a href="https://pm1255.github.io/pyramid-data/?lang=zh">项目主页</a> ·
   <a href="https://pm1255.github.io/pyramid-data/method.html?lang=zh">技术博客</a> ·
   <a href="https://pm1255.github.io/pyramid-data/explorer.html?lang=zh">实验数据</a> ·
+  <a href="guides/reference/README.md">Linux 开发手册</a> ·
   <a href="guides/quickstart.md">快速上手</a> ·
   <a href="guides/method.md">技术报告</a> ·
   <a href="guides/data-sources.md">数据来源</a> ·
@@ -15,7 +16,13 @@
 
 我们开发 **Pyramid**，让真机、仿真、手持 UMI 和第一视角视频共用一套片段索引。从一条样本的训练权重出发，可以追溯它的运动区间、标注依据、质检结果与原始记录。
 
-[平台架构与十个模块](https://pm1255.github.io/pyramid-data/?lang=zh#pipeline)展示了四个工作区如何协作。数据与质检、自动标注、分析与配比共用片段索引。Ego2Robot 独立生成和检查仿真回放。主页可以交互查看实测结果，导入自己的数据请启动[本地平台](guides/quickstart.md)。
+[平台架构与十个模块](https://pm1255.github.io/pyramid-data/?lang=zh#pipeline)展示了四个工作区如何协作。数据与质检、自动标注、分析与配比共用片段索引。Ego2Robot 独立生成和检查仿真回放。主页可以交互查看实测结果，导入自己的数据请按[服务器指南](guides/reference/README.md)启动平台。
+
+## 开源范围与复现
+
+- [11 组格式检查](guides/format-checks.md)已内置，默认运行。历史 1,139 条运动记录的格式判定全部一致。历史格式报告都为通过，另有[逐组故障注入测试](tests/test_contract.py)验证拒绝逻辑。
+- [UMI 归档准备](guides/umi-preparation.md)、[深度估计和机械臂诊断](guides/experiments.md)、[四卡视频标注](guides/reference/gpu-annotation.md)均提供源码和复现步骤。
+- 原创代码使用 MIT 许可证。模型权重、外部项目和完整数据需单独准备。复现研究中的 12 条 UMI 中间导出还需同一份归档，可用原生 HiFi 数据或合成示例独立运行平台。
 
 ## 实测案例
 
@@ -58,9 +65,9 @@ iiwa 第 91 帧的关节变化受限，位置偏差达到 24.86 mm。这里比�
 
 [轨迹图](https://pm1255.github.io/pyramid-data/?lang=zh#atlas)展示 1,130 条双手轨迹的二维投影。可按主技能筛选，比较各条轨迹的聚类、分区和梯度余弦。图表仅使用[取整后的数值与受控类别](scripts/export_map.py)。
 
-## 在 CPU 上运行
+## Linux 服务器快速启动
 
-建议在 Linux 或 macOS 上使用 Python 3.12。安装依赖后，演示可以离线运行。
+使用 Linux、Bash 与 Python 3.12。安装依赖后可离线运行 CPU 示例。
 
 ```sh
 git clone https://github.com/pm1255/pyramid-data.git
@@ -70,9 +77,12 @@ source .venv/bin/activate
 python -m pip install -r requirements.txt
 python -m scripts.demo_release
 python -m scripts.verify_tags demo-output
+python -m pyramid serve --output demo-output --config configs/offline.json
 ```
 
-打开 `demo-output/analysis/index.html`，进入「数据配比」，调节技能权重并点击「浏览器试训」，即可比较验证误差曲线。
+在自己的电脑另开终端，将 `gpu-server` 换成 SSH 主机别名，运行 `ssh -N -L 127.0.0.1:8741:127.0.0.1:8741 gpu-server`，再打开 [Pyramid](http://127.0.0.1:8741/)。服务只监听回环地址。可用 [Linux 自动测试](https://github.com/pm1255/pyramid-data/actions/workflows/linux.yml) 查看最新验证结果。
+
+从平台的分析工作区进入「数据配比」，调节技能权重并点击「浏览器试训」，即可比较验证误差曲线。
 
 [演示程序](guides/quickstart.md)在本地生成 13 条双手运动轨迹。其中一条故意加入了位置突变，质检后进入待复核清单。其余 12 条用于运动测量，演示默认关闭视觉推理。打开 `demo-output/index.html` 查看转换与质检，打开 `demo-output/annotations/index.html` 查看自动标注。重复运行时用 `--output demo-output-2` 指定新目录。
 
