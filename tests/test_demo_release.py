@@ -10,6 +10,7 @@ from scipy.spatial.transform import Rotation
 from pyramid import frames, umi
 from pyramid.storage import read_unit
 from scripts.demo_release import build_demo
+from scripts.verify_tags import verify
 
 
 def test_existing_output_is_untouched(tmp_path):
@@ -53,6 +54,7 @@ def test_offline_demo(tmp_path, monkeypatch):
     stats = result["totals"]
     assert stats["accepted"] == 12 and stats["measurements"] > 0
     assert stats["subtasks"] == stats["motion_cot"] == stats["contacts"] == 0
+    assert verify(root) == (13, stats["measurements"])
     assert len(result["proxy"]["recipes"]) == 4
     train_ids = {
         r["id"] for r in result["rows"] if r.get("score", {}).get("split") == "train"

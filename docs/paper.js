@@ -29,9 +29,11 @@
     [tr('Simulation · declared limits','仿真 · 关节与夹爪范围'),tr('The simulator exported joint states, targets and images. We kept the recorded numbers when gripper readings exceeded the declared range and held the episode for review.','仿真导出关节状态、控制目标和图像。发现夹爪读数超出声明范围后，我们保留了原始数值，将这一片段隔离。'),['MP4',tr('Joint states','关节状态'),tr('Targets','控制目标')]],
     [tr('Hardware · explicit units','真机 · 先确认单位'),tr('Joint positions, commands and cameras retain their device-specific metadata. Both episodes lacked sufficient evidence for the joint units. They received no sampling weight.','保留关节位置、指令、相机及设备元数据。两个片段都缺少足够的关节单位证据，因此没有分配采样权重。'),[tr('Units','单位'),tr('Jumps','跳变'),tr('Command freezes','指令冻结')]]
    ];
+   $('anchorPath').hidden=source!==0;
+   $('conversion').querySelector('.caption').hidden=source!==0;
    const [title,body,tags]=rows[source];
    $('profile').innerHTML=`<h3>${title}</h3><p>${body}</p>`+tags.map(t=>`<span class="tag">${t}</span>`).join('');
-   $('datasets').innerHTML='<div class="row legends" style="margin:2px 0 21px"><span class="green">'+tr('Passed / total','通过 / 总数')+'</span><span class="orange">'+tr('Held','保留待复核')+'</span></div>'+sources[source].map(([label,p,total])=>`<div class="dataLine"><div class="row"><b>${label}</b><span>${n(p)} / ${n(total)}</span></div><div class="bar"><i style="width:${p*100/total}%"></i></div></div>`).join('');
+   $('sourceCounts').innerHTML='<div class="row legends" style="margin:2px 0 21px"><span class="green">'+tr('Passed / total','通过 / 总数')+'</span><span class="orange">'+tr('Held','保留待复核')+'</span></div>'+sources[source].map(([label,p,total])=>`<div class="dataLine"><div class="row"><b>${label}</b><span>${n(p)} / ${n(total)}</span></div><div class="bar"><i style="width:${p*100/total}%"></i></div></div>`).join('');
  }
  function steps(){
    const stages=[
@@ -91,6 +93,10 @@
    translatable.forEach(([node,en])=>node.textContent=tr(en,node.dataset.zh));
    window.localizeDiagram(zh);
    window.localizeOverview(zh);
+   window.localizeCorpus(zh);
+   window.localizeEvidence(zh);
+   window.localizeEmbodiment(zh);
+   window.localizeTrace(zh);
    buttons('sources',['UMI',tr('Ego video','第一视角'),tr('Simulation','仿真'),tr('Real robot','真机')],source,i=>{source=i;profiles()});profiles();
    buttons('flow',[tr('Segment','分段与测量'),tr('Subtask','子任务'), 'Motion CoT',tr('Field checks','逐字段校验')].map((s,i)=>`<small>0${i+1}</small>${s}`),step,i=>{step=i;steps()});steps();
    matrix();

@@ -1,7 +1,7 @@
 <h1 align="center"><img src="docs/mark.svg" width="40" alt=""> Pyramid</h1>
 <p align="center"><strong>从多源具身数据到可验证的训练样本</strong></p>
 <p align="center">
-  <a href="https://pm1255.github.io/pyramid-data/">项目主页</a> ·
+  <a href="https://pm1255.github.io/pyramid-data/?lang=zh">项目主页</a> ·
   <a href="guides/quickstart.md">快速上手</a> ·
   <a href="guides/method.md">技术报告</a> ·
   <a href="guides/data-sources.md">数据来源</a> ·
@@ -12,6 +12,37 @@
 夹爪闭合了，杯子就一定被拿起来了吗？轨迹能告诉我们夹爪移动了多远，视频可能拍到了杯子离开桌面，触觉传感器能记录接触。混合这些来源训练时，我们需要知道每条记录究竟支持哪些监督信号。
 
 我们开发 **Pyramid**，让真机、仿真、手持 UMI 和第一视角视频共用一套片段索引。从一条样本的训练权重出发，可以追溯它的运动区间、标注依据、质检结果与原始记录。
+
+## 实测案例
+
+[数据集表](https://pm1255.github.io/pyramid-data/?lang=zh#datasets) · [质检图](https://pm1255.github.io/pyramid-data/?lang=zh#quality) · [标注时间轴](https://pm1255.github.io/pyramid-data/?lang=zh#annotation) · [八维标签](https://pm1255.github.io/pyramid-data/?lang=zh#tags) · [本体转换](https://pm1255.github.io/pyramid-data/?lang=zh#embodiment) · [单条样本的配比](https://pm1255.github.io/pyramid-data/?lang=zh#trace)
+
+| 类别 | 数据集 | 片段数 | 通过 | 待复核 | 质检关注点 |
+|---|---|---:|---:|---:|---|
+| UMI | HiFi-UMI-2K | 1,127 | 1,127 | 0 | 双手坐标还原 |
+| UMI | Hy-Embodied-0.5-VLA-Data | 3 | 3 | 0 | 工具轴与共同原点 |
+| UMI | FastUMI-100K | 6 | 0 | 6 | 坐标依据不足 |
+| 第一视角 | EgoTouch | 2 | 2 | 0 | 解码与视频时钟 |
+| 仿真 | ALOHA Sim Transfer Cube | 1 | 0 | 1 | 400 帧中有 178 帧夹爪越界 |
+| 真机 | real_so101_record_v1 | 2 | 0 | 2 | 关节单位待确认 |
+| **合计** | **486,731 帧** | **1,141** | **1,132** | **9** | **0 条失败** |
+
+表中统计本次去重后的片段。每个来源有独立的[诊断图](https://pm1255.github.io/pyramid-data/?lang=zh#quality)和[数据出处](guides/data-sources.md)。
+
+### 从微波炉取出餐盒
+
+1. **转换与质检**　HiFi 记录 A 共 453 帧。以第 0 帧右手位姿为基准对齐双手，逆变换还原后的最大位置误差为 0.037 微米。
+2. **标注**　5 个候选子任务中，自动核验保留了第 184–275 帧的取出容器。第 184–200 帧右手净移 2.08 厘米，夹爪收拢。局部模型把操作空间描述为“桌下”，与微波炉场景不一致。时间轴保留这处分歧。
+3. **离散标签**　整条片段的高频方向是 +X，上述短窗的方向是 −Z。保留两个时间尺度，既能统计任务覆盖，又能找出同一任务下的运动差异。夹爪闭合不足以证明接触或抓取成功。
+4. **配比与评估**　A、B 的主技能都是取出，轨迹簇都是 C08。梯度余弦分别为 0.340、0.561，联合配方分给每个窗对的概率分别为均匀基线的 0.869 倍、1.145 倍。[留出测试](https://pm1255.github.io/pyramid-data/?lang=zh#results)未显示误差下降。
+
+### 从人手到双臂 Panda
+
+[![Humanola 第 32 帧的人手估计、仿真双臂投影与跟踪误差](docs/replay.svg)](https://pm1255.github.io/pyramid-data/?lang=zh#embodiment)
+
+[播放 250 帧](https://pm1255.github.io/pyramid-data/?lang=zh#embodiment) · [RGB 合成入口](scripts/run_rgb_robot.py) · [运动映射](pyramid/e2r_motion.py) · [渲染与检查](scripts/e2r_rgb_render.py)
+
+独立实验使用 [Humanola](https://huggingface.co/datasets/humanola-inc/egocentric-sample) 的单目 RGB 输入。图中是实测结果的降精度投影，原始视频不随仓库分发。仿真末端跟踪误差峰值为 14.54 毫米，训练权重为 0。尚未验证操作成功或真机执行。
 
 ## 在 CPU 上运行
 
@@ -24,6 +55,7 @@ python3.12 -m venv .venv
 source .venv/bin/activate
 python -m pip install -r requirements.txt
 python -m scripts.demo_release
+python -m scripts.verify_tags demo-output
 ```
 
 打开 `demo-output/analysis/index.html`，进入「数据配比」，调节技能权重并点击「浏览器试训」，即可比较验证误差曲线。

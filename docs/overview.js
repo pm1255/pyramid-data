@@ -74,7 +74,7 @@
       ['Aligned bimanual UMI episodes', '已对齐且双手运动连续的 UMI 片段'],
       ['Group by source identity, then split 904 / 113 / 113 for training, validation and test. Fit scaling and cluster centres on training data only. Flag near neighbours for review.',
        '按来源标识分组，训练、验证、测试分别为 904、113、113 条。仅用训练集拟合标准化参数和簇中心，标记相似近邻。'],
-      ['Split IDs, 12 clusters and neighbours', '分区、12 个轨迹簇及近邻'], 'gradient', 'analysis_trajectory.py'
+      ['Split IDs, 12 clusters and neighbours', '分区、12 个轨迹簇及近邻'], 'trace', 'analysis_trajectory.py'
     ], [
       ['20,103 adjacent training pairs', '20,103 对相邻训练窗'],
       ['After 40 warm-up steps, compare each episode gradient with the validation gradient. Keep all 22 negative-cosine episodes. The test split has no role in scoring.',
@@ -106,6 +106,24 @@
   const t = (english, chinese) => locale ? chinese : english;
   const translate = value => locale ? value : en[value] || value;
 
+  const realCases = [
+    ['HiFi A · Both hands use the right-hand pose at F0. The largest position error after recovery was 0.037 µm.',
+     'HiFi A 的 453 帧共用第 0 帧的右手坐标系。还原后位置最大误差为 0.037 微米。'],
+    ['ALOHA · Gripper values exceeded the declared limits in 178 of 400 frames. We held the episode for review.',
+     'ALOHA 的 400 帧中有 178 帧夹爪值越界，整条记录待复核。'],
+    ['HiFi A · The container leaves the microwave at F184–275. Only F184–200 has verified Motion CoT.',
+     'HiFi A 的取物子任务覆盖第 184–275 帧。其中只有第 184–200 帧的 Motion CoT 通过核验。'],
+    ['HiFi A · The most frequent direction is +X. Within F184–200, the right hand leads along −Z.',
+     'HiFi A 整段最常见的方向为 +X，但第 184–200 帧由右手主导，主轴方向为 −Z。'],
+    ['The 74 training episodes for “take out” span four clusters. Eleven fall into C08, including A and B.',
+     '74 条“取出”训练片段分布在四个簇中，A、B 都属于包含 11 条“取出”记录的 C08。'],
+    ['A and B share the same skill. Their gradient cosines with validation differ, at 0.340 and 0.561.',
+     '同样是从微波炉取出餐盒，A、B 与验证集梯度的余弦分别为 0.340 和 0.561。'],
+    ['Under the combined recipe, each pair from A receives 0.869× the uniform probability. B receives 1.145×.',
+     '联合配方下，A、B 的单窗对概率分别为均匀基线的 0.869 倍和 1.145 倍。'],
+    ['The combined recipe led on validation. Test error rose from 35.4241 to 35.4429 cm².',
+     '联合配方在验证集上领先，留出测试误差却从 35.4241 升至 35.4429 cm²。']
+  ];
   function selectStage(index) {
     selected = index;
     route.forEach((node,i)=>node.setAttribute('aria-pressed', String(i===index)));
@@ -114,8 +132,9 @@
       <div><small>${t('Input','输入')}</small><b>${input[locale]}</b></div>
       <div><small>${t('Decision','处理规则')}</small>${rule[locale]}</div>
       <div><small>${t('Output','输出')}</small><b>${output[locale]}</b>
-        <a href="#${anchor}">${t('View results ↓','查看结果 ↓')}</a>
-        <a href="https://github.com/pm1255/pyramid-data/blob/main/pyramid/${source}">${t('Code ↗','源码 ↗')}</a></div>`;
+        <a href="#${anchor}">${t('View example ↓','查看实例 ↓')}</a>
+        <a href="https://github.com/pm1255/pyramid-data/blob/main/pyramid/${source}">${t('Code ↗','源码 ↗')}</a></div>
+      <div class="routeExample"><b>${t('In this run','实测案例')}</b>${realCases[index][locale]}</div>`;
   }
   route.forEach((node,i)=>{
     node.insertAdjacentHTML('afterbegin',`<svg aria-hidden="true" viewBox="0 0 44 28">${motifs[i]}</svg>`);

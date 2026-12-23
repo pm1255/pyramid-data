@@ -1,0 +1,81 @@
+#trace .traceGroups {
+  display:grid;
+  grid-template-columns:repeat(4,minmax(0,1fr));
+  gap:24px;
+  margin:0 0 26px;
+}
+.traceGroups>div {
+  position:relative;
+  display:flex;
+  justify-content:space-between;
+  gap:6px;
+  font-size:14px;
+  color:var(--muted);
+  padding-bottom:13px;
+}
+.traceGroups b {color:var(--ink)}
+.traceGroups i,.traceGroups>div::before {
+  content:"";
+  display:block;
+  position:absolute;
+  bottom:0;
+  left:0;
+  height:7px;
+  width:100%;
+  background:#e0eae5;
+  border-radius:3px;
+}
+.traceGroups i {background:#248674}
+.traceControls {
+  display:flex;
+  gap:12px;
+  flex-wrap:wrap;
+  align-items:center;
+  justify-content:space-between;
+  padding:17px 24px;
+}
+#trace table {
+  white-space:normal;
+  table-layout:fixed;
+  text-align:center;
+  line-height:1.35;
+  font-size:14px;
+}
+#trace :is(th,td) {padding:6px 10px;border-color:#e4eae6}
+#trace th:first-child {width:22%;padding-left:24px}
+#trace thead th {padding-block:12px;background:#f2f6f3;color:var(--ink);font-size:15px}
+#trace tbody th {border-top:none;font-weight:500}
+#trace table small {color:var(--muted);font-size:12px;white-space:nowrap}
+#trace tbody td {border-left:1px solid #e4eae6}
+#trace .traceDiff {background:#eff8f3;color:#065d52;font-weight:600}
+#trace .traceSpeed td {padding:14px 10px 8px}
+#trace .traceSpeed svg {width:97%;max-width:300px;margin:auto}
+.traceKey {display:grid;gap:3px}
+.traceKey span {display:flex;gap:6px;align-items:center;font-size:12px}
+.traceKey span::before {content:"";background:#087769;width:9px;height:9px;border-radius:2px}
+.traceKey span:last-child::before {background:#d37239}
+.traceMeasures {display:block;font:13px/1.5 ui-monospace,Menlo,monospace;margin-top:7px}
+#trace .traceGroup :is(th,td) {border-top:2px solid #cbd8d2}
+#trace .traceWeight :is(th,td) {padding-block:10px}
+#trace .traceWeight strong {font-size:18px;vertical-align:middle;color:var(--accent)}
+#trace .explain b {font-weight:500;color:#12564b}
+@media(max-width:850px){
+  #trace .miniSwitch button {padding-inline:7px;font-size:12px}
+  .traceControls {padding:14px 16px}
+}
+@media(max-width:730px){
+  #trace .traceGroups {grid-template-columns:1fr 1fr;gap:14px 20px}
+  #trace .miniSwitch {width:100%}
+  #trace .miniSwitch button {flex:auto;padding:5px 3px}
+  #trace :is(th,td),#trace .traceSpeed td {padding:6px 4px;font-size:12px}
+  #trace th:first-child {width:26%;padding-left:8px}
+  #trace thead th {font-size:12px;overflow-wrap:anywhere}
+  #trace table small {font-size:11px;display:block}
+  #trace .traceWeight strong {font-size:15px}
+  .traceMeasures {font-size:11px}
+  .traceControls {gap:9px;padding:11px}
+}
+@media(max-width:390px){
+  #trace .miniSwitch button {font-size:11px}
+  .traceMeasures {font-family:inherit;font-variant-numeric:tabular-nums}
+}

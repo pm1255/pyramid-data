@@ -1,6 +1,6 @@
 # Data sources and acknowledgements
 
-The [method report](method.md) describes an exploratory run on a small, uneven selection of recordings. The release provides code and aggregate results. Source recordings, derived episode exports, checkpoints and external project checkouts remain separate. The [quickstart](quickstart.md) generates its own synthetic inputs.
+The [method report](method.md) describes an exploratory run on a small, uneven selection of recordings. The release provides code, aggregate results, and a small set of derived diagnostics. The timeline uses frame indices, summaries of model outputs, and rounded net displacements. The replay uses quantized two-dimensional projections and tracking errors. Source recordings, derived episode exports, checkpoints and external project checkouts remain separate. The [quickstart](quickstart.md) generates its own synthetic inputs.
 
 ## What went into the study
 
@@ -22,7 +22,7 @@ The [HiFi extraction script](../scripts/fetch_hifi.py) identifies a source shard
 
 - The layout draws on [LeRobot](https://github.com/huggingface/lerobot). Pyramid implements its own profile checks, annotation gates and sampling experiment.
 - The semantic run used [Qwen3-VL](https://github.com/QwenLM/Qwen3-VL). The optional boundary detector uses [VAGA](https://github.com/hu-zijing/VAGA) and [VAGA-ABD](https://huggingface.co/zj-hu/VAGA-ABD). The optional neural tracker pairs [Grounding DINO Tiny](https://huggingface.co/IDEA-Research/grounding-dino-tiny) with [SAM 2.1 Hiera Tiny](https://huggingface.co/facebook/sam2.1-hiera-tiny). The [model manifest](../scripts/vision-models.json) identifies the boundary, detection and tracking assets.
-- A separate replay experiment used the [Humanola Egocentric Sample](https://huggingface.co/datasets/humanola-inc/egocentric-sample), [MediaPipe Hand Landmarker](https://ai.google.dev/edge/mediapipe/solutions/vision/hand_landmarker), [Ego2Robot](https://github.com/www-Ye/ego2robot_blog) and [MuJoCo](https://github.com/google-deepmind/mujoco). The RGB path estimates camera and hand geometry. Its rendered trajectories carry zero training weight and are outside the study counts.
+- A separate replay experiment used the [Humanola Egocentric Sample](https://huggingface.co/datasets/humanola-inc/egocentric-sample), [MediaPipe Hand Landmarker](https://ai.google.dev/edge/mediapipe/solutions/vision/hand_landmarker), [Ego2Robot](https://github.com/www-Ye/ego2robot_blog) and [MuJoCo](https://github.com/google-deepmind/mujoco). The [replay figure](../docs/replay.svg) and the [interactive replay](https://pm1255.github.io/pyramid-data/?lang=en#embodiment) use a modified representation of Humanola’s Egocentric Hand-Pose Dataset — Sample Delivery ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)). We used only RGB, estimated the camera and hand geometry, and redrew the hands and MuJoCo arms at different scales. Its rendered trajectories carry zero training weight and are outside the study counts.
 
 ## Research context
 

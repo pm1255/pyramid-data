@@ -13,6 +13,37 @@ A gripper closes. Did it pick up the cup? The trajectory tells us how far the fi
 
 **Pyramid** converts heterogeneous recordings into traceable episodes, checks the saved files, verifies annotations field by field and tests how sampling changes a motion predictor. You can follow a training weight back to its motion windows, source recording and quality report.
 
+## Measured examples
+
+[Datasets](https://pm1255.github.io/pyramid-data/?lang=en#datasets) · [Quality charts](https://pm1255.github.io/pyramid-data/?lang=en#quality) · [Annotation timeline](https://pm1255.github.io/pyramid-data/?lang=en#annotation) · [Eight label dimensions](https://pm1255.github.io/pyramid-data/?lang=en#tags) · [Embodiment transfer](https://pm1255.github.io/pyramid-data/?lang=en#embodiment) · [Sampling by episode](https://pm1255.github.io/pyramid-data/?lang=en#trace)
+
+| Type | Dataset | Episodes | Passed | Review | What we checked |
+|---|---|---:|---:|---:|---|
+| UMI | HiFi-UMI-2K | 1,127 | 1,127 | 0 | Recovery of the two hand poses |
+| UMI | Hy-Embodied-0.5-VLA-Data | 3 | 3 | 0 | Tool axes and shared origin |
+| UMI | FastUMI-100K | 6 | 0 | 6 | Missing calibration evidence |
+| First-person | EgoTouch | 2 | 2 | 0 | Decoding and camera timing |
+| Simulation | ALOHA Sim Transfer Cube | 1 | 0 | 1 | Gripper out of range in 178 of 400 frames |
+| Robot | real_so101_record_v1 | 2 | 0 | 2 | Unconfirmed joint units |
+| **Total** | **486,731 frames** | **1,141** | **1,132** | **9** | **0 failures** |
+
+Counts cover the deduplicated study sample. Each source has an [interactive diagnostic](https://pm1255.github.io/pyramid-data/?lang=en#quality) and a [source credit](guides/data-sources.md).
+
+### Taking a food container out of a microwave
+
+1. **Convert and check.** Both hands in HiFi recording A share the right-hand frame at sample zero. Over 453 frames, the largest position error after recovering the original coordinates was 0.037 µm.
+2. **Annotate.** One of five candidate subtasks passed verification. The container leaves the microwave during F184–275. At F184–200, the right hand moves a net 2.08 cm as the gripper closes. The motion model refers to a space under a table, a discrepancy highlighted on the timeline.
+3. **Label.** The episode’s most frequent direction is +X. That short window points along −Z. Keeping both time scales helps find different motions within one skill. Gripper closure alone cannot confirm contact or a successful grasp.
+4. **Sample and evaluate.** A and B share a skill and cluster C08. Their gradient cosines are 0.340 and 0.561, giving individual window pairs 0.869× and 1.145× the uniform probability under the combined recipe. [Held-out error](https://pm1255.github.io/pyramid-data/?lang=en#results) did not improve.
+
+### From human hands to two Panda arms
+
+[![Estimated hands, simulated arms and tracking error at frame 32 of the Humanola replay](docs/replay.svg)](https://pm1255.github.io/pyramid-data/?lang=en#embodiment)
+
+[Play 250 frames](https://pm1255.github.io/pyramid-data/?lang=en#embodiment) · [RGB pipeline](scripts/run_rgb_robot.py) · [Retargeting](pyramid/e2r_motion.py) · [Rendering and checks](scripts/e2r_rgb_render.py)
+
+This separate experiment uses monocular RGB from [Humanola](https://huggingface.co/datasets/humanola-inc/egocentric-sample). The chart uses quantized projections from the run. Source videos remain separate. The largest simulated tool tracking error was 14.54 mm. The experiment has zero training weight. Task success and physical execution remain unverified.
+
 ## Try it on a CPU
 
 Use Python 3.12 on Linux or macOS. After dependency installation the demo runs offline.
@@ -24,6 +55,7 @@ python3.12 -m venv .venv
 source .venv/bin/activate
 python -m pip install -r requirements.txt
 python -m scripts.demo_release
+python -m scripts.verify_tags demo-output
 ```
 
 Open `demo-output/analysis/index.html`. In **数据配比** (sampling), adjust a skill weight and click **浏览器试训** (train in browser) to compare validation curves. The report interface is in Chinese.

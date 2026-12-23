@@ -33,10 +33,11 @@ The pipeline writes Parquet files, reads them back, checks the coordinate transf
 
 ```sh
 python -m pyramid verify-annotations --output demo-output
+python -m scripts.verify_tags demo-output
 python -m pytest -q tests/test_demo_release.py
 ```
 
-The first command checks the published measurements against the converted files. The tests build a new temporary batch with network connections blocked, check pose recovery, verify that the flagged episode receives no training weight and confirm that existing output directories are left untouched.
+The first command checks the published measurements against the converted files. The [second command](../scripts/verify_tags.py) recomputes every episode and window label from the saved evidence and compares the resulting records with both exported JSONL files. If the workspace contains multiple runs, add `--run RUN_ID` to choose the analysis directory. This checks reproducibility. Scoring the accuracy of semantic descriptions would require an independent reference. The tests build a new temporary batch with network connections blocked, check pose recovery, verify that the flagged episode receives no training weight and confirm that existing output directories are left untouched.
 
 Use `demo-output/analysis/runs/<run-id>/summary.json` for the four sampling curves and `train.jsonl` in the same folder for episode probabilities. To compare a custom recipe, choose **下载配比** (download recipe) and supply the downloaded JSON from the same run. Adjust the download path if needed.
 

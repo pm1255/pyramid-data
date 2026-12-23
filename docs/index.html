@@ -5,11 +5,13 @@
 <title>Pyramid · An open toolkit for embodied data curation</title>
 <meta name="description" content="Convert robot, UMI, simulated and first-person recordings. Check evidence, annotate subtasks and motion, and test gradient-informed sampling on 1,141 episodes.">
 <meta name="theme-color" content="#fbfaf6"><link rel="icon" href="mark.svg"><link rel="stylesheet" href="paper.css"><link rel="stylesheet" href="overview.css">
+<link rel="stylesheet" href="corpus.css"><link rel="stylesheet" href="evidence.css">
+<link rel="stylesheet" href="embodiment.css"><link rel="stylesheet" href="trace.css">
 </head>
 <body>
 <header><div class="wrap nav">
  <a href="#top" class="brand"><img src="mark.svg" width="29" height="29" alt="">Pyramid</a>
- <nav><a href="#pipeline" data-zh="全流程">Pipeline</a><a href="#abstract" data-zh="研究动机">Motivation</a><a href="#conversion" data-zh="转换与质检">Data</a><a href="#annotation" data-zh="标注架构">Annotation</a><a href="#tags" data-zh="离散标签">Labels</a><a href="#results" data-zh="实验结果">Results</a><a href="#reproduce" data-zh="复现">Reproduce</a></nav>
+ <nav><a href="#pipeline" data-zh="全流程">Pipeline</a><a href="#datasets" data-zh="数据集">Datasets</a><a href="#quality" data-zh="质检">QA</a><a href="#annotation" data-zh="标注">Annotation</a><a href="#tags" data-zh="离散标签">Labels</a><a href="#embodiment" data-zh="本体转换">Ego2Robot</a><a href="#results" data-zh="配比实验">Results</a></nav>
  <div class="tools"><button id="language" lang="zh-Hans">中文</button><a class="repo" href="https://github.com/pm1255/pyramid-data">GitHub ↗</a></div>
 </div></header>
 <main id="top" class="wrap">
@@ -20,6 +22,7 @@
  <div class="links">
  <a class="solid" href="https://github.com/pm1255/pyramid-data"><svg viewBox="0 0 24 24"><path d="m8 6-6 6 6 6M16 6l6 6-6 6M14 3l-4 18"/></svg><span data-zh="开源代码">Code</span></a>
  <a href="https://github.com/pm1255/pyramid-data/blob/main/guides/method.md"><svg viewBox="0 0 24 24"><path d="M5 2h10l5 5v15H5zM14 2v6h6M9 12h7M9 16h5"/></svg><span data-zh="技术报告">Method</span></a>
+ <a href="#datasets"><svg viewBox="0 0 24 24"><path d="M3 4h18v16H3zM3 9h18M3 14h18M10 9v11"/></svg><span data-zh="数据集表">Datasets</span></a>
  <a href="#tags"><svg viewBox="0 0 24 24"><path d="M3 3h9l9 9-9 9-9-9z"/><circle cx="8" cy="8" r="1.5"/></svg><span data-zh="八维标签">Labels</span></a>
  <a href="#results"><svg viewBox="0 0 24 24"><path d="M3 3v18h18M7 15l4-6 4 3 6-8"/></svg><span data-zh="交互实验">Results</span></a>
  <a href="#reproduce"><svg viewBox="0 0 24 24"><path d="M6 4v16l13-8z"/></svg><span data-zh="运行示例">Try it</span></a>
@@ -71,7 +74,7 @@
    </button>
   </div>
   <div class="routeDetail" id="routeDetail" aria-live="polite"></div>
-  <div class="sidePath"><b>↳ Ego2Robot</b><span data-zh="可选支路。第一视角视频可合成机器人回放。结果单独质检和隔离，在本次实验中的训练权重为 0。">Optional branch. Robot replays synthesized from ego video undergo separate checks and receive zero weight in this study.</span><a href="https://github.com/pm1255/pyramid-data/blob/main/pyramid/ego2robot.py" data-zh="实现 ↗">Code ↗</a></div>
+  <div class="sidePath"><b>↳ Ego2Robot</b><span data-zh="可选支路。第一视角视频可合成机器人回放。结果单独质检和隔离，在本次实验中的训练权重为 0。">Optional branch. Robot replays synthesized from ego video undergo separate checks and receive zero weight in this study.</span><a href="#embodiment" data-zh="查看回放 ↓">Replay ↓</a></div>
  </div>
  <p class="caption"><b data-zh="图 1">Figure 1</b><span data-zh="点选阶段查看输入、处理规则和输出。片段通过源质检后，每类监督仍须单独核验。被隔离的原始指令可用于统计采集意图，训练权重为零。">Select a stage to inspect its inputs, rules and outputs. After source checks, each supervision field is evaluated separately. Instructions from quarantined episodes count toward intent coverage only.</span></p>
 </section>
@@ -80,23 +83,49 @@
  <p data-zh="一段视频可以展示“把杯子放进水槽”，却可能没有夹爪读数。一条双手轨迹可以精确记录位移，却未必能证明杯子有没有被放下。混合这些来源时，训练代码需要知道每个字段能支持怎样的监督。">A video can show someone putting a cup in a sink without recording a single gripper command. A pair of tracked hands can tell us exactly how far they moved, yet leave us unsure whether the cup was released. When we train across sources, which signals should the learner trust?</p>
  <p data-zh="我们开发 Pyramid，让真机、仿真、手持 UMI 和第一视角记录共用同一套索引。每个监督字段都要通过与其证据匹配的检查。这样可以追溯一条标注为什么被采用，也能用固定预算检验调整数据配比是否有帮助。">We built Pyramid to index physical robots, simulation, handheld UMI and first-person video together. Each supervision field must pass checks appropriate to its evidence. This lets us trace why a label was admitted and test whether changing the training mixture helps under a fixed budget.</p>
 </section>
+<section class="part" id="datasets"></section>
 <section class="part" id="conversion">
- <div class="kicker" data-zh="01 / 数据转换与质量控制">01 / Conversion &amp; quality control</div>
- <h2 data-zh="统一时间轴，按来源质检">One timeline, source-specific checks</h2>
+ <div class="kicker" data-zh="01 / 转换与对齐">01 / Conversion &amp; alignment</div>
+ <h2 data-zh="不同设备如何对齐时间和坐标？">How do we align clocks and coordinates?</h2>
  <p class="lead" data-zh="我们把六个来源写入按片段组织的 LeRobot v3 风格目录，再回读文件核对时间戳、有效性、视频和动作。选择一类输入，查看实际保留的字段和质检决定。">We write six sources into a LeRobot v3-style layout, then read the files back to check timing, validity, video and motion. Choose an input to see which signals survive conversion and what triggered review.</p>
- <div class="numbers" id="quality">
+ <div class="numbers" id="conversionStats">
  <div><b>1,141</b><small data-zh="去重片段">Unique episodes</small></div><div><b>486,731</b><small data-zh="转换帧">Frames converted</small></div><div><b>1,132</b><small data-zh="通过源质检">Passed source checks</small></div><div><b>9</b><small data-zh="保留待复核">Held for review</small></div>
  </div>
  <div class="paperBox">
   <div id="sources" class="switches"></div>
-  <div class="profiles"><div id="profile" aria-live="polite"></div><div id="datasets"></div></div>
+  <div class="profiles"><div id="profile" aria-live="polite"></div><div id="sourceCounts"></div></div>
+  <div class="anchorPath" id="anchorPath">
+   <div><small>HiFi-UMI-2K · A</small><b data-zh="微波炉取物 · 453 帧 / 25 Hz">Microwave · 453 frames / 25 Hz</b></div>
+   <strong aria-hidden="true">→</strong>
+   <div><small data-zh="第 0 帧 · 双手共享原点">Frame 0 · Shared origin</small><b data-zh="右手坐标归零，保留相对位姿">Zero the right hand, retain relative poses</b></div>
+   <strong aria-hidden="true">→</strong>
+   <div><small data-zh="往返最大误差">Maximum round-trip error</small><b id="roundtrip"></b></div>
+  </div>
  </div>
- <p class="caption"><b data-zh="表 1">Table 1</b><span data-zh="HiFi 占 1,127 条。质检结果只代表本次样本和适配器，不能用来给数据集排名。">HiFi accounts for 1,127 episodes. These checks describe our sample and adapters. They cannot rank datasets.</span> <a href="https://github.com/pm1255/pyramid-data/blob/main/guides/data-sources.md" data-zh="数据来源 ↗">Sources ↗</a></p>
+ <p class="caption"><b data-zh="实测记录 A">Recording A</b><span data-zh="用首个有效右手位姿的逆变换统一双手坐标，再还原到源坐标系检查误差。这只建立片段内的公共参考系。">Apply the inverse of the first valid right-hand pose to both hands. Transform back to check the error. The shared frame is local to this episode.</span> <a href="https://github.com/pm1255/pyramid-data/blob/main/pyramid/frames.py" data-zh="转换与还原代码 ↗">Coordinate transforms ↗</a></p>
 </section>
+<section class="part" id="quality"></section>
 <section class="part" id="annotation">
- <div class="kicker" data-zh="02 / 自动标注架构">02 / Annotation architecture</div>
+ <div class="kicker" data-zh="03 / 自动标注架构">03 / Annotation architecture</div>
  <h2 data-zh="从子任务到每一次动作">From a subtask to its individual motions</h2>
- <p class="lead" data-zh="我们希望模型能分别学习“当前要完成什么”和“双手具体怎样动”。标注流程无需人工逐帧精标。先用时间轴查看两个层级的标注，再点下方四个阶段查看核验规则。">We want models to learn both what a person is trying to achieve and how each hand moves. The pipeline runs without manual frame labeling. Scrub through the example, then select one of the four stages to inspect its verification rules.</p>
+ <p class="lead" data-zh="本次有两个子任务通过自动语义核验，分别来自 HiFi 和 EgoTouch。点选编号区间，可以对照模型描述和实测动作。整个流程无需人工逐帧精标。">Explore both subtasks that passed semantic verification in this run. Choose a recording and select a numbered interval to compare the model’s description with measured motion. No manual frame labeling was used.</p>
+ <div class="paperBox">
+  <div class="switches" id="evTabs"></div>
+  <div id="evCase">
+   <div id="evHeader"></div><div id="evTimeline"></div>
+   <div class="evHint" data-zh="白线标出视觉证据帧，橙色为核验通过的动作描述。斜纹区没有对应语义，仍可能有运动测量。">White ticks mark visual evidence frames. Orange marks verified motions. Hatched intervals lack semantic labels and may still have measurements.</div>
+   <div id="evRead" aria-live="polite"></div>
+  </div>
+  <div id="evNote" class="explain"></div>
+ </div>
+ <p class="caption"><b data-zh="图 2">Figure 2</b><span data-zh="按原始帧号展示模型输出摘要和实测统计。蓝绿色表示通过核验的子任务，编号区间可逐一查看。">Summaries of model outputs and measured signals use the original frame numbers. Teal marks the verified subtask. Select a numbered interval to inspect it.</span></p>
+ <div class="exampleLinks">
+   <a href="https://github.com/pm1255/pyramid-data/blob/main/pyramid/annotation/driver.py" data-zh="标注入口 ↗">Annotation driver ↗</a>
+   <a href="https://github.com/pm1255/pyramid-data/blob/main/pyramid/annotation/quality.py" data-zh="逐字段核验 ↗">Field checks ↗</a>
+   <a href="https://github.com/pm1255/pyramid-data/blob/main/scripts/export_evidence.py" data-zh="案例导出 ↗">Case exporter ↗</a>
+ </div>
+ <details class="pairs" id="teachingDemo">
+ <summary><span data-zh="补充演示 · 连续动作如何对齐">Extra demonstration · aligning motion over time</span><small data-zh="合成动画">Synthetic animation</small></summary>
  <figure class="teaser" id="demo">
  <div class="showcase">
   <div id="scene"><div class="corner"><span class="dot"></span><span data-zh="合成演示">Synthetic example</span></div><svg id="arm" viewBox="0 0 630 342" role="img" aria-label="Schematic robot transferring a block between two marked table positions"></svg></div>
@@ -109,7 +138,8 @@
  </div>
  <div class="player"><button id="play" aria-label="Play or pause"></button><input aria-label="Scrub through the episode" type="range" min="0" max="600" value="309" id="scrub"><output id="frame"></output></div>
 </figure>
-<figcaption><b data-zh="图 2">Figure 2</b><span data-zh="拖动时间轴查看目标、动作与传感器信号如何对齐。此处的动作由程序生成，用于解释标注结构。">Scrub to see how a goal and its short motions align with sensor signals. This scripted example illustrates the label structure.</span></figcaption>
+<figcaption><span data-zh="拖动时间轴查看目标、动作与传感器信号如何对齐。此处的动作由程序生成，用于解释标注结构。">Scrub to see how a goal and its short motions align with sensor signals. This scripted example illustrates the label structure.</span></figcaption>
+ </details>
  <div class="flow" id="flow"></div><div id="stage" aria-live="polite"></div>
  <div class="evidence">
   <div><strong>26,271</strong><h3 data-zh="运动测量窗">Measured windows</h3><p data-zh="1,130 条双手轨迹具有可对齐的数值证据。">1,130 bimanual trajectories provided aligned measurements.</p></div>
@@ -119,9 +149,9 @@
  <p class="caption"><b data-zh="图 3">Figure 3</b><span data-zh="当前实验的生成与复核分别使用 Qwen3-VL-4B 和 8B。这些数字记录了覆盖情况，标注准确率还需要独立基准评估。">Qwen3-VL-4B proposed labels and Qwen3-VL-8B reviewed them. The counts measure coverage. Accuracy requires a separate benchmark.</span></p>
 </section>
 <section class="part" id="tags">
- <div class="kicker" data-zh="03 / 离散标签">03 / Discrete labels</div>
+ <div class="kicker" data-zh="04 / 离散标签">04 / Discrete labels</div>
  <h2 data-zh="一条片段，八个观察维度">Eight ways to describe an episode</h2>
- <p class="lead" data-zh="指令记录了想做什么，运动窗记录了双手怎样动。例如“从微波炉取出餐盒”会命中取出、微波炉、餐盒和烹饪设备。仅凭这句话，房间类型和抓取结果都保留为未知。">An instruction gives intent. Motion windows describe what the hands did. “Take a lunch box out of a microwave” yields a skill, two objects and a cooking appliance cue. The room and the outcome remain unknown from this text alone.</p>
+ <p class="lead" data-zh="为什么细分标签？记录 A 的“取出”只说明任务意图。30 个运动窗里，13 个双侧活动，10 个右侧为主，6 个双侧低活动，1 个左侧为主。分开记录指令和实测动作，才能检查同一任务是否覆盖不同的操作方式。">Why separate the labels? “Take out” describes intent. Of recording A’s 30 measured windows, 13 have both hands active, 10 are right dominant, six show low activity and one is left dominant. Separating intent and measurement reveals variation within a single skill.</p>
  <div class="paperBox tagBox">
   <div class="tagMenu">
    <div class="tagMenuHead"><span data-zh="指令候选">Instruction cues</span><small data-zh="全部类别数">All classes</small></div>
@@ -140,6 +170,29 @@
   </div>
  </div>
  <p class="caption"><b data-zh="图 4">Figure 4</b><span data-zh="按片段计数。全候选模式允许一条指令匹配多个类别，同类只记一次。首项模式每维只取第一个命中。条形百分比以全部 1,141 条片段为分母。子任务与 Motion CoT 的视觉核验证据单独保存。">Counts are per episode. All matches count each category at most once per episode. First match selects one per dimension. Bar percentages use all 1,141 episodes as the denominator. Verified subtasks and Motion CoT remain separate records.</span> <a href="https://github.com/pm1255/pyramid-data/blob/main/pyramid/analysis_tags.py" data-zh="标签规则 ↗">Label rules ↗</a></p>
+ <p class="caption" id="overviewChecks"><b data-zh="可复现性">Reproducibility</b><span data-zh="从保存的证据重新计算后，1,141 条片段和 26,271 个运动窗的标签与导出文件逐条一致。指令标签依赖中英文词表，1,139 条指令没有明确场景。结果一致性不能衡量语义准确率。">Recomputing labels from saved evidence matched all 1,141 episode records and 26,271 windows. Text labels depend on a Chinese and English vocabulary. For 1,139 instructions, the scene remains unknown. Matching records establish reproducibility only.</span> <a href="https://github.com/pm1255/pyramid-data/blob/main/scripts/verify_tags.py" data-zh="复验代码 ↗">Verification script ↗</a></p>
+ <details class="pairs" id="tagCode">
+  <summary><span data-zh="从指令和实测窗生成标签">Generate labels from text and measurements</span><small>Python · pyramid-tags-1.0</small></summary>
+  <div class="pairBody">
+   <p data-zh="只传入指令时，词表命中取出、餐盒、微波炉和烹饪设备。场景和手部活动保持未知。先运行页末的离线示例，再执行下面的代码。后半段读取合成示例的第一个已核验运动窗。">With text alone, the vocabulary finds a skill, two objects and an appliance cue. The room and hand activity remain unknown. Run the offline demo at the end of this page first. The second half of this snippet reads its first verified synthetic window.</p>
+   <pre class="terminal"><code id="tagSnippet">import json
+from pathlib import Path
+from pyramid.analysis_tags import classify, window_tags
+
+row = {"task": "Take the lunch box out of the microwave."}
+tags = classify(row, [], [], [])
+print(tags["skill"], tags["objects"], tags["scene"], tags["coordination"])
+# 取出 ['餐盒', '微波炉'] 未知 未知
+
+folder = Path("demo-output/annotations/runs")
+manifest, = folder.glob("*/measurements.jsonl")
+with manifest.open(encoding="utf-8") as stream:
+    labels = window_tags(json.loads(next(stream)))
+print(labels["coordination"], labels["direction"], labels["gripper"])</code></pre>
+   <p data-zh="在前面的真实记录 A 中，第 184–200 帧得到「右侧为主、−Z、闭合」。方向采用起始右手坐标轴。整段的主方向由已知窗投票得到 +X。两种时间尺度分别保存。">In the separate study recording A, F184–200 yields right dominant, −Z and closing in the initial right-hand frame. The most frequent direction over the entire episode is +X. Both time scales are retained.</p>
+   <a href="https://github.com/pm1255/pyramid-data/blob/main/tests/test_analysis_tags.py" data-zh="更多可运行样例 ↗">More runnable examples ↗</a>
+  </div>
+ </details>
  <details class="pairs" id="cross">
   <summary><span data-zh="交叉分布 · 主技能 × 双手活动">Cross-tabulation · primary skill × hand activity</span><small data-zh="1,130 条可比较片段">1,130 comparable episodes</small></summary>
   <div class="pairBody">
@@ -153,10 +206,13 @@
   <p data-zh="20 种技能候选在取首项后对应 14 种主技能，训练集中出现 13 种。当前覆盖配方用主技能和轨迹簇调权，联合配方再叠加梯度对齐。物体、场景、环境线索和四个运动标签用于分析覆盖与偏差，未分别设定抽样倍率。">Twenty candidate skills reduce to 14 primary skills after taking the first match. Thirteen occur in training. The coverage recipe uses primary skill and trajectory cluster. The combined recipe adds gradient alignment. The other seven label dimensions describe coverage and bias without separate sampling multipliers.</p>
  </div>
 </section>
+<section class="part" id="embodiment"></section>
+<section class="part" id="trace"></section>
 <section class="part" id="gradient">
- <div class="kicker" data-zh="04 / 分布与样本梯度">04 / Coverage &amp; sample gradients</div>
+ <div class="kicker" data-zh="06 / 分布与样本梯度">06 / Coverage &amp; sample gradients</div>
  <h2 data-zh="哪些技能的梯度方向相近？">Which skills suggest similar updates?</h2>
  <p class="lead" data-zh="我们把 1,130 条双手轨迹划分为训练、验证和测试集，再仅用训练集拟合 12 个轨迹簇。对预热后的位移预测器做反向传播后，904 条训练轨迹中有 22 条与验证集梯度方向相反。负值提示局部冲突，样本仍会保留。">We split 1,130 bimanual trajectories into training, validation and test sets. We fit 12 clusters on training trajectories alone. After warming up a displacement predictor, we found that 22 of 904 training episodes had gradients pointing away from the validation gradient. We retained those episodes for analysis.</p>
+ <div class="exampleLinks" style="margin:-10px 0 20px"><a href="#trace" data-zh="对照 A、B、C 的梯度与权重 ↑">Compare gradients for A, B and C ↑</a><a href="https://github.com/pm1255/pyramid-data/blob/main/pyramid/analysis_proxy.py" data-zh="梯度和采样代码 ↗">Gradient and sampling code ↗</a></div>
  <div class="matrixWrap paperBox">
   <div><div id="heatmap"></div><div class="scale"><span>−1</span><i></i><span>+1</span></div></div>
   <div class="matrixInfo"><span class="fixed" data-zh="技能梯度余弦">Skill gradient cosine</span><div id="heatValue" aria-live="polite"></div><hr>
@@ -167,7 +223,7 @@
  <p class="caption"><b data-zh="图 5">Figure 5</b><span data-zh="训练集中有 13 种单值主技能。多标签命中数可能更大。梯度只反映当前代理模型和预热时刻。">Training covers 13 primary skills. Multi-label counts can be larger. Gradients describe one proxy model at its warm-up checkpoint.</span></p>
 </section>
 <section class="part" id="results">
- <div class="kicker" data-zh="05 / 数据配比实验">05 / Sampling study</div>
+ <div class="kicker" data-zh="07 / 数据配比实验">07 / Sampling study</div>
  <h2 data-zh="重新分配采样概率有帮助吗？">Does reweighting improve prediction?</h2>
  <p class="lead" data-zh="对同一条 UMI 轨迹内相邻的两个运动窗，用前一窗的双手位移和时长预测后一窗的双手位移。四种配方共享初始模型和训练预算，每个窗对最多可获得均匀采样概率的 3 倍。">Given a window of UMI motion, a small network predicts both hands’ displacement in the next window. We compare four recipes with the same starting model and training budget. Each window pair can receive at most three times its uniform probability.</p>
  <div class="paperBox"><div id="recipes" class="switches"></div>
@@ -179,11 +235,11 @@
  <div class="row tableHead"><h3 data-zh="四种配方的实际表现">Four recipes under equal compute</h3><a href="recipes.csv" download data-zh="下载 CSV ↓">Download CSV ↓</a></div>
  <div class="overflow"><table><thead><tr><th data-zh="采样方案">Recipe</th><th data-zh="验证误差">Validation</th><th data-zh="5 次验证均值 ± 标准差">5 runs · mean ± SD</th><th data-zh="胜出">Wins</th><th data-zh="测试误差">Test</th></tr></thead><tbody id="scores"></tbody></table></div>
  <p class="caption" data-zh="每轴位移均方误差，单位 cm²，越低越好。重复运行固定配比与划分，改变初始化及抽样。只对基线和主实验验证优选配方计算测试误差。">Per-axis displacement MSE in cm², lower is better. Repeats vary initialization and draws with fixed mixtures and splits. Only the baseline and validation winner were tested.</p>
- <aside class="finding" id="feedback"><h3 data-zh="验证集领先，留出测试未见提升">A validation win that did not carry over</h3><p data-zh="联合配方在五次验证中四次胜出。测试误差从 35.4241 升至 35.4429 cm²。现有结果支持保留均匀采样作为对照。38 对近邻轨迹跨越不同划分，后续还需要核查重叠并增加独立设备的验证数据。">The combined recipe won four of five validation runs. Test error rose from 35.4241 to 35.4429 cm². We keep uniform sampling as the reference. Before drawing broader conclusions, we need to audit 38 cross-split near-neighbour pairs and add independent devices to evaluation.</p></aside>
+ <aside class="finding" id="feedback"><div class="kicker" data-zh="08 / 验证与反馈">08 / Evaluate &amp; refine</div><h3 data-zh="验证集领先，留出测试未见提升">A validation win that did not carry over</h3><p data-zh="联合配方在五次验证中四次胜出。测试误差从 35.4241 升至 35.4429 cm²。现有结果支持保留均匀采样作为对照。38 对近邻轨迹跨越不同划分，后续还需要核查重叠并增加独立设备的验证数据。">The combined recipe won four of five validation runs. Test error rose from 35.4241 to 35.4429 cm². We keep uniform sampling as the reference. Before drawing broader conclusions, we need to audit 38 cross-split near-neighbour pairs and add independent devices to evaluation.</p></aside>
 </section>
 <section class="part" id="reproduce">
- <div class="kicker" data-zh="06 / 复现实验流程">06 / Reproduction</div>
- <h2 data-zh="在 CPU 上跑通完整示例">Run the pipeline on a CPU</h2>
+ <div class="kicker" data-zh="附录 / 复现实验流程">Appendix / Reproduction</div>
+ <h2 data-zh="在 CPU 上运行离线示例">Run the pipeline on a CPU</h2>
  <p class="lead" data-zh="示例生成 13 条合成 UMI 轨迹，向其中一条注入 35 厘米跳变。运行后可在报告中查看隔离原因、运动测量与四种采样实验。此示例验证软件流程，复现上文的实测数值还需要原始数据。">Generate 13 synthetic UMI recordings, including one with a 35 cm position jump. Inspect its quarantine reason, the measured motions and four sampler trials. This demo checks the software path. Reproducing the study numbers requires the original inputs.</p>
  <div class="terminal"><div class="row"><span>Python 3.12 · Linux / macOS</span><button id="copy" data-zh="复制命令">Copy commands</button></div>
 <pre><code id="commands">git clone https://github.com/pm1255/pyramid-data.git
@@ -191,12 +247,16 @@ cd pyramid-data
 python3.12 -m venv .venv
 source .venv/bin/activate
 python -m pip install -r requirements.txt
-python -m scripts.demo_release</code></pre></div>
+python -m scripts.demo_release
+python -m scripts.verify_tags demo-output</code></pre></div>
  <p class="caption"><span data-zh="打开">Open</span> <code>demo-output/analysis/index.html</code> · <a href="https://github.com/pm1255/pyramid-data/blob/main/guides/quickstart.md" data-zh="示例说明 ↗">Quickstart ↗</a></p>
  <h3 class="refs" data-zh="研究背景与来源">Research context</h3>
  <p class="caption"><span data-zh="双层标注借鉴了">The annotation hierarchy draws on</span> <a href="https://www.pi.website/blog/pi1">π₁</a> <span data-zh="与">and</span> <a href="https://ego-lap.github.io/">EgoLAP</a>. <a href="https://www.spirit-ai.com/research/spirit-v1-8#section-2">Spirit v1.8</a> <span data-zh="启发了覆盖度与梯度对齐实验。本项目自行定义代理任务和配比公式。当前实验未评估 VLA 或真机任务成功率。">motivated our study of coverage and gradient alignment. We defined our own proxy task and weighting rules. This study did not evaluate a VLA policy or robot success.</span></p>
 </section>
 </main>
 <footer><div class="wrap row"><a href="#top" class="brand"><img src="mark.svg" width="23" height="23" alt="">Pyramid</a><a href="https://github.com/pm1255/pyramid-data/blob/main/guides/data-sources.md" data-zh="数据来源与致谢">Data &amp; credits</a><a href="https://github.com/pm1255/pyramid-data/blob/main/CITATION.cff" data-zh="引用软件">Cite software</a><a href="https://github.com/pm1255/pyramid-data/blob/main/LICENSE">MIT</a></div></footer>
-<script src="study.js"></script><script src="scene.js"></script><script src="tags.js"></script><script src="overview.js"></script><script src="paper.js?v=2"></script>
+<script src="study.js"></script><script src="scene.js"></script><script src="tags.js"></script><script src="overview.js?v=3"></script>
+<script src="corpus.js"></script><script src="evidence-data.js"></script><script src="evidence.js"></script>
+<script src="embodiment-data.js"></script><script src="embodiment.js"></script>
+<script src="trace.js"></script><script src="paper.js?v=3"></script>
 </body></html>
