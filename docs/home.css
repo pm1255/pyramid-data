@@ -8,6 +8,15 @@
 .home #mast .brand img{filter:brightness(0) invert(1)}
 .home #end{border-color:#293653;color:#c6d2e8}
 .home main{padding-bottom:100px;background:#f8fafc;box-shadow:0 16px 80px #02061188}
+.chapter-rail{display:none}
+@media(min-width:1500px){
+ .chapter-rail{display:grid;position:fixed;z-index:4;top:112px;left:18px;width:142px;gap:2px;font:12px/1.3 var(--ui);color:#8e9bb4}
+ .chapter-rail p{font:11px var(--mono);letter-spacing:.08em;text-transform:uppercase;color:#a7b6d1;margin:0 0 8px;padding-left:10px}
+ .chapter-rail a{display:grid;grid-template-columns:25px 1fr;gap:7px;align-items:baseline;padding:6px 10px;border-left:2px solid transparent;color:#98a6bd;text-decoration:none}
+ .chapter-rail a:hover,.chapter-rail a[aria-current=true]{color:#dce8ff;background:#101d34;border-left-color:#6c9eff}
+ .chapter-rail span{font:11px var(--mono);color:#6f83a5}
+ .chapter-rail b{font-weight:500}
+}
 .opening,.chapter-head,.pair,.architecture,#atlas-body,.sample-reader{display:grid;grid-template-columns:1.16fr 1fr;gap:7%;align-items:start}
 .opening{padding:clamp(56px,6vw,95px) 6% clamp(45px,5vw,80px);align-items:center;grid-template-columns:1.5fr 1fr;gap:5%;margin-inline:0;background:radial-gradient(circle at 22% 12%,#263d70 0,transparent 42%),linear-gradient(120deg,#0a1429,#121e37 58%,#0a1120);color:#f1f5ff;border-bottom:1px solid #334668}
 .opening .summary p{color:#c8d5ee}
@@ -160,6 +169,50 @@ a.minor{color:var(--link);display:inline-block;margin-top:7px}
 .ego-demo p:not(.eyebrow){color:#394858;line-height:1.75}
 .ego-demo .routes{gap:8px 18px}
 @media(max-width:880px){.ego-demo{grid-template-columns:1fr;gap:20px}}
+
+/* Annotation is a multimodal contract. Keep the signals and their gates visible before the replay. */
+.annotation-stack{margin:34px 0 42px;padding:28px 0;border-block:1px solid var(--line)}
+.annotation-stack-head{display:grid;grid-template-columns:1fr 1fr;gap:7%;align-items:start;margin-bottom:22px}
+.annotation-stack-head h3{font-size:clamp(24px,2.5vw,34px);line-height:1.3}
+.annotation-stack-head>p{font-size:17px;line-height:1.8;color:#3d4752}
+.annotation-modalities{min-width:980px;font-size:14px}
+.annotation-modalities th,.annotation-modalities td{vertical-align:top;line-height:1.55}
+.annotation-modalities th:first-child{min-width:150px}
+.annotation-modalities td code{font:12px var(--mono);background:var(--tint);padding:2px 4px}
+.annotation-source-note{font-size:14px;line-height:1.7;color:var(--muted);margin-top:14px}
+.annotation-audit{max-width:900px;border-left:3px solid #1c56bd;background:#f3f6fb;padding:20px 24px;margin:30px 0;color:#3b4652}
+.annotation-audit h3{font-size:22px;margin-bottom:12px}
+.annotation-audit-head{display:flex;align-items:baseline;justify-content:space-between;gap:18px}
+.annotation-audit-head a{font-size:14px;white-space:nowrap}
+.annotation-audit ol{margin:0;padding-left:22px}
+.annotation-audit li{padding-left:6px;margin:7px 0;line-height:1.75}
+.architecture-overview{margin-top:0;background:#fff}
+.architecture-overview .chapter-head{margin-bottom:25px}
+.architecture-overview .system-map{margin-top:8px}
+.architecture-overview{padding:clamp(48px,6vw,84px) 6%;border-block:1px solid #d8dde5}
+.architecture-lead{max-width:1100px;margin:0 auto 30px;display:grid;grid-template-columns:1fr 1fr;gap:7%;align-items:start}
+.architecture-lead h2{font-size:clamp(30px,3.4vw,48px);line-height:1.22}
+.architecture-lead>p{font-size:17px;line-height:1.8;color:#3e4854;margin-top:28px}
+.architecture-frame{max-width:1100px;margin:auto;padding:24px;background:#fff;border:1px solid #cfd6df;box-shadow:0 8px 24px #263b5512}
+.architecture-frame .system-map{margin-top:0}
+.architecture-foot{max-width:1100px;margin:18px auto 0;display:flex;gap:22px;align-items:baseline;justify-content:space-between;color:#4d5865;font-size:14px;line-height:1.7}
+.architecture-foot p{max-width:780px}
+.architecture-foot a{white-space:nowrap}
+@media(max-width:780px){
+ .annotation-stack-head{display:block}
+ .annotation-stack-head>p{margin-top:15px;font-size:16px;line-height:1.75}
+ .annotation-modalities{min-width:920px}
+ .annotation-audit{padding:16px 18px}
+ .annotation-audit-head{display:block}
+ .annotation-audit-head a{display:inline-block;margin-top:8px}
+ .architecture-overview{padding-inline:5%}
+ .architecture-lead{display:block}
+ .architecture-lead>p{margin-top:16px}
+ .architecture-frame{padding:12px;overflow:auto}
+ .architecture-frame .system-map{min-width:620px}
+ .architecture-foot{display:block}
+ .architecture-foot a{display:inline-block;margin-top:10px}
+}
 
 /* The first screen is a user contract. Keep it dense, technical and readable. */
 .platform-brief{margin:0;padding:clamp(44px,6vw,82px) 6%;background:
