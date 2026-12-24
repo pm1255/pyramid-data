@@ -1,15 +1,15 @@
-# Two decisions in the annotation run
+# Two model records in the annotation run
 
-Blue timeline intervals carry published semantic fields. Gray intervals have no published semantics and can still have numeric measurements. The model decisions below are automatic and remain open to error.
+Blue timeline intervals carry fields that passed the legacy model review. Gray intervals have no published semantics and can still have numeric measurements. The canonical ontology applies a second evidence gate, so the EgoTouch object-level actions remain candidates. The model decisions below are automatic and remain open to error.
 
 | Evidence | HiFi-UMI-2K · episode 0 | EgoTouch · episode 905 |
 | --- | --- | --- |
 | Qwen3-VL-4B proposal frames | [184](hifi-184.jpg), 206, 229, 252, 275 | [121](ego-121.jpg), 149, 178, 207, 236 |
 | Qwen3-VL-8B verification | 184, 202, 220, 238, 256, 275 | 121, 144, 167, 190, 213, 236 |
 | Qwen3-VL-8B recheck | 184, 195, 217, 242, [264](hifi-264.jpg), 275 | 121, 135, 162, [195](ego-195.jpg), 222, 236 |
-| Retained subtask | F184–275 · remove container | F121–236 · withdraw hand, door closed |
-| Retained Motion CoT | F184–200 | F133–152 and F152–174 |
-| Published goal image | [F275](hifi-goal.jpg) | [F236](ego-goal.jpg) |
+| Canonical subtask | F184–275 · remove container | F0–121 open door; F121–236 move items; F236–352 place items · all withheld |
+| Motion CoT | F184–200 · released in legacy record | F133–152 and F152–174 · candidates only |
+| Goal image | [F275](hifi-goal.jpg) | [F236](ego-goal.jpg) · source evidence only |
 | OpenCV candidate mask | [F275](hifi-mask.png) · 168 pixels | [F0](ego-mask.png) · 3,630 pixels on [the original frame](ego-0.jpg) |
 
 On HiFi, the proposal called the container reusable. The visual checks supported removing a container and left out the claim about reuse. The yellow region above the container illustrates why even a temporally continuous mask cannot establish object identity. The right gripper closed at F193 and F219. Neither event was confirmed as physical contact.

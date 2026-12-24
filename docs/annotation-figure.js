@@ -20,7 +20,7 @@
     let from=0;
     const segments=ends.map(to=>{
       const admitted=kept.some(([a,b])=>a===from && b===to);
-      const state=admitted?t('published','已发布'):t('no semantic label','无语义标签');
+      const state=admitted?t('published','已发布'):t('candidate / withheld','候选 / 未发布');
       const bar=`<span style="flex:${to-from}" class="${admitted?'af-on':''}" title="F${from}–${to} · ${state}"></span>`;
       from=to;
       return bar;
@@ -38,10 +38,10 @@
       <i style="left:${x/640*100}%;top:${y/height*100}%;width:${(x2-x)/640*100}%;height:${(y2-y)/height*100}%"></i>`;
     const cards=[
       image(`${r.name}-${start}.jpg`,t('4B proposal','4B 提议'),start,
-        ego?t('Withdraw the hand. Check whether the door closes.','收手，以柜门关闭为完成条件。'):
+        ego?t('Move miscellaneous items into the cabinet. Object placement is unverified.','将杂物移动到柜内，物体放置未被证实。'):
         t('Take a “reusable container” out of the microwave.','从微波炉取出“可重复使用的容器”。')),
       image(`${r.name}-${r.review}.jpg`,t('8B recheck','8B 复核'),r.review,
-        ego?t('Both checks report the door closing after the hand withdraws.','两次核验均认为手退出后柜门关闭。'):
+        ego?t('Both checks support a local door-closing observation only.','两次核验只支持局部关门观察。'):
         t('Both checks support removing a container. Reusability is unconfirmed.','两次核验均支持“取出容器”，无法判断能否重复使用。')),
       image(`${r.name}-goal.jpg`,t('P1 · Goal image','P1 · 目标图'),end,
         ego?t('Keep the last image. The item’s final location remains unclear.','保留柜门末帧。物品是否放好仍未知。'):
@@ -58,11 +58,11 @@
     target.dataset.case=r.name;
     target.innerHTML=`<div class="af-key">
       <strong>${t('P0 · Semantic labels','P0 · 语义标注')}</strong>
-      <span>${t('Published','已发布')}</span><span>${t('Withheld','未发布')}</span>
+      <span>${t('Canonical release','本体已发布')}</span><span>${t('Candidate / withheld','候选 / 未发布')}</span>
     </div>
-    ${strip(t('Subtask','子任务'),r.tasks,[e.goal])}
-    ${strip('Motion CoT',r.motion,e.motions)}
-    <div class="af-read"><strong>${times(e.goal)}</strong> · ${ego?t('Withdraw hand','收手'):t('Remove container','取出容器')}
+    ${strip(t('Subtask','子任务'),r.tasks,ego?[]:[e.goal])}
+    ${strip('Motion CoT',r.motion,ego?[]:e.motions)}
+    <div class="af-read"><strong>${times(e.goal)}</strong> · ${ego?t('Move items into cabinet · candidate','将杂物移动到柜内 · 候选'):t('Remove container','取出容器')}
     <span><strong>${selected}</strong> · ${ego?t('Left hand reaches in. Video only.','左手伸入，仅有视频证据。'):
     t(`Right gripper closes, net shift ${e.windows[0][3]} cm.`,`右夹爪收拢，净移 ${e.windows[0][3]} cm。`)}</span></div>
     <div class="af-frames">${cards.join('')}</div>

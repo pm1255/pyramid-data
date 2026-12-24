@@ -4,6 +4,7 @@
   <a href="https://pm1255.github.io/pyramid-data/">Project Page</a> ·
   <a href="https://pm1255.github.io/pyramid-data/method.html?lang=en">Technical article</a> ·
   <a href="https://pm1255.github.io/pyramid-data/explorer.html?lang=en">Explorer</a> ·
+  <a href="guides/user-guide.md">User guide</a> ·
   <a href="guides/reference/README.md">Linux manual (中文)</a> ·
   <a href="guides/quickstart.md">Quickstart</a> ·
   <a href="guides/method.md">Method</a> ·
@@ -15,6 +16,8 @@
 A gripper closes. Did it pick up the cup? The trajectory tells us how far the fingers moved. A camera might show the cup lifting. A tactile sensor can establish contact. Training across these sources requires knowing which claims each recording supports.
 
 **Pyramid** converts heterogeneous recordings into traceable episodes, checks the saved files, verifies annotations field by field and tests how sampling changes a motion predictor. You can follow a training weight back to its motion windows, source recording and quality report.
+
+If you are bringing your own data, start with the [user guide](guides/user-guide.md). It lists the exact input paths, parameters, processing layers, output contract and publication rules. Depth, boxes, SAM masks, skeletons and tactile signals are explicit modalities. The platform keeps them missing when the source does not provide evidence.
 
 The [platform diagram and module index](https://pm1255.github.io/pyramid-data/?lang=en#pipeline) trace data through four local workspaces. Data and QA, automatic annotation and sampling share an episode index. Ego2Robot generates and checks simulated replays separately. The public site displays measured results. Use the [Linux service](guides/quickstart.md) to process your own data.
 
@@ -46,7 +49,7 @@ Counts cover the deduplicated study sample. Each source has an [interactive diag
 
 [Inspect all 20 motion windows](https://pm1255.github.io/pyramid-data/ego.html?lang=en) · [Annotated film](https://pm1255.github.io/pyramid-data/media/ego-905-review.mp4) · [Video and all labels](https://pm1255.github.io/pyramid-data/media/ego-905/package.zip) · [Field exports](docs/media/ego-905/publication.json) · [Rebuild on Linux](guides/ego-review.md)
 
-The instruction asks the wearer to put items in a cabinet. Automatic verification retained one of three subtasks, a hand withdrawal with a closed-door criterion at F236. Placement remains unconfirmed. Two Motion CoT windows (F133–152 and F152–174) describe the left hand reaching in while the right stays still. The [full record](docs/media/ego-905/record.json) includes rejected proposals, evidence frames and retries. All 82 masks remain candidates. Contact is a visual judgment with no sensor evidence in this run.
+The instruction asks the wearer to put items in a cabinet. The canonical ontology separates three candidate actions: open the cabinet door, move miscellaneous items into the cabinet, and place the items in the cabinet. RGB supports only a local door-closing observation. Object identity, displacement and final placement remain ungrounded, so the canonical release flag is false. Two Motion CoT windows (F133–152 and F152–174) are retained as visual candidates and describe the left hand reaching in while the right stays still. The [full record](docs/media/ego-905/record.json) and [ontology export](docs/media/ego-905/ontology.json) include rejected proposals, evidence frames and retries. All 82 masks remain candidates. Contact is a visual judgment with no sensor evidence in this run.
 
 ### Taking a food container out of a microwave
 
@@ -132,7 +135,7 @@ flowchart TD
 The exploratory study used [six sources](guides/data-sources.md). The release includes diagnostics, eight licensed video examples, the synthetic demo and a separate Humanola replay study. Full datasets and model weights remain separate.
 
 - Of **1,141 episodes** across 486,731 frames, **1,132** passed source QA and 1,131 had at least one accepted annotation field.
-- The pipeline measured **26,271 motion windows**. Eight episodes had video evidence. Two passed semantic verification, yielding two subtasks and three Motion CoT records. These counts measure coverage. Semantic accuracy remains unevaluated.
+- The pipeline measured **26,271 motion windows**. Eight episodes had video evidence. Two episodes had at least one locally supported semantic record, yielding two task-level records and three Motion CoT candidates. These counts measure coverage, not canonical object-level release. Semantic accuracy remains unevaluated.
 - Instructions matched 20 skill and 47 object categories. The 1,130 eligible UMI trajectories formed 12 clusters. Of 904 training episodes, 22 had negative gradient cosine.
 
 | Sampling recipe | Validation MSE ↓ | Test MSE ↓ |

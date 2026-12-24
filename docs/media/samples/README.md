@@ -12,7 +12,7 @@ Each web video starts at episode frame 0. Frame `i` appears at `i / Hz` seconds.
 ## Where to look
 
 - **HiFi A** · The right hand reaches into the microwave. The retained subtask spans F184–275. The short motion label covers F184–200.
-- **Ego B** · A gloved hand enters the locker. The retained subtask spans F121–236, with visual motion descriptions for F133–152 and F152–174. The study used the camera and task text only.
+- **Ego B** · A gloved hand enters the locker. The canonical candidates span F0–121, F121–236 and F236–352. Visual Motion CoT proposals at F133–152 and F152–174 remain withheld because the camera and task text do not ground object identity or final placement.
 - **ALOHA** · While the simulated arms exchange the red cube, the gripper check flags F58–181, F239–287 and F326–330. These inclusive ranges account for all 178 flagged frames. The check compares commanded and observed values with their declared range.
 - **SO-101** · The physical arm places an orange cube on the grid. The longest run of unchanged joint commands spans F555 to F596, or 41 intervals at 15 Hz. This may be a normal pause. The source joint units also require confirmation.
 

@@ -101,17 +101,17 @@
 <section class="part" id="annotation">
  <div class="kicker" data-zh="03 / 自动标注架构">03 / Annotation architecture</div>
  <h2 data-zh="从子任务到每一次动作">From a subtask to its individual motions</h2>
- <p class="lead" data-zh="本次有两个子任务通过自动语义核验，分别来自 HiFi 和 EgoTouch。点选编号区间，可以对照模型描述和实测动作。整个流程无需人工逐帧精标。">Explore both subtasks that passed semantic verification in this run. Choose a recording and select a numbered interval to compare the model’s description with measured motion. No manual frame labeling was used.</p>
+ <p class="lead" data-zh="本次有两个原始模型记录通过语义初审，分别来自 HiFi 和 EgoTouch。点选编号区间，可以对照模型描述和实测动作。本体层仍按对象、目标和证据逐字段决定是否发布。整个流程无需人工逐帧精标。">Explore the two raw model records that passed an initial semantic check in this run. Choose a recording and select an interval to compare the proposal with measured motion. The canonical layer still gates publication field by field. No manual frame labeling was used.</p>
  <div class="paperBox">
   <div class="switches" id="evTabs"></div>
   <div id="evCase">
    <div id="evHeader"></div><div id="evTimeline"></div>
-   <div class="evHint" data-zh="白线标出视觉证据帧，橙色为核验通过的动作描述。斜纹区没有对应语义，仍可能有运动测量。">White ticks mark visual evidence frames. Orange marks verified motions. Hatched intervals lack semantic labels and may still have measurements.</div>
+   <div class="evHint" data-zh="白线标出视觉证据帧，橙色为原始模型初审通过的动作候选。它们不等于本体层正式发布。斜纹区没有对应语义，仍可能有运动测量。">White ticks mark visual evidence frames. Orange marks raw model proposals that passed an initial check. They are not canonical releases. Hatched intervals lack semantic labels and may still have measurements.</div>
    <div id="evRead" aria-live="polite"></div>
   </div>
   <div id="evNote" class="explain"></div>
  </div>
- <p class="caption"><b data-zh="图 2">Figure 2</b><span data-zh="按原始帧号展示模型输出摘要和实测统计。蓝绿色表示通过核验的子任务，编号区间可逐一查看。">Summaries of model outputs and measured signals use the original frame numbers. Teal marks the verified subtask. Select a numbered interval to inspect it.</span></p>
+ <p class="caption"><b data-zh="图 2">Figure 2</b><span data-zh="按原始帧号展示模型输出摘要和实测统计。蓝绿色表示原始模型记录通过初审，不代表对象级本体已发布。编号区间可逐一查看。">Summaries of model outputs and measured signals use the original frame numbers. Teal marks a raw model record that passed an initial check, not a released object-level action. Select a numbered interval to inspect it.</span></p>
  <div class="exampleLinks">
    <a href="ego.html" data-local data-zh="Ego 全片标注 · 20 窗 ↗">Full Ego annotation · 20 windows ↗</a>
    <a href="https://github.com/pm1255/pyramid-data/blob/main/pyramid/annotation/driver.py" data-zh="标注入口 ↗">Annotation driver ↗</a>
@@ -121,8 +121,8 @@
  <div class="flow" id="flow"></div><div id="stage" aria-live="polite"></div>
  <div class="evidence">
   <div><strong>26,271</strong><h3 data-zh="运动测量窗">Measured windows</h3><p data-zh="1,130 条双手轨迹具有可对齐的数值证据。">1,130 bimanual trajectories provided aligned measurements.</p></div>
-  <div><strong>2</strong><h3 data-zh="核验子任务">Verified subtasks</h3><p data-zh="仅 8 条片段关联了视频。2 条片段通过语义核验。">Only eight episodes had linked video. Two passed semantic verification.</p></div>
-  <div><strong>3</strong><h3>Motion CoT</h3><p data-zh="三个动作区间通过核验。没有传感器接触标签获准发布。">Three motion records passed verification. No sensor contacts were admitted.</p></div>
+  <div><strong>2</strong><h3 data-zh="模型记录初审通过">Raw model records</h3><p data-zh="仅 8 条片段关联了视频。2 条记录通过模型初审，正式对象层仍需单独放行。">Only eight episodes had linked video. Two records passed the model check, while object-level release remains field-gated.</p></div>
+  <div><strong>3</strong><h3>Motion CoT candidates</h3><p data-zh="三个动作区间保留为候选。没有传感器接触标签获准发布。">Three motion records remain candidates. No sensor contacts were admitted.</p></div>
  </div>
  <p class="caption"><b data-zh="图 3">Figure 3</b><span data-zh="当前实验的生成与复核分别使用 Qwen3-VL-4B 和 8B。这些数字记录了覆盖情况，标注准确率还需要独立基准评估。">Qwen3-VL-4B proposed labels and Qwen3-VL-8B reviewed them. The counts measure coverage. Accuracy requires a separate benchmark.</span></p>
 </section>

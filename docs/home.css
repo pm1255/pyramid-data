@@ -1,6 +1,18 @@
-.home main{padding-bottom:100px}
+.home{background:#080d1c;position:relative;overflow-x:hidden}
+.home:before,.home:after{content:"";position:fixed;inset:0;pointer-events:none;z-index:-1}
+.home:before{background:radial-gradient(ellipse at 15% 10%,#1d3c72 0,transparent 30%),radial-gradient(ellipse at 85% 32%,#281b5c 0,transparent 25%),linear-gradient(145deg,#070b16,#10182a 52%,#060a13)}
+.home:after{opacity:.22;background-image:linear-gradient(#9db5de 1px,transparent 1px),linear-gradient(90deg,#9db5de 1px,transparent 1px);background-size:64px 64px;mask-image:linear-gradient(to bottom,black,transparent 70%)}
+.home #mast{border-color:#293653;color:#edf4ff}
+.home #mast a,.home #end a{color:#e7eefc}
+.home #mast a:hover,.home #end a:hover{color:#90b8ff}
+.home #mast .brand img{filter:brightness(0) invert(1)}
+.home #end{border-color:#293653;color:#c6d2e8}
+.home main{padding-bottom:100px;background:#f8fafc;box-shadow:0 16px 80px #02061188}
 .opening,.chapter-head,.pair,.architecture,#atlas-body,.sample-reader{display:grid;grid-template-columns:1.16fr 1fr;gap:7%;align-items:start}
-.opening{padding:clamp(56px,6vw,95px) 0 clamp(45px,5vw,80px);align-items:center;grid-template-columns:1.5fr 1fr;gap:5%}
+.opening{padding:clamp(56px,6vw,95px) 6% clamp(45px,5vw,80px);align-items:center;grid-template-columns:1.5fr 1fr;gap:5%;margin-inline:0;background:radial-gradient(circle at 22% 12%,#263d70 0,transparent 42%),linear-gradient(120deg,#0a1429,#121e37 58%,#0a1120);color:#f1f5ff;border-bottom:1px solid #334668}
+.opening .summary p{color:#c8d5ee}
+.opening .entry-links a{color:#a9c7ff}
+.opening .eyebrow{color:#77e4d2}
 .opening h1{font:normal clamp(52px,5vw,76px)/1.04 var(--serif);letter-spacing:-.053em;text-wrap:balance}
 .opening h1:lang(zh){font:500 clamp(38px,4.05vw,62px)/1.27 "Helvetica Neue",Arial,"PingFang SC",sans-serif;letter-spacing:-.045em}
 .summary p,.chapter-head>p{font-size:18px;line-height:1.72;color:#383e45}
@@ -148,3 +160,49 @@ a.minor{color:var(--link);display:inline-block;margin-top:7px}
 .ego-demo p:not(.eyebrow){color:#394858;line-height:1.75}
 .ego-demo .routes{gap:8px 18px}
 @media(max-width:880px){.ego-demo{grid-template-columns:1fr;gap:20px}}
+
+/* The first screen is a user contract. Keep it dense, technical and readable. */
+.platform-brief{margin:0;padding:clamp(44px,6vw,82px) 6%;background:
+  radial-gradient(circle at 88% 9%,#173d70 0,transparent 26%),
+  radial-gradient(circle at 12% 92%,#1c274e 0,transparent 32%),#0b1427;color:#eaf1ff;position:relative;overflow:hidden}
+.platform-brief:after{content:"";position:absolute;inset:0;background-image:radial-gradient(#91b5ed 1px,transparent 1px);background-size:37px 37px;opacity:.1;mask-image:linear-gradient(125deg,black,transparent 68%);pointer-events:none}
+.platform-brief>*{position:relative;z-index:1}
+.brief-kicker,.brief-panel-head,.brief-intro,.brief-grid,.brief-columns,.effect-grid{display:grid;gap:20px}
+.brief-kicker{grid-template-columns:1fr auto;color:#91aed9;font:12px var(--mono);letter-spacing:.05em;text-transform:uppercase;border-bottom:1px solid #2d456b;padding-bottom:13px}
+.brief-intro{grid-template-columns:1.17fr 1fr;align-items:end;gap:7%;padding:45px 0 34px}
+.brief-intro h2{font-size:clamp(34px,4.2vw,57px);line-height:1.14;letter-spacing:-.045em;color:#f3f7ff}
+.brief-intro p:last-child{font-size:17px;line-height:1.8;color:#bdcbe4}
+.platform-brief .eyebrow{color:#75e5d2}
+.brief-grid{grid-template-columns:repeat(3,1fr);gap:1px;background:#304665;border:1px solid #304665}
+.brief-card{padding:25px 24px 28px;background:#101d34;min-height:225px;display:flex;flex-direction:column;align-items:flex-start}
+.brief-card:hover{background:#142642}
+.brief-card h3{font-size:22px;color:#f2f6ff;margin:13px 0 9px}
+.brief-card p{color:#b6c5de;line-height:1.7;font-size:14px;margin-bottom:16px}
+.brief-card a,.brief-panel a{margin-top:auto;color:#8dbbff;font-size:14px}
+.brief-index{font:12px var(--mono);color:#71e0ca;border:1px solid #3c877e;border-radius:100px;padding:3px 8px}
+.brief-columns{grid-template-columns:1.2fr .8fr;gap:18px;margin-top:18px}
+.brief-panel,.brief-effects{background:#101d34;border:1px solid #304665;padding:24px}
+.brief-panel-head{grid-template-columns:1fr auto;align-items:baseline;border-bottom:1px solid #2d456b;padding-bottom:13px;margin-bottom:12px}
+.brief-panel-head h3,.brief-effects h3{font-size:22px;color:#f1f5ff}
+.brief-panel-head span{color:#8da5c7;font-size:12px}
+.input-matrix{font-size:13px}
+.matrix-row{display:grid;grid-template-columns:.65fr 1.15fr 1.15fr;gap:13px;border-bottom:1px solid #263b5c;padding:11px 0;align-items:baseline}
+.matrix-head{color:#87a5cb;font-size:12px;border-bottom-color:#466185}
+.matrix-row b{color:#e4edff}
+.matrix-row span{color:#b8c9e4;line-height:1.5}
+.matrix-row code,.brief-panel pre{font:12px/1.6 var(--mono)}
+.matrix-note{font-size:12px;line-height:1.65;color:#8da5c7;margin-top:14px}
+.brief-panel-params pre{margin:0;padding:13px 14px;background:#091223;color:#b9d5ff;border:1px solid #213856;overflow:auto;white-space:pre-wrap}
+.param-list{display:grid;grid-template-columns:1fr 1fr;gap:8px 16px;margin-top:17px}
+.param-list div{display:flex;justify-content:space-between;gap:10px;border-bottom:1px solid #263b5c;padding-bottom:5px}
+.param-list dt{color:#91a9cb;font-size:12px}.param-list dd{font:12px var(--mono);color:#f0f5ff}
+.brief-effects{margin-top:18px}
+.brief-effects .brief-panel-head{margin-bottom:18px}
+.effect-grid{grid-template-columns:repeat(6,1fr);gap:1px;background:#304665;border:1px solid #304665}
+.effect-grid>div{padding:15px 13px 17px;background:#0d192f;min-height:116px;display:flex;flex-direction:column;gap:5px}
+.effect-grid b{font:11px var(--mono);color:#73e4cf}.effect-grid strong{font:21px var(--mono);color:#f4f7ff}.effect-grid span{font-size:11px;line-height:1.45;color:#9eb2d2}
+@media(max-width:930px){.brief-intro,.brief-columns{grid-template-columns:1fr}.effect-grid{grid-template-columns:repeat(3,1fr)}}
+@media(max-width:780px){
+ .home main{box-shadow:none}.opening{padding-inline:5%}
+ .platform-brief{padding-inline:5%}.brief-grid{grid-template-columns:1fr}.brief-card{min-height:auto}.matrix-row{grid-template-columns:.55fr 1fr}.matrix-row span:last-child{grid-column:2}.matrix-head b:last-child{display:none}.effect-grid{grid-template-columns:repeat(2,1fr)}
+}

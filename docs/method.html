@@ -111,9 +111,9 @@
   <section>
     <h2 id="annotation">05　自动标注与证据核验</h2>
     <h3>一条纯视频最终留下了什么</h3>
-    <p>以 EgoTouch 905 为例，原指令要求把杂物放进柜子。胸前相机记录了 353 帧。算法从 91 个视觉事件中选出 19 个内部边界，得到 20 个动作窗，组成 3 个候选子任务。只有 F121–236 的“收手”通过最终核验，完成条件是柜门关闭。这不能证明所有物品都已放好。</p>
+    <p>以 EgoTouch 905 为例，原指令要求把杂物放进柜子。胸前相机记录了 353 帧。算法从 91 个视觉事件中选出 19 个内部边界，得到 20 个动作窗。本体层把候选子任务写成 <code>open(cabinet_door, cabinet)</code>、<code>move(miscellaneous_items, cabinet_interior)</code> 和 <code>place(miscellaneous_items, cabinet_interior)</code>。RGB 只支持局部关门观察，物体身份、位移和最终落点都未被证实，因此这些对象级字段保持 <code>release=false</code>。</p>
     <figure><video playsinline controls muted preload="none" width="1280" height="720" src="media/ego-905-review.mp4" poster="media/ego-905-review.jpg"></video><figcaption>EgoTouch 905 · 胸前相机　<a href="ego.html?lang=zh">逐帧查看提议、核验和全部标注 ↗</a>　<a href="media/ego-905/package.zip" download>下载原片与标注</a></figcaption></figure>
-    <p>20 个动作窗中，15 个通过了初审。复核淘汰首尾两个子任务，连带撤回 11 条动作。剩余 4 条里，F121–133 的双手都被判为静止，F199–221 的拉门描述没有通过换帧复核。最后保留 F133–152 和 F152–174。两窗都写着左手伸入、右手保持静止，证据帧和初审核验语各不相同。</p>
+    <p>20 个动作窗中，15 个通过了原始模型初审。复核淘汰首尾两个父任务，连带撤回 11 条动作。剩余 4 条里，F121–133 的双手都被判为静止，F199–221 的关门描述没有通过换帧复核。F133–152 和 F152–174 仅作为 Motion CoT 候选保留。本体层要求谓词、对象、目标和证据同时成立，因此本片正式发布数为 0。</p>
     <p>原指令中的“放置”与复核文字中的“取出”方向冲突。我们分别保留指令、模型原话和发布字段，让使用者能回到原片判断。本次没有读取触觉或手部轨迹，画面中的接触可见性只作为视觉描述。</p>
     <h3>P0　动作边界与语义核验</h3>
     <p>运动事件、夹爪变化、光流与 <a href="https://github.com/hu-zijing/VAGA">VAGA-ABD</a> 的缓存预测共同提出边界。当不同信号在前后 0.18 秒内支持同一边界时，提高其得分。常规切点至少相隔 0.4 秒，有效性断点强制保留。记录 A 有 49 个 VAGA 候选、9 个视觉事件、13 个夹爪事件和 12 个运动事件。融合后得到含首尾在内的 27 个边界，再按约 1 秒的目标细分，形成 30 个实测窗。</p>
@@ -133,7 +133,7 @@
     </figure>
     <p><strong>Motion CoT 记录手如何配合。</strong> 模型在已核验的子任务内描述起始关系、左右手动作和预期变化。<a href="https://github.com/pm1255/pyramid-data/blob/main/pyramid/annotation/quality.py">检查程序</a>要求动作区间落在父区间内，证据帧包含两个端点且属于父任务的证据集，并对照可用的测量。图 2 的六个运动窗中，只有 F184–200 通过语义核验。右夹爪伸入并收拢，右手净移 2.08 厘米，左手净移 1.08 厘米。</p>
     <p>这里留下了一处错误线索。动作描述提到了“桌下”，父任务却指向微波炉。两个模型可能共享错误，当前检查漏过了这处场景冲突。夹爪收拢也无法证明抓住餐盒。接触字段只接受有效触觉或仿真事件。</p>
-    <p>在另一个 EgoTouch 柜门片段里，画面能支持门关上了，却无法确定物品已按要求放好。这条纯视频贡献了两条动作描述，左右手位移都留空。整个批次共有 26,271 个实测窗，只有 8 条记录附有视频证据，其中 2 条通过语义核验，共产出 2 个子任务、3 条 Motion CoT，传感器接触标签为 0。流程无需人工逐帧精标，目前也没有独立真值来估计语义准确率。</p>
+    <p>在另一个 EgoTouch 柜门片段里，画面能支持门关上了，却无法确定物品已按要求放好。这条纯视频保留了两条 Motion CoT 候选，左右手位移都留空，本体发布数为 0。整个批次共有 26,271 个实测窗，只有 8 条记录附有视频证据，传感器接触标签为 0。流程无需人工逐帧精标，目前也没有独立真值来估计语义准确率。</p>
     <h3>P1　空间候选、接触与子目标图</h3>
     <p>复核器另看证据帧，冲突时只重试相关窗口。父任务获准保留时，缺少依据的动作仍可单独被拒绝。8 条有视频的记录产生了 28 个子任务提案，最终核验通过 2 个。最后一次复验把可用的 Motion CoT 从 5 条减至 3 条。两个成功子任务各保留一张真实终帧作离线监督。训练时不能把未来目标图当成策略当前的观测。</p>
     <div class="annotation-figure"></div>
@@ -324,9 +324,9 @@
   <section>
     <h2 id="annotation-en">05　Automatic annotation</h2>
     <h3>What survives from one camera-only episode?</h3>
-    <p>The instruction for EgoTouch 905 calls for placing items in a cabinet. On 353 chest camera frames, the system combined 91 visual events into 19 interior boundaries, yielding 20 windows and three proposed subtasks. Only the withdrawal at F121–236 passed. Its completion criterion was a closed door. This leaves the actual placement unresolved.</p>
+    <p>The instruction for EgoTouch 905 calls for placing items in a cabinet. On 353 chest-camera frames, the system combined 91 visual events into 19 interior boundaries and 20 windows. The canonical layer represents the candidate actions as <code>open(cabinet_door, cabinet)</code>, <code>move(miscellaneous_items, cabinet_interior)</code> and <code>place(miscellaneous_items, cabinet_interior)</code>. RGB supports only a local door-closing observation, so object identity, displacement and final placement remain ungrounded and the object-level fields stay <code>release=false</code>.</p>
     <figure><video playsinline controls muted preload="none" width="1280" height="720" src="media/ego-905-review.mp4" poster="media/ego-905-review.jpg"></video><figcaption>EgoTouch 905 · Chinese captions　<a href="ego.html?lang=en">Inspect all fields and decisions ↗</a>　<a href="media/ego-905/package.zip" download>Download the annotated sample</a></figcaption></figure>
-    <p>Fifteen windows passed the initial check. Rejecting two parent subtasks removed eleven of them. Both hands were labeled still at F121–133. The door pull at F199–221 failed a second review. F133–152 and F152–174 remained. The two descriptions agree on a left-hand reach and a still right hand, using different frames and verification statements.</p>
+    <p>Fifteen windows passed the initial model check. Rejecting two parent subtasks removed eleven of them. Both hands were labeled still at F121–133. The door-closing proposal at F199–221 failed a second review. F133–152 and F152–174 remain as Motion CoT candidates. The canonical release count is zero because object, target and landing evidence are absent.</p>
     <p>The review mentions removing an item, which conflicts with the original placement instruction. We preserve both accounts alongside the final fields. Without tactile or trajectory measurements, contact visibility is only a visual description.</p>
     <h3>P0 · Temporal segmentation and semantic verification</h3>
     <p>Motion events, gripper changes, optical flow and cached <a href="https://github.com/hu-zijing/VAGA">VAGA-ABD</a> predictions generate candidate boundaries. Events from different sources within 0.18 seconds reinforce each other. Ordinary cuts are at least 0.4 seconds apart. Validity changes always force a cut. In recording A, 49 VAGA, 9 visual, 13 gripper and 12 motion events led to 27 boundaries including the endpoints. Refinement towards one-second windows yielded 30 measurements.</p>
@@ -346,7 +346,7 @@
     </figure>
     <p><strong>Motion CoT describes how the hands work together.</strong> Within an accepted subtask, the model describes the starting relation, each hand’s action and the intended change. The <a href="https://github.com/pm1255/pyramid-data/blob/main/pyramid/annotation/quality.py">verifier</a> checks available measurements, containment within the parent interval, and evidence covering both endpoints drawn from the parent evidence set. Of the six windows in Figure 2, only F184–200 passed the semantic checks. The right gripper reached in and narrowed. Net displacement was 2.08 cm on the right and 1.08 cm on the left.</p>
     <p>One discrepancy slipped through. The motion description placed the action under a table while the subtask named a microwave. Both models can share errors. Closing the gripper also leaves the grasp uncertain. A contact label requires a valid tactile or simulator event.</p>
-    <p>In an EgoTouch clip we could see a cabinet door close. Whether the items were put away as instructed remained unclear. The video supplied two motion descriptions and no measured hand displacements. Across the batch, we obtained 26,271 measured windows. Eight episodes had linked video, two passed semantic checks and together supplied two subtasks and three Motion CoT records. No sensor contacts were accepted. The pipeline needs no manual frame labels. We lack independent ground truth for semantic accuracy.</p>
+    <p>In an EgoTouch clip we could see a cabinet door close. Whether the items were put away as instructed remained unclear. The video supplied two Motion CoT candidates and no measured hand displacements. The canonical release count is zero. Across the batch, we obtained 26,271 measured windows. Eight episodes had linked video and no sensor contacts were accepted. The pipeline needs no manual frame labels. We lack independent ground truth for semantic accuracy.</p>
     <h3>P1 · Spatial evidence, contact and goal frames</h3>
     <p>The reviewer receives different frames and can retry affected intervals. Unsupported motion stays out even when the parent goal survives. Across eight videos, 28 proposed subtasks yielded two verified goals. The final recheck reduced the accepted Motion CoT count from five to three. It retained two successful terminal images for offline supervision. A future image must never become an observation at an earlier policy step.</p>
     <div class="annotation-figure"></div>

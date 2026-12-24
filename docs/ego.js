@@ -1,7 +1,7 @@
 (() => {
   'use strict';
-  const {record:r, tags, quality}=window.EGO905;
-  const {tasks,windows,track,maskAt,at}=window.egoTimeline(r);
+  const {record:r, tags, quality, ontology}=window.EGO905;
+  const {tasks,windows,track,maskAt,at}=window.egoTimeline(r, ontology);
   const {t,zh,lang}=window.publication;
   const $=id=>document.getElementById(id);
   const base='media/ego-905/';
@@ -43,6 +43,8 @@
     [t('Left hand','左手'),txt(d.left)],[t('Right hand','右手'),txt(d.right)],[t('Coordination','双手配合'),txt(d.coordination)],
     [t('Intended effect','预期变化'),txt(d.effect)],[t('Contact','接触可见性'),d.contact==='visible'?t('Visible (visual only)','可见，仅视觉判断'):t('Unknown','未知')]
   ]);
+  const grammar=c=>c?'<p class="ontology"><code>'+safe(c.predicate)+'('+safe(c.object)+', '+safe(c.target)+')</code>　'+txt(c.surface_form_zh)+
+    '　<span class="state '+(c.release?'accepted':'held')+'">'+(c.release?t('released','已发布'):t('candidate only','仅候选'))+'</span></p>':'';
   function reason(m){
     if(!m.task.publish) return t('The parent subtask was rejected.','父任务未通过补充核验');
     if(m.calls.some(c=>c.stage==='review_action'&&!c.result.supported)) return t('Rejected on frame resampling','换帧复核未通过');
@@ -79,14 +81,16 @@
   function playerDetail(m){
     const s=m.task;
     const kept=m.publish_semantic;
+    const c=m.canonical;
+    const taskCanonical=s.canonical;
     const description=kept?m.description:m.proposal;
-    const goal=s.publish?txt(s.goal)+' · '+txt(s.object):txt(s.proposal.goal)+' · '+txt(s.proposal.object)+t(' (proposed)','（提议）');
+    const goal=taskCanonical?txt(taskCanonical.surface_form_zh):(s.publish?txt(s.goal)+' · '+txt(s.object):txt(s.proposal.goal)+' · '+txt(s.proposal.object)+t(' (proposed)','（提议）'));
     const index=pad(m.i+1);
-    $('now').innerHTML='<div class="status-line"><strong>'+t('Subtask','子任务')+' '+pad(s.i+1)+'</strong>'+statuses(s.publish)+'<small>'+range(s)+'</small></div>'+
-      '<h3>'+goal+'</h3><p>'+(s.publish?t('Success criterion · Door closed.','完成条件为柜门关闭。'):txt(s.issues[0]))+'</p>'+
-      '<div class="status-line"><strong>Motion CoT '+index+'</strong>'+statuses(kept)+'<small>'+range(m)+'</small></div>'+
+    $('now').innerHTML='<div class="status-line"><strong>'+t('Subtask','子任务')+' '+pad(s.i+1)+'</strong>'+statuses(taskCanonical?taskCanonical.release:s.publish)+'<small>'+range(s)+'</small></div>'+
+      '<h3>'+goal+'</h3>'+grammar(taskCanonical)+'<p>'+(taskCanonical?txt(taskCanonical.reason):(s.publish?t('Success criterion · Door closed.','完成条件为柜门关闭。'):txt(s.issues[0])))+'</p>'+
+      '<div class="status-line"><strong>Motion CoT '+index+'</strong>'+statuses(c?c.release:kept)+'<small>'+range(m)+'</small></div>'+
       (kept?'':'<p class="why">'+reason(m)+' · '+t('Candidate only','下列为提议')+'</p>')+
-      motionFields(description)+
+      grammar(c)+motionFields(description)+
       '<div class="evidence">'+frames(kept?m.semantic.evidence_frames:m.calls.filter(c=>c.stage==='motion').at(-1).frames,m)+'</div>'+
       '<button type="button" class="audit-link" data-log="'+m.i+'">'+(kept?t('View checks','看核验证据'):t('Why withheld?','看拒绝依据'))+' ↓</button>';
     $('prev').disabled=!m.i;
@@ -189,7 +193,7 @@
   });
   function lane(items,taskLane){
     return items.map(m=>{
-      const ok=taskLane?m.publish:m.publish_semantic;
+      const ok=taskLane?(m.canonical?m.canonical.release:m.publish):(m.canonical?m.canonical.release:m.publish_semantic);
       const name=(taskLane?t('Subtask','子任务'):'Motion CoT')+' '+pad(m.i+1);
       const label=name+' · '+range(m)+' · '+(ok?t('Kept','已保留'):t('Withheld','未发布'));
       return button(m.start,taskLane?name:pad(m.i+1),
@@ -204,19 +208,20 @@
 
   $('goal-grid').innerHTML=tasks.map(s=>{
     const proposal=s.proposal,review=s.calls.find(c=>c.stage==='review_goal');
+    const canonical=s.canonical;
     return '<article><button class="still" data-frame="'+s.end+'" data-pin="'+windows.find(w=>w.end===s.end).i+'">'+
       '<img src="'+base+s.image+'" width="640" height="480" alt="'+f(s.end)+'" loading="lazy"><i>'+f(s.end)+' ↗</i></button>'+
-      '<div class="split"><b>'+pad(s.i+1)+'　'+jumpTo(s)+'</b>'+statuses(s.publish)+'</div>'+
-      '<h3>'+txt(proposal.goal)+' · '+txt(proposal.object)+'</h3>'+
+      '<div class="split"><b>'+pad(s.i+1)+'　'+jumpTo(s)+'</b>'+statuses(canonical?canonical.release:s.publish)+'</div>'+
+      '<h3>'+(canonical?txt(canonical.surface_form_zh):txt(proposal.goal)+' · '+txt(proposal.object))+'</h3>'+grammar(canonical)+
       '<p>'+t('Criterion · ','完成条件　')+txt(proposal.criterion)+'</p>'+
       '<p class="finding"><b>8B　</b>'+safe(review.result.finding)+'</p>'+
-      '<p class="decision">'+(s.publish?t('Kept. The door closes. Placement is unresolved.','保留。能确认关门，放入结果仍未知。'):txt(s.issues[0]))+'</p>'+
+      '<p class="decision">'+(canonical&&!canonical.release?txt(canonical.reason):(s.publish?t('Kept. The door closes. Placement is unresolved.','保留。能确认关门，放入结果仍未知。'):txt(s.issues[0])))+'</p>'+
       '<details><summary>'+t('Evidence and decisions','提议、核验与证据帧')+'</summary>'+callList(s.calls)+
       '<p>'+t('Combined evidence','证据帧合集')+' · '+s.evidence_frames.length+'</p><div class="evidence">'+frames(s.evidence_frames)+'</div></details></article>';
   }).join('');
 
-  const filters=[[t('All','全部'),()=>true],[t('Kept','保留'),m=>m.publish_semantic],
-    [t('Withheld','未发布'),m=>!m.publish_semantic],[t('Retried','已重试'),m=>m.retries]];
+  const filters=[[t('All','全部'),()=>true],[t('Canonical released','本体已发布'),m=>m.canonical?.release],
+    [t('Candidates','候选'),m=>!m.canonical?.release],[t('Retried','已重试'),m=>m.retries]];
   $('filter').innerHTML=filters.map(([name,fn],i)=>'<button data-filter="'+i+'">'+name+' '+windows.filter(fn).length+'</button>').join('');
   function filter(i){
     document.querySelectorAll('#filter button').forEach((b,j)=>b.setAttribute('aria-pressed',String(i===j)));
@@ -225,14 +230,16 @@
   }
   function log(m){
     const d=m.description||m.proposal;
-    return '<details id="w'+m.i+'" class="'+(m.publish_semantic?'positive':'')+'"><summary>'+
+    const canonical=m.canonical;
+    const released=canonical?canonical.release:m.publish_semantic;
+    return '<details id="w'+m.i+'" class="'+(released?'positive':'')+'"><summary>'+
       '<b>'+pad(m.i+1)+'</b><span class="timer">'+range(m)+'</span>'+
       '<span>'+t('L ','左手 ')+txt(d.left)+'　'+t('R ','右手 ')+txt(d.right)+'</span>'+
-      '<span>'+txt(d.effect)+'</span>'+statuses(m.publish_semantic)+
-      '<span>'+(m.publish_semantic?t('Visual evidence','视觉证据通过'):reason(m))+'</span></summary>'+
+      '<span>'+(canonical?txt(canonical.surface_form_zh):txt(d.effect))+'</span>'+statuses(released)+
+      '<span>'+(released?t('Canonical evidence released','本体证据已发布'):t('Candidate retained for review','保留候选供复核'))+'</span></summary>'+
       '<div class="record"><div><p class="eyebrow">'+safe(m.id)+'　/　'+safe(m.task.id)+'</p><h3>'+
-      (m.publish_semantic?t('Released fields','已发布动作语义'):t('Last proposal · withheld','最后一次提议，未发布'))+'</h3>'+
-      motionFields(d)+'<p class="result">'+(m.publish_semantic?safe(m.semantic.verification):safe(m.rejection))+'</p>'+
+      (released?t('Released canonical action','已发布本体动作'):t('Canonical action · withheld','本体动作未发布'))+'</h3>'+
+      grammar(canonical)+motionFields(d)+'<p class="result">'+(released?safe(m.semantic?.verification||m.rejection||''):safe(canonical?.reason||m.rejection))+'</p>'+
       (m.task.publish?'':'<p>'+txt(m.task.issues[0])+'</p>')+
       '<div class="row-actions">'+jumpTo(m)+button(m.start,t('▶ Play this window','▶ 播放本窗'),'data-play="'+m.i+'"')+'</div>'+
       '<p class="muted">'+t('No measured trajectory or sensor contact.','无运动测量、无传感接触。')+'</p></div>'+
@@ -248,7 +255,7 @@
     '<p>'+t('The boxes use pixel coordinates on a 640 × 480 frame. The seed is a color match. Scores combine seed and region consistency.','640 × 480 画面中，框用左上和右下的像素坐标表示。得分是颜色种子分数与区域一致性的乘积。')+'</p>'+
     '<div class="evidence">'+[0,20,41,60,81,82].map(n=>button(n,f(n),'data-mask="true"')).join('')+'</div>'+
     '<h3>'+t('Visual contact · no sensor labels','视觉接触与传感接触')+'</h3><p>'+
-    t('Both accepted motions say “visible”. The study used RGB and task text. It reports no force, joint, gripper or tactile observations.','两条保留动作的接触可见性都写为 visible。本次只读取 RGB 和任务文本，没有使用力、触觉、关节或夹爪观测。接触事件表为空。')+'</p>'+
+    t('Two model-accepted proposals say “visible”. The study used RGB and task text. It reports no force, joint, gripper or tactile observations.','两条模型初审通过的提议把接触写为 visible。本次只读取 RGB 和任务文本，没有使用力、触觉、关节或夹爪观测。接触事件表为空。')+'</p>'+
     '<details><summary>'+t('All mask observations','全部掩码、边界框与得分')+'</summary><div class="table-wrap"><table><thead><tr><th>F</th><th>xyxy</th><th>px</th><th>'+t('Score','得分')+'</th><th>PNG</th></tr></thead><tbody>'+masks+'</tbody></table></div></details>';
   const keys=['skill','object','scene','context','motion','coordination','direction','gripper'];
   const labels=zh?['技能','物体','明确场景','环境线索','运动形式','双手活动','主要方向','夹爪变化']:['Skill','Object','Scene','Context','Motion','Hand activity','Direction','Gripper'];

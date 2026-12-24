@@ -16,6 +16,7 @@ from zipfile import ZipFile, ZipInfo
 from scripts.export_cases import STUDY, checked_json, digest
 from scripts.export_study import check, rows
 from scripts.fetch_ego import CLIPS
+from pyramid.annotation.ontology import episode_ontology
 
 ROOT = Path(__file__).resolve().parents[1]
 MEDIA = ROOT / "docs/media/ego-905"
@@ -117,9 +118,11 @@ def extract(workspace):
         streams[key] = selection
     exports["publication.json"] = encode(streams, 2) + b"\n"
     exports["tags.json"] = encode(tags, 2) + b"\n"
+    ontology = episode_ontology(record)
+    exports["ontology.json"] = encode(ontology, 2) + b"\n"
     exports["data.js"] = (
         b"window.EGO905="
-        + encode(dict(record=record, tags=tags, quality=quality))
+        + encode(dict(record=record, tags=tags, quality=quality, ontology=ontology))
         + b";\n"
     )
     exports["package.zip"] = bundle(exports)

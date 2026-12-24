@@ -20,6 +20,7 @@ from scripts.export_ego_episode import (
     bundle,
     digest,
 )
+from pyramid.annotation.ontology import episode_ontology
 
 
 def read(filename):
@@ -29,7 +30,7 @@ def read(filename):
 def test_audited_unit_and_inline_snapshot():
     assert digest(MEDIA / "checksums.json") == ANNOTATIONS
     record = integrity(MEDIA)
-    tags, quality = read("tags.json"), read("quality.json")
+    tags, quality, ontology = read("tags.json"), read("quality.json"), read("ontology.json")
     assert record["episode_id"] == tags["id"] == quality["id"] == EPISODE
     assert quality["status"] == record["source_status"] == "pass"
     assert record["quality_sha256"] == digest(MEDIA / "quality.json")
@@ -38,6 +39,7 @@ def test_audited_unit_and_inline_snapshot():
         "record": record,
         "quality": quality,
         "tags": tags,
+        "ontology": ontology,
     }
     assert tags["grade"] == record["grade"] == "A"
     assert all(
@@ -86,6 +88,11 @@ def test_spans_and_reviews():
         == 8
     )
     assert all(0 <= f < 353 for c in calls for f in c["frames"])
+
+
+def test_ontology_is_derived_from_the_legacy_record():
+    record = read("record.json")
+    assert read("ontology.json") == episode_ontology(record)
 
 
 def test_exports_keep_unverified_fields_separate():
@@ -155,6 +162,7 @@ def test_machine_readable_archive():
         "quality.json",
         "tags.json",
         "publication.json",
+        "ontology.json",
     }
     exports = {name: (MEDIA / name).read_bytes() for name in files}
     path = MEDIA / "package.zip"

@@ -44,15 +44,15 @@
   function show(index, pick=0) {
     current = index;
     const e = data[index], [a,b] = e.goal, ego = index === 1;
-    const title = ego ? t('Withdraw the hand · cabinet door','收手 · 柜门') : t('Take out a container','取出容器');
-    const criterion = ego ? t('Completion requires the cabinet door to close.','柜门关闭即满足该子任务的完成条件。') : t('Completion requires the container to leave the microwave.','容器移出微波炉即满足该子任务的完成条件。');
+    const title = ego ? t('Move items into cabinet · visual candidate','将杂物移动到柜内 · 视觉候选') : t('Take out a container','取出容器');
+    const criterion = ego ? t('RGB supports a local door-closing observation; object placement is unverified.','RGB 只支持局部关门观察，物体放置未被证实。') : t('Completion requires the container to leave the microwave.','容器移出微波炉即满足该子任务的完成条件。');
     $('evTabs').innerHTML = [t('HiFi · Microwave','HiFi · 微波炉取物'),t('EgoTouch · Cabinet','EgoTouch · 柜门操作')].map((v,i)=>
       `<button aria-controls="evCase" data-case="${i}" aria-pressed="${i===index}">${v}</button>`).join('');
     $('evHeader').innerHTML = `
       <div><small>${e.frames} ${t('frames','帧')} · ${e.fps} Hz · ${e.measured} ${t('measured windows','个实测窗')}</small>
       <h3>${title}</h3><p>${criterion}</p></div>
-      <div class="evStatus">${t('Verified subtasks','通过核验的子任务')} <b>1 / ${e.candidates}</b>
-      <small>${t('Outcome recorded as successful','核验结果为成功')}</small></div>`;
+      <div class="evStatus">${ego?t('Visual candidates','视觉候选'):t('Verified subtasks','通过核验的子任务')} <b>${ego?'2':'1'} / ${e.candidates}</b>
+      <small>${ego?t('Canonical object release is withheld','本体对象层未发布'):t('Outcome recorded as successful','核验结果为成功')}</small></div>`;
     const lane = (label, body) => '<div class="evLane"><span>'+label+'</span><div>'+body+'</div></div>';
     const range = span(e.goal,0,e.frames-1);
     const boxes = e.motions.map((m,i) =>

@@ -27,7 +27,7 @@
       <a href="media/ego-905/package.zip" download data-zh="原片与全部标注 ↓">Video + all annotations ↓</a>
     </div>
   </header>
-  <nav class="jump"><a href="#viewer" data-zh="逐帧回放">Player</a><a href="#tasks" data-zh="3 个子任务">3 subtasks</a><a href="#motion" data-zh="20 个动作窗">20 motions</a><a href="#space" data-zh="掩码与接触">Masks &amp; contact</a><a href="#labels" data-zh="8 维标签">8 labels</a><a href="#audit" data-zh="核验记录与下载">Audit &amp; files</a></nav>
+  <nav class="jump"><a href="#viewer" data-zh="逐帧回放">Player</a><a href="#tasks" data-zh="3 个子任务">3 subtasks</a><a href="#motion" data-zh="20 个动作窗">20 motions</a><a href="#space" data-zh="掩码与接触">Masks &amp; contact</a><a href="#modalities" data-zh="监督信号清单">Supervision inventory</a><a href="#labels" data-zh="8 维标签">8 labels</a><a href="#audit" data-zh="核验记录与下载">Audit &amp; files</a></nav>
   <section id="viewer">
     <div class="stage">
       <div class="screen">
@@ -67,18 +67,18 @@
       <span class="released" data-zh="核验通过">Accepted</span><span class="withheld" data-zh="未发布">Withheld</span><span class="tracked" data-zh="区域候选">Mask proposal</span>
       <span data-zh="窗口共享端点。正向播放到边界时显示下一窗。">Adjacent windows share an endpoint. Playback shows the new window at a boundary.</span>
     </div>
-    <p class="deck" data-zh="这条视频能证明杂物都放好了吗？模型保留了“收手、柜门关闭”这一段，并在其中两段短窗里标出了手的配合。看不到物品最终落点，整项任务的成功状态仍未知。">Was everything put away? The pipeline kept a hand withdrawal with a closed-door criterion and two short descriptions of hand coordination. The final placement of the items remains unconfirmed.</p>
+    <p class="deck" data-zh="这条视频能证明杂物都放好了吗？旧模型记录保留了两段动作描述，但本体层要求谓词、对象和目标都有证据，因此暂不发布正式 Motion CoT。画面只支持“移动杂物到柜内”和“关闭柜门”等候选，看不到物品最终落点。">Was everything put away? The legacy record kept two action descriptions, but the canonical layer requires a grounded predicate, object and target, so no canonical Motion CoT is released yet. The video only supports candidates such as moving items into the cabinet and closing the door.</p>
   </section>
-  <section id="tasks" class="part">
-    <header><div><p class="eyebrow" data-zh="01　/　子任务与目标帧">01　/　Subtasks &amp; goals</p><h2 data-zh="三个提议，一个保留">Three proposals, one retained</h2></div>
-    <p data-zh="Qwen3-VL-4B 提出目标，8B 更换证据帧复核。下方三张图都是对应区间的真实终帧，只有 F236 进入目标图监督。点击帧号可对照原片。">Qwen3-VL-4B proposed each goal. The 8B verifier checked other frames. All three images are observed endpoints. Only F236 became a supervision target. Select a frame number to inspect the video.</p></header>
+    <section id="tasks" class="part">
+    <header><div><p class="eyebrow" data-zh="01　/　子任务与目标帧">01　/　Subtasks &amp; goals</p><h2 data-zh="三个规范化候选，零个正式发布">Three canonical candidates, zero released</h2></div>
+    <p data-zh="Qwen3-VL-4B 提出目标，8B 更换证据帧复核。下方三张图都是对应区间的真实终帧。原始模型记录保留用于追溯，但本体层要求谓词、对象、目标和证据同时成立，因此当前没有正式子任务进入发布层。">Qwen3-VL-4B proposed each goal and the 8B verifier checked other frames. The three images are observed endpoints. The legacy model record remains traceable, while the canonical layer releases no subtask until predicate, object, target and evidence agree.</p></header>
     <div id="goal-grid"></div>
     <p class="caution" data-zh="复核文字提到“取出”，与原始指令“放入”的方向相反。这里只确认了局部的关门结果。第 3 段即使通过了模型的终态检查，也因缺少放入证据被规则拒绝。">The second review mentions removal, the opposite of the requested placement. The door closure is a local outcome. The final subtask passed the model’s end-state check but failed the placement evidence rule.</p>
   </section>
   <section id="motion" class="part">
     <header><div><p class="eyebrow" data-zh="02　/　Motion CoT">02　/　Motion CoT</p><h2 data-zh="全部动作窗的去留">All motion decisions</h2></div>
-    <p data-zh="表中每行展示最后一次提议，只有绿色的两行写入动作语义。展开一行可查起始关系、双手动作、配合、预期变化、接触可见性和每次复核。模型的原话可能与画面冲突。">Rows show the last proposal. Only the two green rows contributed motion semantics. Expand any row for its full fields, evidence and retries. The original model statements, recorded in Chinese, can conflict with the images.</p></header>
-    <p class="funnel" data-zh="初审通过 15 条。复核撤回两个父任务及其 11 条动作，另有 1 条双手静止、1 条换帧复核未通过。最终保留第 09、10 窗。">15 motions passed the initial check. Parent rejection removed 11, one had two still hands and one failed re-review. Windows 09 and 10 remained.</p>
+    <p data-zh="表中同时展示原始模型提议和本体层结果。每条动作都写成 predicate(object, target)，只有对象、目标和证据都成立才进入正式发布。展开一行可查起始关系、双手动作、每次复核和拒绝原因。">Rows show the model proposal and the canonical result together. Each action uses predicate(object, target), and only grounded object, target and evidence can be released. Expand any row for hand fields, reviews and rejection reasons.</p></header>
+    <p class="funnel" data-zh="原始模型初审通过 15 条。复核撤回两个父任务及其 11 条动作，另有 1 条双手静止、1 条换帧复核未通过。第 09、10 窗作为候选保留，但本体发布数仍为 0。">15 motion proposals passed the initial model check. Parent rejection removed 11, one had two still hands and one failed re-review. Windows 09 and 10 remain as candidates, while canonical releases remain at 0.</p>
     <div class="split filters"><div id="filter"></div><output id="shown"></output></div>
     <div id="windows"></div>
   </section>
@@ -91,19 +91,36 @@
       <div id="spatial"></div>
     </div>
   </section>
+  <section id="modalities" class="part">
+    <header><div><p class="eyebrow" data-zh="04　/　监督信号清单">04　/　Supervision inventory</p><h2 data-zh="这条视频到底提供了哪些标注？">Which labels does this video actually provide?</h2></div>
+      <p data-zh="可视化展示的是发布状态，不是把模型输出都当成真值。每个模态独立记录来源、覆盖率和是否能进入训练。">The page separates available evidence from model proposals. Each modality has its own source, coverage and release decision.</p></header>
+    <div class="modality-grid">
+      <div><b>RGB + clock</b><strong class="ok">通过 · 353/353</strong><span data-zh="原始视频、PTS、30 Hz 时间轴">Source video, PTS and 30 Hz clock</span></div>
+      <div><b>2D bounding box</b><strong class="candidate">候选 · 82/353</strong><span data-zh="由候选掩码计算 xyxy 框，未确认对象身份">xyxy boxes from candidate masks, identity unverified</span></div>
+      <div><b>SAM instance mask</b><strong class="missing">未运行</strong><span data-zh="没有 Grounding DINO / SAM 结果，不伪造实例掩码">No Grounding DINO / SAM output is substituted</span></div>
+      <div><b>Depth</b><strong class="missing">缺失</strong><span data-zh="没有深度视频或逐帧深度数组">No depth stream or per-frame depth array</span></div>
+      <div><b>Human skeleton</b><strong class="missing">缺失</strong><span data-zh="没有 MediaPipe / COCO / MANO 关键点">No MediaPipe, COCO or MANO keypoints</span></div>
+      <div><b>EEF / joints / gripper</b><strong class="missing">缺失</strong><span data-zh="不能计算位移、速度或夹爪变化">No displacement, speed or gripper change</span></div>
+      <div><b>Force / tactile</b><strong class="missing">0 events</strong><span data-zh="视觉里的 visible 不是传感器接触">“Visible” in text is not sensor contact</span></div>
+      <div><b>Canonical action</b><strong class="candidate">候选 · 0 released</strong><span data-zh="predicate(object,target)，对象和落点未被 RGB 证实">predicate(object,target), object and target are not grounded by RGB</span></div>
+    </div>
+    <p class="caution" data-zh="需要深度、框、SAM 或骨架时，按模态契约旁路接入同一 episode_id，再重新质检。参考使用者指南和监督信号说明。">To add depth, boxes, SAM or skeletons, attach a declared sidecar to the same episode_id and run QA again. See the user guide and modality contract.</p>
+    <div class="routes"><a href="https://github.com/pm1255/pyramid-data/blob/main/guides/reference/modalities.md" data-zh="查看模态契约 ↗">Modality contract ↗</a><a href="https://github.com/pm1255/pyramid-data/blob/main/guides/user-guide.md" data-zh="查看输入路径和参数 ↗">Input paths and parameters ↗</a></div>
+  </section>
   <section id="labels" class="part">
-    <header><div><p class="eyebrow" data-zh="04　/　离散标签">04　/　Discrete tags</p><h2 data-zh="指令提供了哪四个维度？">What can text alone tell us?</h2></div>
+    <header><div><p class="eyebrow" data-zh="05　/　离散标签">05　/　Discrete tags</p><h2 data-zh="指令提供了哪四个维度？">What can text alone tell us?</h2></div>
     <p data-zh="前四项来自原始英文指令。后四项需要实测运动。即使视觉标注说“单手操作”，也不能代替双手轨迹统计。这条视频没有进入位移预测训练集，没有样本梯度或采样概率。">The first four fields derive from the English instruction. The others need measured motion. A visual description such as “one hand” cannot substitute for trajectories. This episode has no displacement training pair, gradient or sampling probability.</p></header>
     <div id="tag-list"></div>
   </section>
   <section id="audit" class="part">
-    <header><div><p class="eyebrow" data-zh="05　/　核验与导出">05　/　Audit &amp; export</p><h2 data-zh="从标注回到原始记录">Trace the decisions</h2></div>
-    <p data-zh="标注等级 A 表示至少一个子任务通过核验。它不衡量整片准确率。模型输出是自动标注，尚无人工精标作为参照。">Grade A means at least one subtask was accepted. It gives no video-wide accuracy estimate. No hand-labeled reference was used.</p></header>
+    <header><div><p class="eyebrow" data-zh="06　/　核验与导出">06　/　Audit &amp; export</p><h2 data-zh="从标注回到原始记录">Trace the decisions</h2></div>
+    <p data-zh="源记录等级 A 表示至少一个原始模型子任务通过初审，不等于本体动作已发布，也不衡量整片准确率。模型输出是自动标注，尚无人工精标作为参照。">Grade A means at least one raw model subtask passed an initial check. It does not mean a canonical action was released or estimate video-wide accuracy. No hand-labeled reference was used.</p></header>
     <div id="checks"></div>
     <div class="files">
       <a href="media/ego-905/package.zip" download data-zh="全部标注与视频　ZIP ↓">Complete package　ZIP ↓</a>
       <a href="media/ego-905/publication.json" download data-zh="逐字段导出　JSON ↓">Field exports　JSON ↓</a>
       <a href="media/ego-905/record.json" download data-zh="完整记录　JSON ↓">Annotation record　JSON ↓</a>
+      <a href="media/ego-905/ontology.json" download data-zh="本体动作层　JSON ↓">Canonical ontology　JSON ↓</a>
       <a href="media/ego-905-review.mp4" download data-zh="中文标注回放　MP4 ↓">Annotated cut (中文)　MP4 ↓</a>
       <a href="media/samples/ego.mp4" download data-zh="无叠加原片　MP4 ↓">Clean clip　MP4 ↓</a>
       <a href="media/ego-905/tags.json" download data-zh="八维标签　JSON ↓">Discrete labels　JSON ↓</a>

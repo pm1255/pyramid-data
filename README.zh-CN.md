@@ -4,6 +4,7 @@
   <a href="https://pm1255.github.io/pyramid-data/?lang=zh">项目主页</a> ·
   <a href="https://pm1255.github.io/pyramid-data/method.html?lang=zh">技术博客</a> ·
   <a href="https://pm1255.github.io/pyramid-data/explorer.html?lang=zh">实验数据</a> ·
+  <a href="guides/user-guide.md">使用者指南</a> ·
   <a href="guides/reference/README.md">Linux 开发手册</a> ·
   <a href="guides/quickstart.md">快速上手</a> ·
   <a href="guides/method.md">技术报告</a> ·
@@ -15,6 +16,8 @@
 夹爪闭合了，杯子就一定被拿起来了吗？轨迹能告诉我们夹爪移动了多远，视频可能拍到了杯子离开桌面，触觉传感器能记录接触。混合这些来源训练时，我们需要知道每条记录究竟支持哪些监督信号。
 
 我们开发 **Pyramid**，让真机、仿真、手持 UMI 和第一视角视频共用一套片段索引。从一条样本的训练权重出发，可以追溯它的运动区间、标注依据、质检结果与原始记录。
+
+如果你准备接入自己的数据，先看[使用者指南](guides/user-guide.md)。它列出了每种输入的真实路径约定、主参数、处理层级、输出目录和发布条件。深度、bounding box、SAM 掩码、人体骨架与触觉属于显式旁路模态，没有输入证据时平台会保留为空，不会从 RGB 静默生成。
 
 [平台架构与十个模块](https://pm1255.github.io/pyramid-data/?lang=zh#pipeline)展示了四个工作区如何协作。数据与质检、自动标注、分析与配比共用片段索引。Ego2Robot 独立生成和检查仿真回放。主页可以交互查看实测结果，导入自己的数据请按[服务器指南](guides/reference/README.md)启动平台。
 
@@ -46,7 +49,7 @@
 
 [逐帧看 20 个动作窗](https://pm1255.github.io/pyramid-data/ego.html?lang=zh) · [中文标注视频](https://pm1255.github.io/pyramid-data/media/ego-905-review.mp4) · [视频与全部标注](https://pm1255.github.io/pyramid-data/media/ego-905/package.zip) · [逐字段导出](docs/media/ego-905/publication.json) · [Linux 复现](guides/ego-review.md)
 
-原指令是把杂物放进柜子。353 帧中，自动核验从 3 个子任务里保留了「收手」，完成条件是 F236 柜门关闭。物品是否放好仍然未知。通过的两段 Motion CoT（F133–152、F152–174）都描述左手伸入、右手静止。[完整记录](docs/media/ego-905/record.json)也保留了被拒绝的提议、证据帧和重试记录。82 张掩码都是候选，接触仅有视觉判断，本次没有传感器证据。
+原指令是把杂物放进柜子。本体把片段拆成三个候选动作：打开柜门、将杂物移动到柜内、将杂物放置在柜内。RGB 只支持局部关门观察，物体身份、位移和最终落点都未被证实，因此本体层 `release=false`。F133–152、F152–174 两段 Motion CoT 作为视觉候选保留，都描述左手伸入、右手静止。[完整记录](docs/media/ego-905/record.json)和[本体导出](docs/media/ego-905/ontology.json)保留了被拒绝的提议、证据帧和重试记录。82 张掩码都是候选，接触仅有视觉判断，本次没有传感器证据。
 
 ### 从微波炉取出餐盒
 
@@ -132,7 +135,7 @@ flowchart TD
 本次探索性实验使用了[六个数据来源](guides/data-sources.md)。仓库含汇总结果、八条授权视频示例、合成示例和独立的 Humanola 回放实验。完整数据集和模型权重单独保存。
 
 - 去重后共有 **1,141 条片段**、486,731 帧。**1,132 条**通过源质检，1,131 条至少有一个标注字段可以进入训练清单。
-- 共提取 **26,271 个运动测量窗**。8 条片段有视频证据，2 条通过语义核验，产出 2 个子任务和 3 条 Motion CoT。这些数字反映覆盖情况，语义准确率还需独立评估。
+- 共提取 **26,271 个运动测量窗**。8 条片段有视频证据，其中 2 条至少有一条局部语义记录得到支持，产出 2 条任务级记录和 3 条 Motion CoT 候选。这些数字反映覆盖情况，不代表本体层物体动作已放行，语义准确率还需独立评估。
 - 指令命中 20 种技能和 47 类物体。1,130 条符合条件的 UMI 轨迹分为 12 簇。904 条训练片段中，22 条的梯度余弦为负。
 
 | 采样配方 | 验证 MSE ↓ | 测试 MSE ↓ |

@@ -34,6 +34,12 @@ def active(rows, frame):
 
 def load_record(unit):
     r = json.loads((unit / "record.json").read_bytes())
+    ontology_path = unit / "ontology.json"
+    if not ontology_path.is_file():
+        raise ValueError("Canonical ontology export is missing")
+    ontology = json.loads(ontology_path.read_bytes())
+    if ontology.get("episode_id") != r.get("episode_id") or ontology.get("grammar") != "predicate(object, target)":
+        raise ValueError("Canonical ontology does not match the record")
     (track,) = r["tracking"][CAMERA]["tracks"]
     if (
         r["episode_id"] != "ego/egotouch/ep000905"
@@ -63,6 +69,11 @@ def load_record(unit):
             raise ValueError("Publication decisions changed")
     if [o["frame"] for o in track["observations"]] != list(range(82)):
         raise ValueError("Candidate coverage changed")
+    if any(row.get("release") for row in ontology.get("subtasks", [])) or any(
+        row.get("release") for row in ontology.get("motion_cot", [])
+    ):
+        raise ValueError("This camera-only example must not release canonical actions")
+    r["_ontology"] = ontology
     return r
 
 
@@ -72,6 +83,9 @@ class Review:
 
         self.unit = unit.resolve()
         self.r = load_record(self.unit)
+        self.ontology = self.r["_ontology"]
+        self.canonical_tasks = {row["id"]: row for row in self.ontology["subtasks"]}
+        self.canonical_motions = {row["id"]: row for row in self.ontology["motion_cot"]}
         (track,) = self.r["tracking"][CAMERA]["tracks"]
         self.masks = {v["frame"]: v for v in track["observations"]}
         self.font = lru_cache(None)(
@@ -131,32 +145,22 @@ class Review:
         s, m = self.r["subtasks"][i], self.r["motions"][j]
         if s["id"] != m["subtask_id"]:
             raise ValueError("Parent and motion window disagree")
-        stage("子任务", i, s, 145, s["publish"])
-        if s["publish"]:
-            text(752, 190, f"{s['goal']}  /  {s['object']}", 30, OK)
-            text(752, 230, f"完成条件　{s['criterion']}　·　目标帧 F{s['end']}", 22)
-        else:
-            proposal = s["proposal"]
-            text(752, 190, f"候选　{proposal['goal']}  /  {proposal['object']}", 28)
-            text(752, 230, s["issues"][0], 22, NO)
-        rule(260)
+        cs = self.canonical_tasks[s["id"]]
+        stage("子任务", i, s, 145, cs["release"])
+        text(752, 190, cs["surface_form_zh"], 24, OK if cs["release"] else CANDIDATE)
+        text(752, 225, f"{cs['predicate']}({cs['object']}, {cs['target']})", 18, OK if cs["release"] else CANDIDATE)
+        text(752, 250, "候选层　RGB 未确认物体身份、位移轨迹和最终落点", 18, NO)
+        rule(268)
 
-        stage("Motion CoT", j, m, 294, m["publish_semantic"])
-        if m["publish_semantic"]:
-            d = m["semantic"]["description"]
-            text(752, 339, f"左手{d['left']}　·　右手{d['right']}", 26, OK)
-            text(752, 379, f"{d['coordination']}　·　预期{d['effect']}", 22)
-            contact = "　·　画面中可见接触" if d["contact"] == "visible" else ""
-            text(752, 415, d["relation"] + contact, 21, NOTE)
-        elif not s["publish"]:
-            text(752, 340, m["rejection"], 23)
-            text(752, 384, "保留时间区间，动作描述留空", 21, NOTE)
-        else:
-            text(752, 338, "核验记录", 20, NOTE)
-            note = m["rejection"]
-            cut = len(note) if len(note) <= 21 else note.rfind("，", 0, 20) + 1 or 20
-            text(752, 374, note[:cut], 22)
-            text(752, 405, note[cut:], 22)
+        cm = self.canonical_motions[m["id"]]
+        stage("Motion CoT", j, m, 294, cm["release"])
+        grammar = f"{cm['predicate']}({cm['object']}, {cm['target']})"
+        text(752, 339, grammar, 18, OK if cm["release"] else CANDIDATE)
+        text(752, 372, cm["surface_form_zh"], 22, OK if cm["release"] else CANDIDATE)
+        raw = cm.get("raw", {})
+        proposal_line = raw.get("relation") or raw.get("effect") or "模型没有提供可发布的动作证据"
+        text(752, 405, f"模型提议　{proposal_line[:24]}", 18, NOTE)
+        text(752, 435, "仅作候选　物体身份和目标落点未被 RGB 单独证实", 17, NO)
 
         rule(447)
         if n in self.masks:
@@ -182,10 +186,10 @@ class Review:
                 "#b8c7db",
                 "lm" if k == 0 else ("rm" if k == 352 else "mm"),
             )
-        for y, label, ratio, rows, flag in (
-            (604, "子任务", "1 / 3", self.r["subtasks"], "publish"),
-            (646, "动作窗", "2 / 20", self.r["motions"], "publish_semantic"),
-            (688, "掩码", "82 / 353", [], None),
+        for y, label, ratio, rows, flag, canonical in (
+            (604, "子任务", "0 / 3", self.r["subtasks"], "release", self.canonical_tasks),
+            (646, "动作窗", "0 / 20", self.r["motions"], "release", self.canonical_motions),
+            (688, "掩码", "82 / 353", [], None, None),
         ):
             text(32, y, label, 20, "white")
             text(182, y, ratio, 19, TEAL if rows else CANDIDATE, "rm")
@@ -194,7 +198,7 @@ class Review:
                     stop = end if row["end"] == N - 1 else x(row["end"]) - 3
                     draw.rectangle(
                         (x(row["start"]), y - 11, stop, y + 11),
-                        TEAL if row[flag] else GRAY,
+                        TEAL if canonical[row["id"]][flag] else GRAY,
                     )
             else:
                 draw.rectangle((start, y - 7, end, y + 7), "#35455b")

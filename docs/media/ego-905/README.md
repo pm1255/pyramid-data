@@ -1,18 +1,22 @@
 # EgoTouch 905 · 一条第一视角视频的完整自动标注
 
-[下载视频与标注包](https://pm1255.github.io/pyramid-data/media/ego-905/package.zip) · [完整记录](record.json) · [逐字段导出](publication.json) · [八维标签](tags.json) · [源质检](quality.json)
+[下载视频与标注包](https://pm1255.github.io/pyramid-data/media/ego-905/package.zip) · [完整记录](record.json) · [本体动作层](ontology.json) · [逐字段导出](publication.json) · [八维标签](tags.json) · [源质检](quality.json)
 
-EgoTouch 胸前相机，640 × 480，30 Hz，353 帧，约 11.77 秒。原指令为 `Home/put misc items into cabinet`。本次只使用视频和任务文字。**指令描述放置物品，模型核验只保留了收手与柜门关闭。不能据此认定物品已放入柜中。**
+EgoTouch 胸前相机，640 × 480，30 Hz，353 帧，约 11.77 秒。原指令为 `Home/put misc items into cabinet`。本次只使用视频和任务文字。**原始模型记录含状态词“收手”，但公开本体层只发布谓词—对象—目标格式。三个规范化子任务都是候选，均未进入发布层。**
 
 帧号从 0 开始。相邻区间共享端点帧，视频时间为帧号除以 30。打开压缩包内的 `ego.mp4` 即可对照全片播放。
 
 | 原片区间 | 候选子任务 | 自动核验与目标帧 |
 | --- | --- | --- |
-| F0–121 | 放回物品 | 未证实放置，隔离 [F121](goals/s0001/cam_aux_0.jpg) |
-| F121–236 | 收手，完成条件为柜门关闭 | 模型判定通过，保留 [F236](goals/s0002/cam_aux_0.jpg) |
-| F236–352 | 放回物品 | 未证实放置，隔离 [F352](goals/s0003/cam_aux_0.jpg) |
+| F0–121 | 打开柜门 | 候选，RGB 未证实物体身份和结果，隔离 [F121](goals/s0001/cam_aux_0.jpg) |
+| F121–236 | 将杂物移动到柜内 | 候选，缺少对象轨迹与最终落点，隔离 [F236](goals/s0002/cam_aux_0.jpg) |
+| F236–352 | 将杂物放置在柜内 | 候选，缺少放置证据，隔离 [F352](goals/s0003/cam_aux_0.jpg) |
 
-20 个短窗中，F133–152 和 F152–174 保留了 Motion CoT。两段都记录了“左手伸入，右手保持静止”。这些是模型的视觉描述，仍可能判断错误。视觉接触字段不能代替传感器接触事件。没有可用手部或关节轨迹，实测运动和接触事件均为空，四个运动标签保留为未知。本片不参与双手位移预测的训练和抽样。
+20 个短窗中，F133–152 和 F152–174 是原始模型初审通过的 Motion CoT 候选。公开本体层把动作统一写成 `predicate(object, target)`，例如 `move(miscellaneous_items, cabinet_interior)`，中文显示为“将杂物移动到柜内”。两段仍只是 RGB 模型描述，物体身份和落点没有被验证，因此 `ontology.json` 中 `release=false`。F199–221 的局部变化被规范化为 `close(cabinet_door, cabinet)`，同样只保留为候选。视觉接触字段不能代替传感器接触事件。没有可用手部或关节轨迹，实测运动和接触事件均为空，四个运动标签保留为未知。本片不参与双手位移预测的训练和抽样。
+
+## Canonical action schema
+
+`ontology.json` is a derived, backward-compatible layer. `record.json` preserves the exact reviewed model record, while the canonical layer prevents state words such as “收手” from being treated as an action label. Every public action has a predicate, an object, a target, a claim level and a release decision. The default release rule requires the object and target to be grounded by the available evidence. RGB-only descriptions remain candidates when depth, tracking, hand pose or contact sensors are absent.
 
 ## 文件说明
 

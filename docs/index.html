@@ -34,10 +34,60 @@
   <section class="opening" id="abstract">
     <div>
       <h1 data-zh="Pyramid 具身数据平台">Pyramid for embodied data</h1>
-      <div class="entry-links"><a href="ego.html" data-zh="Ego 全片标注 ↗">Full Ego labels ↗</a><a href="#pipeline" data-zh="平台架构 ↓">Platform architecture ↓</a><a href="method.html" data-zh="技术博客 ↗">Technical article ↗</a><a href="#run" data-zh="Linux 部署 ↓">Linux setup ↓</a></div>
+      <div class="entry-links"><a href="#platform-brief" data-zh="从使用者角度看平台 ↓">Platform overview ↓</a><a href="https://github.com/pm1255/pyramid-data/blob/main/guides/user-guide.md" data-zh="使用者指南 ↗">User guide ↗</a><a href="ego.html" data-zh="Ego 全片标注 ↗">Full Ego labels ↗</a><a href="method.html" data-zh="技术博客 ↗">Technical article ↗</a><a href="#run" data-zh="Linux 部署 ↓">Linux setup ↓</a></div>
     </div>
     <div class="summary">
       <p data-zh="把真机、UMI、仿真和第一视角视频转成可追溯的训练样本。Pyramid 对齐时钟和坐标，逐项检查标注依据，再用小规模试训比较数据配比。">Pyramid turns robot logs, UMI tracks, simulation and ego video into traceable examples. It aligns time and coordinates, verifies each label against its evidence and tests sampling recipes.</p>
+    </div>
+  </section>
+  <section id="platform-brief" class="platform-brief" aria-labelledby="brief-title">
+    <div class="brief-kicker"><span data-zh="Pyramid / 使用者入口">Pyramid / user entry point</span><span>v0.1 · Linux · MIT</span></div>
+    <div class="brief-intro">
+      <div><p class="eyebrow" data-zh="先回答三个问题">Three questions before you run it</p><h2 id="brief-title" data-zh="把任何一条具身记录，变成可追溯的训练单元">Turn an embodied recording into a traceable training unit</h2></div>
+      <p data-zh="你提供什么数据？平台会做哪几层处理？每一层怎样证明自己没有把错误悄悄送进训练集？下面先给出输入、输出、参数和验收标准，再进入具体案例。">What do you bring? Which layers run? How does each layer show that an error was not silently passed to training? The input contract, output contract, parameters and acceptance checks come first. The examples follow.</p>
+    </div>
+    <div class="brief-grid">
+      <article class="brief-card"><span class="brief-index">01</span><h3 data-zh="支持四类输入">Four input profiles</h3><p data-zh="真机日志、UMI 轨迹、第一视角 RGB 视频、仿真状态与动作。每类输入有独立的最小字段和质检规则。">Robot logs, UMI tracks, first-person RGB video, and simulation state/action. Each profile has a minimum schema and its own checks.</p><a href="https://github.com/pm1255/pyramid-data/blob/main/guides/data-sources.md" data-zh="查看数据来源和最小字段 ↗">Minimum fields ↗</a></article>
+      <article class="brief-card"><span class="brief-index">02</span><h3 data-zh="七层处理链">Seven processing layers</h3><p data-zh="导入、统一时钟与坐标、本体转换、源质检、自动标注、离散标签和配比评估。每层都保留输入摘要、参数与输出哈希。">Ingest, align time and coordinates, retarget, run source QA, annotate, discretize and evaluate sampling. Every layer keeps parameters and output hashes.</p><a href="#pipeline" data-zh="查看模块图和产物 ↘">Modules and artifacts ↘</a></article>
+      <article class="brief-card"><span class="brief-index">03</span><h3 data-zh="可审计的发布规则">Auditable release rules</h3><p data-zh="源文件通过，不等于语义字段通过。轨迹、深度、框、掩码、骨架和接触都按字段独立放行，缺证据就留空或隔离。">A valid source does not make every semantic field valid. Trajectory, depth, boxes, masks, skeletons and contact are released field by field, with missing evidence kept empty or quarantined.</p><a href="https://github.com/pm1255/pyramid-data/blob/main/guides/format-checks.md" data-zh="查看质检契约 ↗">QA contract ↗</a></article>
+    </div>
+    <div class="brief-columns">
+      <div class="brief-panel">
+        <div class="brief-panel-head"><h3 data-zh="输入路径与数据类型">Input paths and data types</h3><span data-zh="把路径换成你的数据目录">Replace paths with your dataset root</span></div>
+        <div class="input-matrix">
+          <div class="matrix-row matrix-head"><b data-zh="类型">Type</b><b data-zh="最小输入">Minimum input</b><b data-zh="主要输出">Primary output</b></div>
+          <div class="matrix-row"><b>Robot</b><span><code>joints.parquet</code> + timestamps</span><span>normalized trajectory + QA report</span></div>
+          <div class="matrix-row"><b>UMI</b><span><code>video.mp4</code> + hand pose / calibration</span><span>shared coordinate frame + action windows</span></div>
+          <div class="matrix-row"><b>Ego</b><span><code>rgb.mp4</code> + task instruction</span><span>subtasks, Motion CoT, evidence frames</span></div>
+          <div class="matrix-row"><b>Simulation</b><span><code>state.jsonl</code> + action / gripper</span><span>range checks + replay diagnostics</span></div>
+        </div>
+        <p class="matrix-note" data-zh="深度、2D/3D bounding box、SAM 掩码和人类骨架都是可选流。没有原始流或可复现的估计依据时，平台不会用 RGB 画面替代它们。">Depth, 2D/3D bounding boxes, SAM masks and human skeletons are optional streams. Without a source stream or reproducible estimator, RGB is never silently substituted.</p>
+      </div>
+      <div class="brief-panel brief-panel-params">
+        <div class="brief-panel-head"><h3 data-zh="主要参数">Key parameters</h3><a href="https://github.com/pm1255/pyramid-data/blob/main/guides/reference/README.md" data-zh="完整 CLI 手册 ↗">Full CLI manual ↗</a></div>
+        <pre><code>python -m pyramid run \
+  --input umi /data/umi \
+  --input ego /data/ego \
+  --output /data/pyramid/workspace
+
+python -m pyramid annotate --output /data/pyramid/workspace \
+  --config configs/offline.json --source current
+python -m pyramid verify-annotations --output /data/pyramid/workspace
+python -m pyramid analyze --output /data/pyramid/workspace \
+  --seed 42</code></pre>
+        <dl class="param-list"><div><dt data-zh="时间容差">Clock tolerance</dt><dd>±1 frame</dd></div><div><dt data-zh="坐标回算误差">Round-trip pose error</dt><dd>&lt; 1e−4 m</dd></div><div><dt data-zh="字段发布">Field release</dt><dd>evidence-gated</dd></div><div><dt data-zh="人工精标">Manual labels</dt><dd data-zh="不需要">not required</dd></div></dl>
+      </div>
+    </div>
+    <div class="brief-effects">
+      <div class="brief-panel-head"><h3 data-zh="每层处理的可见效果">Visible effect of each layer</h3><span data-zh="不是只展示图，而是展示可验收的结果">Measurable outcomes, not decorative plots</span></div>
+      <div class="effect-grid">
+        <div><b>01 · Ingest</b><strong>1,141</strong><span data-zh="去重后的片段">deduplicated episodes</span></div>
+        <div><b>02 · Align</b><strong>0.037 μm</strong><span data-zh="HiFi 示例最大回算误差">HiFi example max round-trip error</span></div>
+        <div><b>03 · QA</b><strong>11</strong><span data-zh="组格式检查">format checks in the default contract</span></div>
+        <div><b>04 · Annotate</b><strong>0 / 20</strong><span data-zh="EgoTouch 905 进入本体发布层的 Motion CoT">canonical Motion CoT released in EgoTouch 905</span></div>
+        <div><b>05 · Discretize</b><strong>8</strong><span data-zh="独立离散标签维度">discrete label dimensions</span></div>
+        <div><b>06 · Sample</b><strong>904</strong><span data-zh="用于梯度分析的局部余弦">episode gradient cosines inspected</span></div>
+      </div>
     </div>
   </section>
   <section id="cases" aria-labelledby="film-library">
@@ -101,7 +151,7 @@
       <div>
         <p class="eyebrow">EgoTouch　/　905　·　11.77 s</p>
         <h3 data-zh="一段第一视角视频的完整标注">One ego clip, every annotation</h3>
-        <p data-zh="指令要求把杂物放进柜子。3 个子任务中，只有“收手、柜门关闭”通过核验。20 个动作窗保留了 2 条 Motion CoT。放置是否成功仍不确定。">The instruction says to put items away. One of three subtasks and two of twenty motion descriptions survived verification. The door closes, but placement remains uncertain.</p>
+        <p data-zh="本体把片段拆成“打开柜门”“将杂物移动到柜内”“将杂物放置在柜内”。RGB 只观察到局部关门，物体身份、位移和最终落点都没有被证实。20 个动作窗中 2 条保留为模型候选，但进入本体发布层的 Motion CoT 为 0。">The ontology separates “open the cabinet door”, “move miscellaneous items into the cabinet” and “place the items in the cabinet”. RGB shows a local door-closing event, but does not ground the object, its displacement or its final location. Two of twenty Motion CoT windows remain model candidates, while zero enter the canonical release layer.</p>
         <div class="routes"><a href="ego.html" data-zh="逐帧查看 20 个动作窗 ↗">Inspect all 20 windows ↗</a><a href="media/ego-905/package.zip" download data-zh="原片与标注包 ↓">Video + labels ↓</a></div>
       </div>
     </article>

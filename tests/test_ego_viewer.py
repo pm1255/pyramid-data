@@ -35,6 +35,7 @@ def test_public_episode_links():
         assert {
             "media/ego-905/package.zip",
             "media/ego-905/record.json",
+            "media/ego-905/ontology.json",
             "media/ego-905/publication.json",
             "media/ego-905-review.mp4",
             "media/samples/ego.mp4",
@@ -49,13 +50,16 @@ def test_browser_timeline_joins_every_log_and_mask_once():
     global.window = global;
     require('./media/ego-905/data.js');
     require('./ego-model.js');
-    const {record} = window.EGO905;
-    const {tasks, windows, maskAt, at} = egoTimeline(record);
+    const {record, ontology} = window.EGO905;
+    const {tasks, windows, maskAt, at} = egoTimeline(record, ontology);
     assert.equal(tasks.length, 3);
     assert.equal(windows.length, 20);
     assert.deepEqual(tasks.filter(s => s.publish).map(s => s.id), ['s0002']);
     assert.deepEqual(windows.filter(m => m.publish_semantic).map(m => m.id),
                      ['m00009', 'm00010']);
+    assert.equal(tasks.filter(s => s.canonical.release).length, 0);
+    assert.equal(windows.filter(m => m.canonical.release).length, 0);
+    assert.equal(windows.find(m => m.id === 'm00012').canonical.surface_form_zh, '关闭柜门');
     const calls = [...tasks, ...windows].flatMap(s => s.calls);
     assert.equal(calls.length, 81);
     assert.equal(new Set(calls).size, 81);

@@ -85,4 +85,16 @@ BATCH=workspace/runs/EXTERNAL_RUN
 | 机器人实验 | [多机型对照](../arm-study.md) · [深度估计与诊断](../experiments.md) |
 | 数据分析 | [工作台与配方](analysis.md) · [八维离散标签](analysis-tags.md) · [轨迹聚类与去重候选](analysis-trajectory.md) · [梯度、配比和留出实验](analysis-proxy.md) |
 
+## 按使用者任务查阅
+
+| 你要做什么 | 先看哪里 | 输入与主要参数 |
+|---|---|---|
+| 先确认支持哪些数据 | [使用者指南](../user-guide.md) · [数据来源](../data-sources.md) | `robot`、`umi`、`hifi`、`sim`、`ego`，通过 `--input ADAPTER PATH` 指定 |
+| 接入自己的第一视角视频 | [Ego 适配器](ego.md) | MP4 + 可选同名 JSON，`camera_mount`、`task`、`fps`、`timestamps` |
+| 接入 UMI 和统一坐标 | [UMI 适配器](umi.md) · [UMI 准备](../umi-preparation.md) | `manifest.json`、`source.json`，显式 profile、四元数顺序和单位 |
+| 接入真机或仿真 | [真机](robot.md) · [仿真](sim.md) | LeRobot v3/v2.1 的 `meta/`、`data/`、视频和任务索引 |
+| 增加深度、框、SAM 或骨架 | [监督信号与模态](modalities.md) | 显式 `unit`、`layout`、图像尺寸、时间戳和 `sha256` |
+| 跑全流程并查看产物 | [使用者指南](../user-guide.md) | `--output`、`--annotate`、`--config`、`--only`、`--limit` |
+| 复查一条样本 | [自动标注](automatic-annotation.md) | `verify-annotations`、`record.json`、`publication.json` |
+
 [双臂交接的构造样例](examples/handover_example.json)和 [HiFi 轨迹的三段数值测量](examples/hifi_motion_draft.json)用于解释字段。两者都没有通过正式语义发布。后者来自 Simple World Lab / Simple AI 与贡献者的 [HiFi-UMI-2K](https://huggingface.co/datasets/simple-world-lab/HiFi-UMI-2K)，按 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) 提取并舍入统计量。外部数据、上游代码和模型各自遵循原有使用条件。

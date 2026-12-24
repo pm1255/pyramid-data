@@ -11,6 +11,7 @@ from scripts import render_ego_review as film
 
 def test_review_publication_windows():
     data = film.load_record(film.MEDIA / "ego-905")
+    ontology = data["_ontology"]
     tasks = data["subtasks"]
     motions = data["motions"]
     for n in range(353):
@@ -19,7 +20,10 @@ def test_review_publication_windows():
         assert task["id"] == motion["subtask_id"]
         assert task["publish"] == (121 <= n < 236)
         assert motion["publish_semantic"] == (133 <= n < 174)
+        assert not ontology["subtasks"][film.active(tasks, n)]["release"]
+        assert not ontology["motion_cot"][film.active(motions, n)]["release"]
     assert motions[film.active(motions, 152)]["id"] == "m00010"
+    assert ontology["motion_cot"][11]["surface_form_zh"] == "关闭柜门"
 
 
 def test_review_source_poster_and_playhead():
@@ -47,8 +51,8 @@ def test_review_source_poster_and_playhead():
             if n == 144:
                 still = frame.to_ndarray(format="rgb24")
                 assert np.abs(still.astype("i2") - poster).mean() < 4
-                # Two green approval tracks and a yellow, unverified mask track.
-                assert still[604, 820, 1] > 180
-                assert still[646, 685, 1] > 180
+                # Canonical actions are withheld, with a yellow, unverified mask track.
+                assert still[604, 820, 1] < 160
+                assert still[646, 685, 1] < 160
                 assert still[688, 330, 0] > 220
                 assert still[604, 300, 1] < 130

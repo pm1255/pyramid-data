@@ -11,8 +11,8 @@ window.PYRAMID_STAGES = [
       ['Pass and quarantine manifests', '通过清单与隔离清单'], 'quality', 'checks.py'
     ], [
       ['Eligible observations and evidence', '通过源质检的观测与证据'],
-      ['Measure motion windows and independently verify visual goals and Motion CoT. One additional episode had no releasable fields. Two episodes have verified semantics.',
-       '提取运动窗，独立核验视觉子任务与 Motion CoT。另有 1 条片段没有可发布字段。仅 2 条片段具有核验语义。'],
+      ['Measure motion windows and independently review visual goals and Motion CoT. One additional episode had no releasable fields. Two raw model records passed an initial check, while canonical fields remain evidence-gated.',
+       '提取运动窗，独立复核视觉子任务与 Motion CoT。另有 1 条片段没有可发布字段。仅 2 条原始模型记录通过初审，本体字段仍按证据逐项放行。'],
       ['Measurements, subtasks and motion records', '测量、子任务与动作清单'], 'annotation', 'annotation/driver.py'
     ], [
       ['All instructions + accepted measurements', '全部指令与核验通过的运动测量'],
