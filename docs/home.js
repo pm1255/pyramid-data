@@ -411,9 +411,26 @@
     $('next').onclick=()=>read(selected+1);
     plot();
   }
+  function chapterRail() {
+    const rail = document.querySelector('.chapter-rail');
+    if (!rail || !('IntersectionObserver' in window)) return;
+    const links = [...rail.querySelectorAll('a[href^="#"]')];
+    const targets = links.map(link => document.getElementById(link.hash.slice(1))).filter(Boolean);
+    const byId = new Map(links.map(link => [link.hash.slice(1), link]));
+    const observer = new IntersectionObserver(entries => {
+      entries.forEach(entry => {
+        if (entry.isIntersecting) {
+          links.forEach(link => link.removeAttribute('aria-current'));
+          byId.get(entry.target.id)?.setAttribute('aria-current','true');
+        }
+      });
+    }, {rootMargin:'-18% 0px -68% 0px', threshold:0});
+    targets.forEach(target => observer.observe(target));
+  }
   replay();
   transfers();
   gradients();
   samples();
   atlas();
+  chapterRail();
 })();
