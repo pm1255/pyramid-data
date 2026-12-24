@@ -34,7 +34,7 @@
   const mast = document.getElementById('mast');
   mast.innerHTML = brand + '<nav>' +
     item(article || episode ? home('cases') : '#cases', t('Examples','案例')) +
-    item(article || episode ? home('pipeline') : '#pipeline', t('Architecture','平台结构')) +
+    item(article || episode ? home('pipeline') : '#architecture', t('Architecture','平台结构')) +
     item(lab('datasets'),t('Explorer','实验数据')) +
     item(path('method.html'),t('Blog','技术博客')) +
     '</nav><div class="utility">' + item(repo,'GitHub ↗') +
