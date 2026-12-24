@@ -40,6 +40,21 @@
       <p data-zh="把真机、UMI、仿真和第一视角视频转成可追溯的训练样本。Pyramid 对齐时钟和坐标，逐项检查标注依据，再用小规模试训比较数据配比。">Pyramid turns robot logs, UMI tracks, simulation and ego video into traceable examples. It aligns time and coordinates, verifies each label against its evidence and tests sampling recipes.</p>
     </div>
   </section>
+  <section class="article-lede" id="why" aria-labelledby="why-title">
+    <header class="article-lede-head">
+      <p class="eyebrow" data-zh="平台说明　/　从问题开始">Platform note　/　Start with the problem</p>
+      <h2 id="why-title" data-zh="具身数据平台先回答：哪些事实可以被训练？">A data platform should begin with a question: which facts can be trained?</h2>
+    </header>
+    <div class="article-lede-copy">
+      <p data-zh="具身数据并不是一种文件格式。真机日志回答关节和执行器如何变化，UMI 记录手持工具与双手位姿，仿真提供状态和动作的完整记录，第一视角视频则留下环境和任务线索。把这些记录放进同一个训练目录之前，必须先说明它们共同拥有什么、各自缺少什么。否则，一个视频的视觉猜测会被当作接触标签，一条未校准的轨迹会被当作可比较的动作。">Embodied data is not one file format. Robot logs describe joints and actuators, UMI records handheld tools and bimanual poses, simulation exposes state and action, and an ego video leaves visual evidence about an environment and a task. Before these records share a training directory, we need to state what they have in common and what each one cannot establish. A visual guess can otherwise become a contact label, and an uncalibrated trajectory can look comparable to a measured action.</p>
+      <p data-zh="Pyramid 因此把处理拆成三个相互独立的判断。源质检判断文件是否能被可靠读取，字段核验判断某个深度、框、掩码、骨架或动作是否有依据，分析与配比判断样本对当前训练目标是否有帮助。格式转换只负责把时间、单位和坐标写成统一契约，不会替下游补造缺失的事实。这样的分工让一条记录可以保留，也可以只发布其中通过证据门槛的字段。">Pyramid separates three decisions. Source QA asks whether a record can be read reliably. Field verification asks whether a depth value, box, mask, skeleton or action has evidence. Analysis and sampling ask whether the example helps the current training objective. Conversion writes time, units and coordinates into one contract without inventing missing facts. A record may therefore be retained while only its evidence-backed fields are released.</p>
+      <p data-zh="这也是我们不把首页写成结果海报的原因。下面的每个图都放在一段可复核的叙述之后，先说明为什么需要这个模块，再给出输入、判断、产物和限制，最后展示本次样本得到的结果。读者可以从一条 Ego 视频回到原始帧，也可以从配比结果追到梯度、抽样窗和来源清单。平台的好处不只是一组漂亮的可视化，而是让训练数据的每个结论都能找到来处。">This is why the homepage is written as a record of an experiment rather than a results poster. Each figure follows an explanation of why the module exists, what it reads, what it decides, what it writes and where it stops. From an ego clip, a reader can return to the source frames. From a sampling result, the reader can trace the gradient, the window and the source manifest. The benefit is not a collection of attractive plots. It is a training set whose claims can be located and inspected.</p>
+    </div>
+    <aside class="article-lede-note">
+      <p><strong data-zh="如何阅读这页">How to read this page</strong></p>
+      <p data-zh="先看平台契约，再看六个数据集的准入结果。随后按格式转换、源质检、自动标注、离散标签、轨迹分析和数据配比的顺序阅读。深色模块给出可运行入口，浅色章节记录真实样本和失败原因。">Start with the platform contract, then inspect the admission results for six datasets. Continue through conversion, source QA, automatic annotation, discrete labels, trajectory analysis and sampling. The dark module gives runnable entry points. The light chapters record real samples and failure reasons.</p>
+    </aside>
+  </section>
   <section id="platform-brief" class="platform-brief" aria-labelledby="brief-title">
     <div class="brief-kicker"><span data-zh="Pyramid / 使用者入口">Pyramid / user entry point</span><span>v0.1 · Linux · MIT</span></div>
     <div class="brief-intro">
@@ -102,6 +117,7 @@ python -m pyramid analyze --output /data/pyramid/workspace \
       <div><p class="eyebrow" data-zh="系统架构　/　四个工作区">Architecture　/　Four workspaces</p><h2 data-zh="同一条记录，三次独立判断">Three separate decisions</h2></div>
       <p data-zh="源文件是否可用、某个字段能否发布、这个样本是否适合当前训练任务，由三个模块依次判断。本体转换走独立支路。下图展示平台的四个工作区。">The data, annotation and sampling workspaces decide whether to use a recording, release a field and train on a sample. Retargeting runs independently. These are the four workspaces in the local platform.</p>
     </div>
+    <div class="chapter-prose"><p data-zh="系统架构的核心取舍是把不同风险放在不同位置处理。数据工作区负责格式、来源和可读性；标注工作区负责证据与语义；分析工作区负责覆盖、梯度和配比。本体转换不进入这条训练主线，因为合成回放的可信度需要单独验证。">The central architectural choice is to place different risks in different workspaces. The data workspace handles format, provenance and readability. The annotation workspace handles evidence and semantics. The analysis workspace handles coverage, gradients and sampling. Retargeting stays outside the training path because a synthetic replay needs its own validation.</p><p data-zh="模块之间只传递带身份的清单和摘要，而不是一串无法解释的最终分数。这样做的好处是，任何可视化都能回到输入、参数和产物；失败样本也能保留在系统里，成为下一轮质检或补采的依据。">Modules pass manifests and summaries with identities, rather than unexplained final scores. Every visualization can therefore return to its inputs, parameters and artifacts, while failed samples remain available for the next QA or collection round.</p></div>
     <div class="system-map"></div>
     <div class="subhead"><h3 data-zh="十个模块的输入、判断和产物">The ten modules and their outputs</h3>
       <a href="method.html" data-zh="完整技术博客 ↗">Full technical article ↗</a></div>
@@ -112,6 +128,8 @@ python -m pyramid analyze --output /data/pyramid/workspace \
       <div><p class="eyebrow" data-zh="01　/　数据来源">01　/　Sources</p><h2 data-zh="六个数据集，四种采集方式">Six datasets, four capture profiles</h2></div>
       <p data-zh="跨类型批次与 HiFi 分片中有 3 条记录重叠。逐一核对来源、任务、时间戳、位姿和有效位后，保留 1,141 条记录，共 486,731 帧。完整数据集的规模和分布可能不同。">Three HiFi recordings appeared in both inputs. Checking identity, task, timestamps, poses and validity masks left 1,141 unique episodes and 486,731 frames. These counts describe this sample.</p>
     </div>
+    <div class="chapter-prose"><p data-zh="我们先建立来源清单，因为不同采集方式留下的证据范围不同。清单把任务、时间戳、位姿、视频和有效位放在同一个片段身份下，去掉重复记录后再让每类质检读取自己的字段。这样统计出来的片段数不会把一次转换误报成两次采集。">We begin with an inventory because each capture profile leaves a different kind of evidence. The inventory ties task, timestamps, poses, video and validity to one episode identity. We remove duplicates before each profile-specific check reads its fields, so a conversion is not counted as a second recording.</p><p data-zh="本批次留下 1,141 条片段和 486,731 帧。这个数字描述的是当前可复现样本，不代表上游数据集的总规模。后面的通过数会继续变小，因为能被读取并不等于拥有可以发布的监督。">The resulting sample contains 1,141 episodes and 486,731 frames. This is the reproducible sample used here, not the size of the upstream datasets. Later counts become smaller because a readable file does not automatically contain publishable supervision.</p></div>
+
     <div class="table-wrap">
       <table class="sources">
         <thead><tr><th data-zh="数据集">Dataset</th><th data-zh="类型">Profile</th><th data-zh="片段">Episodes</th><th data-zh="通过">Pass</th><th data-zh="检查依据或待复核原因">Checks or reason for review</th></tr></thead>
@@ -132,6 +150,8 @@ python -m pyramid analyze --output /data/pyramid/workspace \
     <div class="chapter-head"><div><p class="eyebrow" data-zh="02　/　格式与坐标">02　/　Format and coordinates</p>
       <h2 data-zh="把双手放进同一坐标系">One origin for both hands</h2></div>
       <p data-zh="如果分别把两只手归零，就会丢掉它们之间的距离。这里把 HiFi 取餐盒片段的初始右手设为原点。切换投影或拖动端点，检查变换前后双手的相对位置。">Zeroing each hand separately erases their separation. We anchor both tracks to the initial right-hand pose in the HiFi microwave take. Switch projections or scrub through measured endpoints.</p></div>
+    <div class="chapter-prose"><p data-zh="坐标转换的目的不是把所有机器人变成同一台机器人，而是让同一条记录内部的比较有明确原点。我们保存工具轴映射、锚点和变换矩阵，并把状态与绝对目标一起变换。双手共享一个参考系后，模型看到的相对距离仍然有物理意义。">Coordinate conversion does not turn every robot into one robot. It gives comparisons within a recording a declared origin. We save the tool-axis mapping, anchor pose and transform, and apply the same transform to state and absolute targets. With both hands in one frame, their relative distance remains physically meaningful.</p><p data-zh="回算误差只能证明写入和读取是可逆的，不能证明传感器本身已经标定。这个区别让我们可以发布 HiFi 的可逆转换，同时把缺少共同原点或工具轴依据的 FastUMI 记录留在复核区。">Round-trip error proves that writing and reading are reversible. It does not prove that a sensor was calibrated. This distinction lets us release the reversible HiFi conversion while keeping FastUMI records without a shared origin or tool-axis evidence in review.</p></div>
+
     <div class="coord-figure"></div>
     <div class="routes"><a href="explorer.html#conversion" data-zh="其他三种数据怎样转换 ↗">Other input profiles ↗</a><a href="method.html#coordinates" data-zh="坐标变换与回算 ↗">Transforms and round trip ↗</a></div>
   </section>
@@ -139,6 +159,8 @@ python -m pyramid analyze --output /data/pyramid/workspace \
     <div class="chapter-head"><div><p class="eyebrow" data-zh="03　/　源质检">03　/　Source checks</p>
       <h2 data-zh="同一套索引，不同的检查项">Different checks for each signal</h2></div>
       <p data-zh="每张图取一个来源的首条记录，沿时间分成 20 段。视频查时钟，UMI 查工具速度和坐标依据，仿真与真机还要查关节和夹爪。各图单独定标，点击查看帧范围和阈值。">Each plot divides the first episode from a source into 20 intervals. We inspect clocks, tool motion, calibration, commands or gripper ranges as appropriate. Scales differ. Open a plot to inspect frame ranges and thresholds.</p></div>
+    <div class="chapter-prose"><p data-zh="源质检先问数据能不能被稳定地读出来，再问数值是否落在声明的单位和范围内。视频需要逐帧解码并检查时间，轨迹需要检查相邻状态、夹爪、单位和坐标依据，仿真还要检查动作与状态的边界。每个失败项都写入报告，原始数值不被静默截断。">Source QA first asks whether data can be read consistently, then whether values respect their declared units and ranges. Video is decoded frame by frame and checked against time. Trajectories are checked for adjacent states, gripper values, units and calibration evidence. Simulation also checks action and state bounds. Each failure is written to a report, and raw values are never silently clipped.</p><p data-zh="这样做的结果是，使用者可以区分“文件损坏”“字段越界”和“证据不足”。它避免把一个统一的通过率当成数据质量，也让后续标注只处理已经知道边界的记录。">The result distinguishes a damaged file, an out-of-range field and insufficient evidence. A single pass rate cannot express those differences. Downstream annotation can then operate on records whose limits are already known.</p></div>
+
     <div class="qa-plot"></div>
     <div class="routes"><a href="https://github.com/pm1255/pyramid-data/blob/main/guides/format-checks.md" data-zh="11 组内置格式检查 ↗">11 built-in format checks ↗</a><a href="https://github.com/pm1255/pyramid-data/blob/main/tests/test_contract.py" data-zh="逐组故障注入测试 ↗">Fault-injection tests ↗</a></div>
   </section>
@@ -146,6 +168,8 @@ python -m pyramid analyze --output /data/pyramid/workspace \
     <div class="chapter-head"><div><p class="eyebrow" data-zh="04　/　自动标注">04　/　Automatic annotation</p>
       <h2 data-zh="从任务目标到短时动作">From a goal to individual motions</h2></div>
       <p data-zh="有轨迹时先量化运动。第一视角视频只有画面和指令时，先用视觉变化切分片段。Qwen3-VL-4B 提议子任务和 Motion CoT，8B 模型换一组证据帧复核。全程无需人工精标。">We measure motion when trajectories are available. For RGB and text alone, visual changes suggest boundaries. Qwen3-VL-4B proposes subtasks and Motion CoT. An 8B model checks new evidence frames. No manual frame labels were used.</p></div>
+    <div class="chapter-prose"><p data-zh="纯视频标注的难点在于画面能显示变化，却未必能证明对象关系。我们让模型提出子任务和 Motion CoT，再用另一组证据帧复核边界、谓词、对象、目标和结束条件。自动化负责扩大覆盖，证据门槛负责阻止视觉猜测进入正式字段。">The difficulty of ego annotation is that a video can show change without proving an object relation. One model proposes subtasks and Motion CoT, and another evidence view checks boundaries, predicates, objects, targets and completion conditions. Automation expands coverage. Evidence gates keep visual guesses out of canonical fields.</p><p data-zh="EgoTouch 905 的 20 个动作窗中只有 2 条仍是候选，正式发布层为 0。这个结果看起来保守，却明确告诉使用者这段视频可以用于边界研究和视觉候选分析，暂时不能作为对象级动作真值。">Only two of the twenty EgoTouch 905 windows remain candidates, and zero enter the canonical release layer. That conservative result is useful. It says the clip can support boundary research and visual candidate analysis, while it cannot yet serve as object-level action truth.</p></div>
+
     <article class="ego-demo" id="ego-demo">
       <video controls playsinline muted preload="none" width="1280" height="720" src="media/ego-905-review.mp4" poster="media/ego-905-review.jpg" aria-label="EgoTouch 905 · 353 frames · 中文标注回放"></video>
       <div>
@@ -160,6 +184,7 @@ python -m pyramid analyze --output /data/pyramid/workspace \
   </section>
   <section class="chapter" id="embodiment" aria-labelledby="replays">
     <p class="eyebrow" data-zh="05　/　本体转换 · 独立实验">05　/　Embodiment transfer · Separate study</p>
+    <div class="chapter-prose"><p data-zh="本体转换回答的是另一个问题：同一段人类手部运动映射到不同机械臂后，几何回放会怎样变化。它不是把仿真画面当成真机成功的证明，所以转换、轨迹误差和接触事件被保存在独立实验区，训练权重设为零。">Retargeting asks a separate question. How does the same human hand motion change when mapped to different robot arms? A geometric replay is not proof of successful physical execution. Conversion, trajectory error and contact events therefore remain in a separate study with zero training weight.</p><p data-zh="这层隔离仍然有价值。Panda、UR5e 和 iiwa 的误差曲线可以暴露关节限制、目标不可达和接触风险，帮助我们决定下一轮需要实机验证哪些片段，而不会把合成回放误写成动作标签。">The isolation still has value. Error curves for Panda, UR5e and iiwa expose joint limits, unreachable targets and contact risk. They guide the next physical validation round without turning a synthetic replay into an action label.</p></div>
     <div class="film-head">
       <h2 id="replays" data-zh="同一段第一视角视频，三种双臂回放">One ego recording, three bimanual replays</h2>
       <div id="angles" class="choices" role="group" aria-labelledby="replays">
@@ -210,6 +235,8 @@ python -m pyramid analyze --output /data/pyramid/workspace \
   <section class="chapter" id="facets">
     <div class="chapter-head"><div><p class="eyebrow" data-zh="06　/　离散标签">06　/　Discrete labels</p><h2 data-zh="任务意图和实际运动分开记录">Intent and motion at two time scales</h2></div>
       <p data-zh="HiFi A 指令说「取出」，测量却显示同一段里有多个方向。整段最常见的方向是 +X，右手伸入时是 −Z。选择下方任一维度，查看它在语料中的分布和缺失率。">“Take out” describes intent. The most frequent direction in HiFi A is +X, but the reach points along −Z. Select any of the eight dimensions to see the distribution and missing evidence.</p></div>
+    <div class="chapter-prose"><p data-zh="离散标签把任务意图和实际运动分开记录。任务词可以说明“取出”，实测方向却可能是 −Z，手的活动侧和夹爪变化也可能与文字不同。如果只按任务名配比，这些差异会在统计中消失。">Discrete labels record intent and measured motion separately. A task word may say “take out” while the measured direction is −Z, and the active hand or gripper change may differ from the instruction. Sampling by task name alone would hide these differences.</p><p data-zh="我们保留词语来源、运动窗位置和缺失状态，再把它们汇总成八个可检查的维度。这样标签可以用来发现覆盖缺口，也可以成为配比条件，而不会冒充比原始证据更精确的语义真值。">We retain word provenance, window position and missingness before summarizing them into eight inspectable dimensions. The labels expose coverage gaps and can condition sampling without pretending to be more precise semantic truth than the source evidence.</p></div>
+
     <div class="facet-figure"></div>
     <div class="routes"><a href="explorer.html#tags" data-zh="完整直方图与交叉统计 ↗">Full distributions and cross-tabs ↗</a><a href="explorer.html#tagCode" data-zh="可运行的打标代码 ↗">Run the tagger ↗</a></div>
   </section>
@@ -219,6 +246,8 @@ python -m pyramid analyze --output /data/pyramid/workspace \
         <h2 data-zh="同一技能的轨迹差异">Different motions for the same skill</h2></div>
       <p data-zh="1,130 条双手轨迹，每条一个点。试着选「取出」，看看相同指令意图下的运动差异。切换到梯度视图，检查哪些训练样本与验证目标方向相反。">One point for each of 1,130 bimanual tracks. Filter by “Take out” to see variation within that skill. Switch to gradients to locate training episodes that disagree with the validation objective.</p>
     </div>
+    <div class="chapter-prose"><p data-zh="聚类和梯度图的用途是发现需要回查的样本关系。聚类展示运动轨迹的形状，梯度视图展示它们在当前预测目标下的局部方向。二维投影只是一种索引，不能单独证明重复、相似或质量。">Clustering and gradient views are tools for finding relationships that need review. Clusters show trajectory shape. Gradients show local direction under the current prediction objective. A two-dimensional projection is an index, not proof of duplication, similarity or quality.</p><p data-zh="我们只在训练集拟合特征，再把验证集方向带入比较。使用者可以从一个点回到片段、动作窗和来源清单，检查它是独立样本、同源副本还是一个值得补采的运动模式。">We fit features on the training split and bring the validation direction into the comparison. A selected point can be traced back to its episode, motion window and source manifest to determine whether it is independent, related or a motion pattern worth collecting.</p></div>
+
     <div id="map-tools"><div class="choices" id="coloring"><button aria-pressed="true" data-zh="轨迹簇">Cluster</button><button aria-pressed="false" data-zh="数据划分">Split</button><button aria-pressed="false" data-zh="梯度方向">Gradient</button></div>
       <select id="skill"></select>
     </div>
@@ -240,6 +269,8 @@ python -m pyramid analyze --output /data/pyramid/workspace \
   <section class="chapter" id="alignment-score">
     <div class="chapter-head"><div><p class="eyebrow" data-zh="08　/　样本梯度">08　/　Episode gradients</p><h2 data-zh="从梯度方向追溯到样本">Which episodes disagree?</h2></div>
       <p data-zh="均匀预热 40 步，在同一组模型参数上计算每条训练轨迹与验证集的梯度余弦。下面的 904 个值来自下一窗位移预测器。余弦为负只说明当前更新方向存在分歧，不能用来判定数据质量。">After 40 warm-up steps, we compare each training episode’s gradient with the validation gradient at the same model state. These 904 cosines describe local agreement on next-window prediction. A negative value alone cannot identify bad data.</p></div>
+    <div class="chapter-prose"><p data-zh="样本梯度把“这个片段是否有用”改写成一个依赖模型状态的问题。我们在同一组参数上比较训练片段与验证集的局部梯度余弦，因此它能提示方向分歧，却不能独立判定数据质量。">Episode gradients make usefulness conditional on a model state. We compare each training episode with the validation gradient at the same parameters. The cosine can flag directional disagreement, but it cannot determine data quality on its own.</p><p data-zh="把这个限制写在页面上很重要。梯度结果适合和来源、标签、聚类及留出误差一起决定下一轮采样，不适合直接删除负余弦样本。">The limitation matters. Gradient evidence is useful alongside provenance, labels, clusters and held-out error when planning the next sample. It is not a deletion rule for negative-cosine episodes.</p></div>
+
     <div id="gradient-plot"></div>
   </section>
   <section class="chapter finale" id="study">
@@ -248,6 +279,8 @@ python -m pyramid analyze --output /data/pyramid/workspace \
         <h2 data-zh="四种配方的验证与留出结果">Four sampling recipes under test</h2></div>
       <p data-zh="联合配方在五次验证中赢了四次。留出测试中，下一运动窗位移预测的均方误差从 35.4241 增至 35.4429 cm²。现有证据不足以支持替换均匀采样，也不能推断真机成功率。">The combined sampler won four of five validation runs. Held-out mean squared error for next-window displacement rose from 35.4241 to 35.4429 cm². We retain uniform sampling as the reference. This experiment cannot establish robot success rates.</p>
     </div>
+    <div class="chapter-prose"><p data-zh="数据配比是最后一个反馈环节。我们比较四种抽样配方，把验证表现和留出表现分开记录，再把结果回写到采集建议。联合配方五次验证中四次领先，但留出误差没有改善，因此均匀采样仍保留为参考。">Sampling closes the feedback loop. We compare four recipes, record validation and held-out behavior separately, and write the result back into collection advice. The combined recipe led in four of five validation runs, yet held-out error did not improve. Uniform sampling remains the reference.</p><p data-zh="这个结论的好处是可复验且可修正。下一轮先增加不同设备上的独立样本，再重新计算梯度和留出误差，而不是把一次小实验当成全局数据权重。">The conclusion is reproducible and revisable. We first collect independent examples on different devices, then recompute gradients and held-out error instead of treating one small experiment as a global weighting rule.</p></div>
+
     <div class="mix-figure"></div>
     <div id="feedback-loop" class="takeaway">
       <h3 data-zh="下一轮补采什么？">What should we collect next?</h3>
@@ -263,6 +296,8 @@ python -m pyramid analyze --output /data/pyramid/workspace \
   <section id="run" class="chapter">
     <div class="chapter-head"><div><p class="eyebrow" data-zh="开源代码　/　Linux 服务器">Open source　/　Linux server</p><h2 data-zh="在服务器上运行四个工作区">Run the four workspaces</h2></div>
     <p data-zh="在 Linux 服务器上用 Python 3.12 安装依赖，运行下方 CPU 示例。它会生成 13 条合成轨迹，故意在其中一条加入 35 厘米的位置跳变，供你检查它如何被隔离。视觉推理和机器人回放另需视频、模型与相应环境。">Install Python 3.12 on Linux and try the CPU demo. It generates 13 synthetic trajectories with a deliberate 35 cm jump in one. Inspect why the platform quarantines that episode. Vision and robot replays need separate models, environments and recordings.</p></div>
+    <div class="chapter-prose"><p data-zh="最后把这些判断变成服务器上可运行的命令。CPU 示例故意制造一条 35 厘米的位置跳变，让使用者看到文件如何写入、质检如何报告、异常如何隔离。真实视觉标注和机械臂回放需要额外模型与硬件环境，页面会明确列出这部分依赖。">The final section turns the decisions into commands that run on a server. The CPU demo deliberately creates a 35 cm position jump so a user can see how data is written, how QA reports it and how the episode is quarantined. Real visual annotation and robot replay need additional models and hardware, and those dependencies are stated explicitly.</p><p data-zh="从目录、运行日志和输出哈希可以重建本页的每个结果。Linux 路径、参数和产物都公开在仓库中，平台因此可以被复用、质疑和扩展，而不是只能观看。">The directory, run log and output hashes are enough to rebuild each result on this page. Linux paths, parameters and artifacts are public in the repository, so the platform can be reused, challenged and extended instead of merely viewed.</p></div>
+
     <pre class="run-block"><code>git clone https://github.com/pm1255/pyramid-data.git
 cd pyramid-data
 python3.12 -m venv .venv

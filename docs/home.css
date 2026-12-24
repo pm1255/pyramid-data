@@ -206,3 +206,25 @@ a.minor{color:var(--link);display:inline-block;margin-top:7px}
  .home main{box-shadow:none}.opening{padding-inline:5%}
  .platform-brief{padding-inline:5%}.brief-grid{grid-template-columns:1fr}.brief-card{min-height:auto}.matrix-row{grid-template-columns:.55fr 1fr}.matrix-row span:last-child{grid-column:2}.matrix-head b:last-child{display:none}.effect-grid{grid-template-columns:repeat(2,1fr)}
 }
+
+/* The homepage reads as a technical article before it becomes an interactive lab. */
+.article-lede{padding:clamp(58px,7vw,100px) 9% clamp(48px,6vw,86px);background:#fff;color:#161a1f;border-bottom:1px solid #d8dde4}
+.article-lede-head{max-width:1080px;margin:0 auto 34px;display:grid;grid-template-columns:.85fr 1.55fr;gap:8%;align-items:start}
+.article-lede-head h2{font-size:clamp(34px,4vw,55px);line-height:1.2}
+.article-lede-copy{max-width:900px;margin:auto;font-size:18px;line-height:1.86;color:#3d444c}
+.article-lede-copy p{margin:0 0 1.35em}
+.article-lede-copy p:first-child{max-width:850px;font-size:21px;line-height:1.78;color:#252b32}
+.article-lede-note{max-width:1080px;margin:18px auto 0;padding:18px 22px;border-left:3px solid #1c56bd;background:#f3f6fb;color:#4c5662;font-size:15px;line-height:1.75}
+.article-lede-note p{margin:0}
+.article-lede-note p+p{margin-top:4px}
+.chapter-prose{max-width:900px;margin:-12px 0 38px;font-size:17px;line-height:1.82;color:#3f4852}
+.chapter-prose p{margin:0 0 1.2em}
+.chapter-prose p:first-child{color:#262d35}
+@media(max-width:780px){
+ .article-lede{padding-inline:5%}
+ .article-lede-head,.article-lede-copy,.chapter-prose{display:block}
+ .article-lede-head h2{font-size:34px;margin-top:8px}
+ .article-lede-copy{font-size:17px;line-height:1.78}
+ .article-lede-copy p:first-child{font-size:19px}
+ .chapter-prose{font-size:16px;line-height:1.76;margin-bottom:28px}
+}
