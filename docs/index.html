@@ -9,7 +9,7 @@
 <link rel="icon" href="mark.svg">
 <link rel="stylesheet" href="publication.css">
 <link rel="stylesheet" href="home.css?v=8">
-<script src="publication.js?v=7" defer></script>
+<script src="publication.js?v=8" defer></script>
 
 <link rel="stylesheet" href="platform.css">
 <link rel="stylesheet" href="annotation-figure.css">
@@ -25,10 +25,23 @@
 <script src="mixing.js" defer></script>
 
 <script src="map-data.js" defer></script>
-<script src="home.js?v=7" defer></script>
+<script src="home.js?v=8" defer></script>
 </head>
 <body class="home">
 <header id="mast"></header>
+<nav class="chapter-rail" aria-label="Pyramid reading path">
+  <p data-zh="阅读路径">Reading path</p>
+  <a href="#why"><span>00</span><b data-zh="问题与边界">Question</b></a>
+  <a href="#platform-brief"><span>01</span><b data-zh="运行契约">Contract</b></a>
+  <a href="#architecture"><span>02</span><b data-zh="总体架构">Architecture</b></a>
+  <a href="#cases"><span>03</span><b data-zh="真实案例">Cases</b></a>
+  <a href="#pipeline"><span>04</span><b data-zh="模块与产物">Modules</b></a>
+  <a href="#supervision"><span>05</span><b data-zh="标注与检查">Annotation</b></a>
+  <a href="#facets"><span>06</span><b data-zh="离散标签">Tags</b></a>
+  <a href="#atlas"><span>07</span><b data-zh="轨迹分析">Trajectories</b></a>
+  <a href="#study"><span>08</span><b data-zh="配比反馈">Sampling</b></a>
+  <a href="#run"><span>09</span><b data-zh="服务器运行">Run</b></a>
+</nav>
 <main>
 
   <section class="opening" id="abstract">
@@ -43,12 +56,12 @@
   <section class="article-lede" id="why" aria-labelledby="why-title">
     <header class="article-lede-head">
       <p class="eyebrow" data-zh="平台说明　/　从问题开始">Platform note　/　Start with the problem</p>
-      <h2 id="why-title" data-zh="具身数据平台先回答：哪些事实可以被训练？">A data platform should begin with a question: which facts can be trained?</h2>
+      <h2 id="why-title" data-zh="先定义可观测量，再决定哪些监督可以进入训练">Define the observations before choosing the supervision</h2>
     </header>
     <div class="article-lede-copy">
-      <p data-zh="具身数据并不是一种文件格式。真机日志回答关节和执行器如何变化，UMI 记录手持工具与双手位姿，仿真提供状态和动作的完整记录，第一视角视频则留下环境和任务线索。把这些记录放进同一个训练目录之前，必须先说明它们共同拥有什么、各自缺少什么。否则，一个视频的视觉猜测会被当作接触标签，一条未校准的轨迹会被当作可比较的动作。">Embodied data is not one file format. Robot logs describe joints and actuators, UMI records handheld tools and bimanual poses, simulation exposes state and action, and an ego video leaves visual evidence about an environment and a task. Before these records share a training directory, we need to state what they have in common and what each one cannot establish. A visual guess can otherwise become a contact label, and an uncalibrated trajectory can look comparable to a measured action.</p>
-      <p data-zh="Pyramid 因此把处理拆成三个相互独立的判断。源质检判断文件是否能被可靠读取，字段核验判断某个深度、框、掩码、骨架或动作是否有依据，分析与配比判断样本对当前训练目标是否有帮助。格式转换只负责把时间、单位和坐标写成统一契约，不会替下游补造缺失的事实。这样的分工让一条记录可以保留，也可以只发布其中通过证据门槛的字段。">Pyramid separates three decisions. Source QA asks whether a record can be read reliably. Field verification asks whether a depth value, box, mask, skeleton or action has evidence. Analysis and sampling ask whether the example helps the current training objective. Conversion writes time, units and coordinates into one contract without inventing missing facts. A record may therefore be retained while only its evidence-backed fields are released.</p>
-      <p data-zh="这也是我们不把首页写成结果海报的原因。下面的每个图都放在一段可复核的叙述之后，先说明为什么需要这个模块，再给出输入、判断、产物和限制，最后展示本次样本得到的结果。读者可以从一条 Ego 视频回到原始帧，也可以从配比结果追到梯度、抽样窗和来源清单。平台的好处不只是一组漂亮的可视化，而是让训练数据的每个结论都能找到来处。">This is why the homepage is written as a record of an experiment rather than a results poster. Each figure follows an explanation of why the module exists, what it reads, what it decides, what it writes and where it stops. From an ego clip, a reader can return to the source frames. From a sampling result, the reader can trace the gradient, the window and the source manifest. The benefit is not a collection of attractive plots. It is a training set whose claims can be located and inspected.</p>
+      <p data-zh="具身学习的训练记录来自多种采集链路。机器人控制器记录关节和夹爪，UMI 记录工具位姿与双手运动，仿真环境提供状态与动作，第一视角相机记录场景和任务线索。它们的时间基准、坐标定义和可观测量并不相同。平台首先建立统一的片段契约，明确哪些字段由采集系统直接提供，哪些字段由模型估计，以及每个字段凭什么进入训练清单。">Training records for embodied learning come from several capture pipelines. Robot controllers record joints and grippers, UMI records tool poses and bimanual motion, simulation exposes state and action, and an ego camera records scene and task cues. Their clocks, coordinate definitions and observable quantities are different. The platform therefore starts with an episode contract that records which fields come from the capture system, which are estimated, and what evidence permits each field to enter a training manifest.</p>
+      <p data-zh="Pyramid 因此把处理拆成三个相互独立的判断。源质检判断记录能否被稳定读取，字段核验判断深度图、2D/3D 边界框、分割掩码、人体与手部骨架、手部关键点或动作轨迹是否有依据，分析与配比判断样本对当前训练目标是否有帮助。格式转换只负责把时间、单位和坐标写成统一契约，不会替下游补造缺失的事实。这样的分工允许保留整条记录，同时只发布通过证据门槛的字段。">Pyramid separates three decisions. Source QA asks whether a record can be read consistently. Field verification asks whether depth maps, 2D/3D bounding boxes, segmentation masks, human and hand skeletons, hand keypoints or action trajectories have evidence. Analysis and sampling ask whether the example helps the current training objective. Conversion writes time, units and coordinates into one contract without inventing missing facts. The record can be retained while only evidence-backed fields are released.</p>
+      <p data-zh="因此，本页按实验记录组织。每个模块先给出数据来源与处理目的，再列出判断规则、输出产物和适用边界，随后展示本批次的观测结果。Ego 视频的语义字段可以回溯到证据帧，数据配比结果可以回溯到梯度、抽样窗和来源清单。这样，训练清单中的每个字段都有明确的生成路径和审计边界。">The page is therefore organized as an experiment record. Each module states its data source and purpose, then lists its decision rule, artifact and scope before showing observations from this batch. Semantic fields in an ego clip can be traced to evidence frames, while sampling results can be traced to gradients, windows and the source manifest. Every field in the training manifest consequently has an explicit generation path and audit boundary.</p>
     </div>
     <aside class="article-lede-note">
       <p><strong data-zh="如何阅读这页">How to read this page</strong></p>
@@ -58,12 +71,12 @@
   <section id="platform-brief" class="platform-brief" aria-labelledby="brief-title">
     <div class="brief-kicker"><span data-zh="Pyramid / 使用者入口">Pyramid / user entry point</span><span>v0.1 · Linux · MIT</span></div>
     <div class="brief-intro">
-      <div><p class="eyebrow" data-zh="先回答三个问题">Three questions before you run it</p><h2 id="brief-title" data-zh="把任何一条具身记录，变成可追溯的训练单元">Turn an embodied recording into a traceable training unit</h2></div>
-      <p data-zh="你提供什么数据？平台会做哪几层处理？每一层怎样证明自己没有把错误悄悄送进训练集？下面先给出输入、输出、参数和验收标准，再进入具体案例。">What do you bring? Which layers run? How does each layer show that an error was not silently passed to training? The input contract, output contract, parameters and acceptance checks come first. The examples follow.</p>
+      <div><p class="eyebrow" data-zh="运行前的接口约定">Interface contract before execution</p><h2 id="brief-title" data-zh="从原始记录到可追溯的训练单元">From a raw recording to a traceable training unit</h2></div>
+      <p data-zh="你提供什么数据？平台会做哪几层处理？每一层如何给出可复核的准入与隔离依据？下面先给出输入、输出、参数和验收标准，再进入具体案例。">What do you bring? Which layers run? What evidence supports admission or quarantine at each layer? The input contract, output contract, parameters and acceptance checks come first. The examples follow.</p>
     </div>
     <div class="brief-grid">
       <article class="brief-card"><span class="brief-index">01</span><h3 data-zh="支持四类输入">Four input profiles</h3><p data-zh="真机日志、UMI 轨迹、第一视角 RGB 视频、仿真状态与动作。每类输入有独立的最小字段和质检规则。">Robot logs, UMI tracks, first-person RGB video, and simulation state/action. Each profile has a minimum schema and its own checks.</p><a href="https://github.com/pm1255/pyramid-data/blob/main/guides/data-sources.md" data-zh="查看数据来源和最小字段 ↗">Minimum fields ↗</a></article>
-      <article class="brief-card"><span class="brief-index">02</span><h3 data-zh="七层处理链">Seven processing layers</h3><p data-zh="导入、统一时钟与坐标、本体转换、源质检、自动标注、离散标签和配比评估。每层都保留输入摘要、参数与输出哈希。">Ingest, align time and coordinates, retarget, run source QA, annotate, discretize and evaluate sampling. Every layer keeps parameters and output hashes.</p><a href="#pipeline" data-zh="查看模块图和产物 ↘">Modules and artifacts ↘</a></article>
+      <article class="brief-card"><span class="brief-index">02</span><h3 data-zh="七层主链，十个模块">Seven stages, ten modules</h3><p data-zh="导入、统一时钟与坐标、本体转换、源质检、自动标注、离散标签和配比评估构成主链，内部拆成十个可独立复核的模块。每层都保留输入摘要、参数与输出哈希。">Ingest, align time and coordinates, retarget, run source QA, annotate, discretize and evaluate sampling form the main chain. Internally it is split into ten independently auditable modules with input summaries, parameters and output hashes.</p><a href="#pipeline" data-zh="查看模块图和产物 ↘">Modules and artifacts ↘</a></article>
       <article class="brief-card"><span class="brief-index">03</span><h3 data-zh="可审计的发布规则">Auditable release rules</h3><p data-zh="源文件通过，不等于语义字段通过。轨迹、深度、框、掩码、骨架和接触都按字段独立放行，缺证据就留空或隔离。">A valid source does not make every semantic field valid. Trajectory, depth, boxes, masks, skeletons and contact are released field by field, with missing evidence kept empty or quarantined.</p><a href="https://github.com/pm1255/pyramid-data/blob/main/guides/format-checks.md" data-zh="查看质检契约 ↗">QA contract ↗</a></article>
     </div>
     <div class="brief-columns">
@@ -94,7 +107,7 @@ python -m pyramid analyze --output /data/pyramid/workspace \
       </div>
     </div>
     <div class="brief-effects">
-      <div class="brief-panel-head"><h3 data-zh="每层处理的可见效果">Visible effect of each layer</h3><span data-zh="不是只展示图，而是展示可验收的结果">Measurable outcomes, not decorative plots</span></div>
+      <div class="brief-panel-head"><h3 data-zh="每层的验收结果">Acceptance result by layer</h3><span data-zh="指标、状态与可回溯产物">Metrics, status and traceable artifacts</span></div>
       <div class="effect-grid">
         <div><b>01 · Ingest</b><strong>1,141</strong><span data-zh="去重后的片段">deduplicated episodes</span></div>
         <div><b>02 · Align</b><strong>0.037 μm</strong><span data-zh="HiFi 示例最大回算误差">HiFi example max round-trip error</span></div>
@@ -103,6 +116,20 @@ python -m pyramid analyze --output /data/pyramid/workspace \
         <div><b>05 · Discretize</b><strong>8</strong><span data-zh="独立离散标签维度">discrete label dimensions</span></div>
         <div><b>06 · Sample</b><strong>904</strong><span data-zh="用于梯度分析的局部余弦">episode gradient cosines inspected</span></div>
       </div>
+    </div>
+  </section>
+  <section class="architecture-overview" id="architecture" aria-labelledby="architecture-title">
+    <div class="architecture-lead">
+      <div>
+        <p class="eyebrow" data-zh="平台架构　/　从采集到发布">Platform architecture / capture to release</p>
+        <h2 id="architecture-title" data-zh="四类采集输入，三条证据工作区，一条独立回放支路">Four capture profiles, three evidence workspaces and one separate replay branch</h2>
+      </div>
+      <p data-zh="架构图中的箭头表示数据依赖。输入先进入适配器和统一 Episode，再由格式转换、源质检、自动标注、离散标签、轨迹分析和配比模块逐层写入结果。每一层都有自己的状态和产物，Ego2Robot 回放不会把合成关节数据写回主训练清单。">Arrows in this diagram represent data dependencies. Inputs enter adapters and a common Episode, then pass through conversion, source QA, automatic annotation, discrete labels, trajectory analysis and sampling. Each layer has its own status and artifacts. The Ego2Robot replay does not write synthetic joints back into the main training manifest.</p>
+    </div>
+    <div class="architecture-frame"><div class="system-map"></div></div>
+    <div class="architecture-foot">
+      <p data-zh="阅读方式。左侧是采集层，中央是可复用的数据与证据工作区，右侧是面向训练的分析输出。图中的数字是当前研究批次的片段数，不是上游数据集的总规模。">How to read it. The left side is the capture layer, the centre contains reusable data and evidence workspaces, and the right side contains training-oriented analysis. Counts refer to the current study batch, not the size of the upstream datasets.</p>
+      <a href="#pipeline" data-zh="查看十个模块的输入、判断和产物 ↘">Inspect the ten modules and their artifacts ↘</a>
     </div>
   </section>
   <section id="cases" aria-labelledby="film-library">
@@ -115,10 +142,9 @@ python -m pyramid analyze --output /data/pyramid/workspace \
   <section class="chapter" id="pipeline">
     <div class="chapter-head">
       <div><p class="eyebrow" data-zh="系统架构　/　四个工作区">Architecture　/　Four workspaces</p><h2 data-zh="同一条记录，三次独立判断">Three separate decisions</h2></div>
-      <p data-zh="源文件是否可用、某个字段能否发布、这个样本是否适合当前训练任务，由三个模块依次判断。本体转换走独立支路。下图展示平台的四个工作区。">The data, annotation and sampling workspaces decide whether to use a recording, release a field and train on a sample. Retargeting runs independently. These are the four workspaces in the local platform.</p>
+      <p data-zh="源文件是否可用、某个字段能否发布、这个样本是否适合当前训练任务，由三个模块依次判断。本体转换走独立支路。上方架构图展示四个工作区，本节列出每个模块的输入、判断和产物。">The data, annotation and sampling workspaces decide whether to use a recording, release a field and train on a sample. Retargeting runs independently. The architecture map above shows the four workspaces, followed here by each module's inputs, decisions and artifacts.</p>
     </div>
     <div class="chapter-prose"><p data-zh="系统架构的核心取舍是把不同风险放在不同位置处理。数据工作区负责格式、来源和可读性；标注工作区负责证据与语义；分析工作区负责覆盖、梯度和配比。本体转换不进入这条训练主线，因为合成回放的可信度需要单独验证。">The central architectural choice is to place different risks in different workspaces. The data workspace handles format, provenance and readability. The annotation workspace handles evidence and semantics. The analysis workspace handles coverage, gradients and sampling. Retargeting stays outside the training path because a synthetic replay needs its own validation.</p><p data-zh="模块之间只传递带身份的清单和摘要，而不是一串无法解释的最终分数。这样做的好处是，任何可视化都能回到输入、参数和产物；失败样本也能保留在系统里，成为下一轮质检或补采的依据。">Modules pass manifests and summaries with identities, rather than unexplained final scores. Every visualization can therefore return to its inputs, parameters and artifacts, while failed samples remain available for the next QA or collection round.</p></div>
-    <div class="system-map"></div>
     <div class="subhead"><h3 data-zh="十个模块的输入、判断和产物">The ten modules and their outputs</h3>
       <a href="method.html" data-zh="完整技术博客 ↗">Full technical article ↗</a></div>
     <div class="module-list"></div>
@@ -148,7 +174,7 @@ python -m pyramid analyze --output /data/pyramid/workspace \
   </section>
   <section class="chapter" id="align">
     <div class="chapter-head"><div><p class="eyebrow" data-zh="02　/　格式与坐标">02　/　Format and coordinates</p>
-      <h2 data-zh="把双手放进同一坐标系">One origin for both hands</h2></div>
+      <h2 data-zh="为双手建立片段级公共坐标架">A shared episode frame for both hands</h2></div>
       <p data-zh="如果分别把两只手归零，就会丢掉它们之间的距离。这里把 HiFi 取餐盒片段的初始右手设为原点。切换投影或拖动端点，检查变换前后双手的相对位置。">Zeroing each hand separately erases their separation. We anchor both tracks to the initial right-hand pose in the HiFi microwave take. Switch projections or scrub through measured endpoints.</p></div>
     <div class="chapter-prose"><p data-zh="坐标转换的目的不是把所有机器人变成同一台机器人，而是让同一条记录内部的比较有明确原点。我们保存工具轴映射、锚点和变换矩阵，并把状态与绝对目标一起变换。双手共享一个参考系后，模型看到的相对距离仍然有物理意义。">Coordinate conversion does not turn every robot into one robot. It gives comparisons within a recording a declared origin. We save the tool-axis mapping, anchor pose and transform, and apply the same transform to state and absolute targets. With both hands in one frame, their relative distance remains physically meaningful.</p><p data-zh="回算误差只能证明写入和读取是可逆的，不能证明传感器本身已经标定。这个区别让我们可以发布 HiFi 的可逆转换，同时把缺少共同原点或工具轴依据的 FastUMI 记录留在复核区。">Round-trip error proves that writing and reading are reversible. It does not prove that a sensor was calibrated. This distinction lets us release the reversible HiFi conversion while keeping FastUMI records without a shared origin or tool-axis evidence in review.</p></div>
 
@@ -168,8 +194,39 @@ python -m pyramid analyze --output /data/pyramid/workspace \
     <div class="chapter-head"><div><p class="eyebrow" data-zh="04　/　自动标注">04　/　Automatic annotation</p>
       <h2 data-zh="从任务目标到短时动作">From a goal to individual motions</h2></div>
       <p data-zh="有轨迹时先量化运动。第一视角视频只有画面和指令时，先用视觉变化切分片段。Qwen3-VL-4B 提议子任务和 Motion CoT，8B 模型换一组证据帧复核。全程无需人工精标。">We measure motion when trajectories are available. For RGB and text alone, visual changes suggest boundaries. Qwen3-VL-4B proposes subtasks and Motion CoT. An 8B model checks new evidence frames. No manual frame labels were used.</p></div>
-    <div class="chapter-prose"><p data-zh="纯视频标注的难点在于画面能显示变化，却未必能证明对象关系。我们让模型提出子任务和 Motion CoT，再用另一组证据帧复核边界、谓词、对象、目标和结束条件。自动化负责扩大覆盖，证据门槛负责阻止视觉猜测进入正式字段。">The difficulty of ego annotation is that a video can show change without proving an object relation. One model proposes subtasks and Motion CoT, and another evidence view checks boundaries, predicates, objects, targets and completion conditions. Automation expands coverage. Evidence gates keep visual guesses out of canonical fields.</p><p data-zh="EgoTouch 905 的 20 个动作窗中只有 2 条仍是候选，正式发布层为 0。这个结果看起来保守，却明确告诉使用者这段视频可以用于边界研究和视觉候选分析，暂时不能作为对象级动作真值。">Only two of the twenty EgoTouch 905 windows remain candidates, and zero enter the canonical release layer. That conservative result is useful. It says the clip can support boundary research and visual candidate analysis, while it cannot yet serve as object-level action truth.</p></div>
+    <div class="chapter-prose"><p data-zh="纯视频标注的难点在于画面能显示变化，却未必能证明对象关系。我们让模型提出子任务和 Motion CoT，再用另一组证据帧复核边界、谓词、对象、目标和结束条件。自动化负责扩大覆盖，证据门槛负责阻止视觉猜测进入正式字段。">The difficulty of ego annotation is that a video can show change without proving an object relation. One model proposes subtasks and Motion CoT, and another evidence view checks boundaries, predicates, objects, targets and completion conditions. Automation expands coverage. Evidence gates keep visual guesses out of canonical fields.</p><p data-zh="EgoTouch 905 的 20 个动作窗中只有 2 条仍是候选，正式发布层为 0。这个结果明确了模态证据的边界：该片段可用于时间边界研究和视觉候选分析，暂时不能作为对象级动作真值。">Only two of the twenty EgoTouch 905 windows remain candidates, and zero enter the canonical release layer. This result makes the modality boundary explicit. The clip supports boundary research and visual candidate analysis, but it cannot yet serve as object-level action truth.</p></div>
 
+    <div class="annotation-stack" aria-labelledby="annotation-stack-title">
+      <div class="annotation-stack-head">
+        <div><p class="eyebrow" data-zh="标注层　/　显式监督信号">Annotation layer / explicit supervision</p><h3 id="annotation-stack-title" data-zh="动作语义与多模态监督信号">Action semantics and multimodal supervision</h3></div>
+        <p data-zh="平台可以接入人类手部关键点、人体骨架、目标框、实例掩码、深度、机器人状态和接触事件。它们不是由同一个模型自动补齐的字段，而是带来源、布局、时间轴和质量状态的独立信号。">The platform can ingest hand landmarks, body skeletons, object boxes, instance masks, depth, robot state and contact events. These are independent signals with their own source, layout, timeline and quality state. One model does not silently fill the others.</p>
+      </div>
+      <div class="table-wrap">
+        <table class="annotation-modalities">
+          <thead><tr><th data-zh="信号层">Signal</th><th data-zh="来源与输出">Source and output</th><th data-zh="标注后检查">Post-annotation checks</th><th data-zh="本批次状态">Status in this study</th></tr></thead>
+          <tbody>
+            <tr><th data-zh="任务、子任务、Motion CoT">Task, subtask, Motion CoT</th><td data-zh="任务文本、运动窗、模型提议与证据帧">Task text, windows, model proposals and evidence frames</td><td data-zh="时间包含、谓词/对象/目标、方向、手别、完成条件与复核帧">Interval containment, predicate/object/target, direction, hand side, completion and review frames</td><td data-zh="EgoTouch 保留候选，正式对象级字段为 0">EgoTouch candidates retained, zero object-level fields released</td></tr>
+            <tr><th data-zh="人类手型与手部关键点">Human hands and landmarks</th><td data-zh="MediaPipe 21 点、ViTRA/EgoDex 旁路或 Humanola 原始手部轨迹，输出 uv、局部/三维点和 valid">MediaPipe 21 points, ViTRA/EgoDex sidecars or Humanola source tracks, with uv, local/3D points and valid masks</td><td data-zh="点数、顺序、单位、帧号、置信度、缺帧和相机/世界坐标回算">Point count, layout, units, frame IDs, confidence, missing frames and camera/world round trip</td><td data-zh="Humanola 有手部数据，EgoTouch 905 没有手部轨迹，保持缺失">Humanola has hand tracks. EgoTouch 905 has none and remains missing</td></tr>
+            <tr><th data-zh="人体骨架">Human skeleton</th><td data-zh="由输入旁路显式声明 COCO、MANO 或其他布局，写入 skeleton_layout 和时间戳">Explicit COCO, MANO or other declared sidecar with skeleton_layout and timestamps</td><td data-zh="布局、关键点数量、坐标范围、遮挡、置信度与时钟同步">Layout, keypoint count, coordinate range, occlusion, confidence and clock sync</td><td data-zh="支持接入与检查，默认 Ego 入口不会从 RGB 猜测骨架">Supported as an input contract. The default Ego path does not guess it from RGB</td></tr>
+            <tr><th data-zh="Bounding box 与 SAM mask">Bounding boxes and SAM masks</th><td data-zh="Grounding DINO + SAM 2.1 生成候选框/掩码，OpenCV 仅生成颜色或运动候选">Grounding DINO + SAM 2.1 proposals, or OpenCV color/motion candidates</td><td data-zh="xyxy 范围、图像尺寸、二值性、面积、目标 ID、覆盖率和缺口，不插值缺失掩码">xyxy bounds, image size, binary mask, area, object ID, coverage and gaps. Missing masks are not interpolated</td><td data-zh="候选结果保留为 candidate/verified=false，不能直接当实例真值">Candidates remain candidate/verified=false and are not instance ground truth</td></tr>
+            <tr><th data-zh="深度">Depth</th><td data-zh="显式深度视频或 e2r_rgb_depth.py 输出的米制 metric.npz，使用 Depth Anything V2 Metric Indoor 等固定模型">Explicit depth video or metric.npz from e2r_rgb_depth.py with metric units and a fixed model such as Depth Anything V2 Metric Indoor</td><td data-zh="shape、单位、有限值、空洞比例、帧同步和真实尺度校准">Shape, units, finite values, hole ratio, frame sync and metric-scale calibration</td><td data-zh="可选旁路，当前 EgoTouch 片段没有发布深度，RGB 不替代深度">Optional sidecar. No depth is released for the EgoTouch clip. RGB does not substitute for depth</td></tr>
+            <tr><th data-zh="EEF、关节、夹爪与接触">EEF, joints, grippers and contact</th><td data-zh="UMI/真机/仿真状态列，触觉或仿真事件独立保存">UMI, robot or simulation state columns, with tactile or simulator events stored separately</td><td data-zh="单位、四元数顺序、有效位、范围、动作过渡、事件同步和参考系">Units, quaternion order, validity, ranges, action transitions, event sync and reference frame</td><td data-zh="有证据才发布，视觉中的“接触”只作为描述">Released only with evidence. Visual “contact” remains a description</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="annotation-source-note" data-zh="这些模态对应仓库中的 pyramid.annotation.tracking、geometry、quality、e2r_rgb_hands.py 和 e2r_rgb_depth.py。旁路文件必须回到同一 episode_id，经过格式检查、时间对齐和发布规则后才能进入训练清单。">These modalities map to pyramid.annotation.tracking, geometry, quality, e2r_rgb_hands.py and e2r_rgb_depth.py. Sidecars must return to the same episode_id and pass format checks, temporal alignment and release rules before entering a training manifest.</p>
+      <div class="routes"><a href="https://github.com/pm1255/pyramid-data/blob/main/guides/reference/modalities.md" data-zh="模态契约 ↗">Modality contract ↗</a><a href="https://github.com/pm1255/pyramid-data/blob/main/scripts/e2r_rgb_hands.py" data-zh="手部关键点入口 ↗">Hand landmark entry ↗</a><a href="https://github.com/pm1255/pyramid-data/blob/main/scripts/e2r_rgb_depth.py" data-zh="深度入口 ↗">Depth entry ↗</a></div>
+    </div>
+    <div class="annotation-audit">
+      <div class="annotation-audit-head"><h3 data-zh="标注后的检查顺序">How annotation is checked after generation</h3><a href="https://github.com/pm1255/pyramid-data/blob/main/guides/reference/automatic-annotation.md" data-zh="查看完整规则 ↗">Read the full rules ↗</a></div>
+      <ol>
+        <li><strong data-zh="回读源文件。">Read back the source.</strong> <span data-zh="核对片段 ID、帧数、PTS、摘要和源质检状态，避免对旧文件或错位视频标注。">Check episode ID, frame count, PTS, hashes and source QA status before annotation.</span></li>
+        <li><strong data-zh="检查模态契约。">Check the modality contract.</strong> <span data-zh="逐项验证 shape、布局、单位、帧号、相机尺寸、坐标系和有效位，缺少声明的数组进入隔离。">Validate shape, layout, units, frame IDs, image size, frame and validity. Undeclared arrays are quarantined.</span></li>
+        <li><strong data-zh="核验语义与运动。">Verify semantics and motion.</strong> <span data-zh="quality.py 检查区间包含、端点、方向、手别和测量一致性；视觉核验器只重跑冲突窗口。">quality.py checks interval containment, endpoints, direction, hand side and measurements. The visual verifier retries only conflicting windows.</span></li>
+        <li><strong data-zh="核验空间与接触。">Verify space and contact.</strong> <span data-zh="框和掩码检查帧覆盖与二值性，几何模块检查同帧前景距离；接触只能来自触觉或仿真事件。">Boxes and masks are checked for coverage and binary values. Geometry checks same-frame foreground distance. Contact can only come from tactile or simulator events.</span></li>
+        <li><strong data-zh="生成发布清单。">Build the release manifest.</strong> <span data-zh="verify-annotations 和 recheck-annotations 分别写入 accepted、quarantine、measurements、subtasks、motion_cot、goals 和 spatial_candidates，并保留模型版本、规则摘要和拒绝原因。">verify-annotations and recheck-annotations write accepted, quarantine, measurements, subtasks, motion_cot, goals and spatial_candidates with model versions, rule summaries and rejection reasons.</span></li>
+      </ol>
+    </div>
     <article class="ego-demo" id="ego-demo">
       <video controls playsinline muted preload="none" width="1280" height="720" src="media/ego-905-review.mp4" poster="media/ego-905-review.jpg" aria-label="EgoTouch 905 · 353 frames · 中文标注回放"></video>
       <div>
