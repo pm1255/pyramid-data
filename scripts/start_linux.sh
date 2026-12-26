@@ -26,7 +26,12 @@ import av, numpy, pyarrow, scipy
 PY
 then
   echo "正在安装 Pyramid Linux 依赖" >&2
-  "$PYTHON" -m pip install --no-input -r requirements.lock
+  PY_MINOR="$($PYTHON -c 'import sys; print(f"{sys.version_info.major}.{sys.version_info.minor}")')"
+  REQUIREMENTS="requirements.lock"
+  if [[ "$PY_MINOR" == "3.11" && -f requirements.txt ]]; then
+    REQUIREMENTS="requirements.txt"
+  fi
+  "$PYTHON" -m pip install --no-input -r "$REQUIREMENTS"
 fi
 
 OUTPUT="${PYRAMID_OUTPUT:-$ROOT/workspace}"
