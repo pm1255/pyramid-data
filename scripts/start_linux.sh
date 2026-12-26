@@ -47,7 +47,7 @@ if [[ "${PYRAMID_OPEN:-0}" == "1" ]]; then
   ARGS+=(--open)
 fi
 
-echo "Pyramid 三层平台启动中"
+echo "Pyramid 四层平台启动中"
 echo "Python: $PYTHON"
 echo "Output: $OUTPUT"
 echo "URL: http://127.0.0.1:$PORT/"

@@ -42,7 +42,7 @@ def main():
     p.add_argument(
         "--platform",
         action="store_true",
-        help="服务启动时启用三层强制流程，并在标注后执行最终质检",
+        help="服务启动时启用四层强制流程，并在标注后执行最终质检",
     )
     p.add_argument("--config", type=Path, help="标注 JSON 配置")
     p.add_argument(

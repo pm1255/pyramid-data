@@ -70,9 +70,9 @@ def serve(args):
                     config=Settings.load(getattr(args, "config", None)),
                 )
             except PlatformRunError as exc:
-                raise RuntimeError(exc.report.get("error", "三层流程启动失败")) from exc
+                raise RuntimeError(exc.report.get("error", "四层流程启动失败")) from exc
             if report["status"] not in ("succeeded", "succeeded_with_quarantine"):
-                raise RuntimeError("三层流程没有生成可浏览的结果")
+                raise RuntimeError("四层流程没有生成可浏览的结果")
         elif not run(queue(), base, args.qa_dir)["rows"]:
             raise RuntimeError(
                 "No converted episodes. Run python -m pyramid run --input ADAPTER PATH "
