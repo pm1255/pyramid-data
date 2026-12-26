@@ -1,8 +1,10 @@
 """Versioned data analysis for verified Pyramid annotations. Never mutates source units."""
 
 from collections import defaultdict
+from collections import Counter
 from datetime import datetime
 import json
+import math
 from pathlib import Path
 import tempfile
 import uuid
@@ -217,6 +219,95 @@ def fit(rows, windows, seed, custom=None):
     return traj, results
 
 
+def diversity_metrics(rows, trajectory=None):
+    """Return auditable discrete-label diversity statistics.
+
+    The metric is calculated on episode-level labels after the same source and
+    publication gates used by the analysis pool.  It is descriptive only.  It
+    does not turn an inferred label into a physical event and it never affects
+    sampling probabilities.
+    """
+
+    dimensions = ("dataset", "kind", "skill", "object", "scene", "context", "cluster")
+    expected = {
+        "skill": len(getattr(tags, "_SKILLS", {})),
+        "object": len(getattr(tags, "_OBJECTS", {})),
+        "scene": len(getattr(tags, "_SCENES", {})),
+        "context": len(getattr(tags, "_CONTEXTS", {})),
+    }
+
+    def one(name):
+        values = []
+        for row in rows:
+            value = row.get(name, tags.UNKNOWN)
+            if value in (None, ""):
+                value = tags.UNKNOWN
+            values.append(str(value))
+        counts = Counter(values)
+        total = sum(counts.values())
+        probs = [count / total for count in counts.values()] if total else []
+        entropy = -sum(p * math.log(p) for p in probs if p > 0)
+        category_count = len(counts)
+        denominator = expected.get(name) or category_count
+        missing = counts.get(tags.UNKNOWN, 0)
+        known_category_count = category_count - int(tags.UNKNOWN in counts)
+        return {
+            "count": total,
+            "category_count": category_count,
+            "known_category_count": known_category_count,
+            "missing_count": missing,
+            "missing_share": float(missing / total) if total else 0.0,
+            "counts": dict(sorted(counts.items(), key=lambda item: (-item[1], item[0]))),
+            "entropy_nats": float(entropy),
+            "normalized_entropy": float(entropy / math.log(denominator))
+            if denominator > 1
+            else 0.0,
+            "effective_number": float(math.exp(entropy)),
+            "top_share": float(max(probs, default=0.0)),
+            "coverage": min(float(known_category_count / denominator), 1.0)
+            if denominator
+            else 0.0,
+        }
+
+    result = {
+        "version": "pyramid-diversity-1.0",
+        "unit": "episode",
+        "scope": "analysis_rows",
+        "dimensions": {name: one(name) for name in dimensions if name != "cluster"},
+    }
+    if trajectory and trajectory.get("clusters"):
+        # Clusters are assigned only to eligible UMI episodes.  Keep this
+        # separate from instruction labels so a missing semantic label remains
+        # visible in the report.
+        cluster_rows = [row for row in rows if row.get("cluster")]
+        values = [str(row["cluster"]) for row in cluster_rows]
+        counts = Counter(values)
+        total = sum(counts.values())
+        probs = [count / total for count in counts.values()] if total else []
+        entropy = -sum(p * math.log(p) for p in probs if p > 0)
+        denominator = len(trajectory["clusters"])
+        result["dimensions"]["cluster"] = {
+            "count": total,
+            "category_count": len(counts),
+            "known_category_count": len(counts),
+            "missing_count": 0,
+            "missing_share": 0.0,
+            "counts": dict(sorted(counts.items(), key=lambda item: (-item[1], item[0]))),
+            "entropy_nats": float(entropy),
+            "normalized_entropy": float(entropy / math.log(denominator))
+            if denominator > 1
+            else 0.0,
+            "effective_number": float(math.exp(entropy)),
+            "top_share": float(max(probs, default=0.0)),
+            "coverage": min(float(len(counts) / denominator), 1.0)
+            if denominator
+            else 0.0,
+            "cluster_count": denominator,
+            "eligible_count": len(cluster_rows),
+        }
+    return result
+
+
 def sample_draws(rows, windows, recipe, seed, size):
     """With replacement. The training unit is a within-episode pair, never an entire frame."""
     train = [r for r in rows if r.get("score", {}).get("split") == "train"]
@@ -284,6 +375,10 @@ def artifacts(folder, data, windows):
         folder / "scores.jsonl",
         (dict(id=r["id"], **r["score"]) for r in rows if "score" in r),
     )
+    metrics = data.get("diversity")
+    if metrics is None:
+        metrics = diversity_metrics(rows, data.get("trajectory"))
+    (folder / "diversity.json").write_text(encode(metrics))
     result = data["proxy"]
     if result["selected"]:
         selected = result["selected"]
@@ -343,6 +438,7 @@ def build(root, seed=42, custom_path=None, progress=lambda msg: None):
     summary, rows, windows = read_published(root, marker)
     progress("提取轨迹特征，按来源划分片段，训练并比较采样配方")
     traj, results = fit(rows, windows, seed, custom)
+    diversity = diversity_metrics(rows, traj)
     uid = uuid.uuid4().hex[:16]
     data = dict(
         run=uid,
@@ -360,6 +456,7 @@ def build(root, seed=42, custom_path=None, progress=lambda msg: None):
         totals=summary["totals"],
         rows=rows,
         trajectory=traj,
+        diversity=diversity,
         proxy=results,
         clips=replays(root, marker["token"]),
         models=[summary["model"], summary["judge"]],

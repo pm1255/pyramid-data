@@ -13,6 +13,7 @@ const sections=[
  ['annotation','自动标注','自动标注与证据','只汇总正式发布的字段。运动测量、语义核验和接触各有独立的证据要求。'],
  ['robot','机器人合成','跨本体回放与合成','查看隔离仿真、逐帧跟踪误差和合成画面。'],
  ['tags','离散标签','离散标签与覆盖度','从指令、运动轨迹与视觉证据中分别提取标签。点击图表可查看对应片段。'],
+ ['diversity','多样性指标','标签多样性与有效覆盖','用熵、有效类别数、覆盖率和缺失率衡量离散域分布。'],
  ['trajectory','轨迹聚类','双臂轨迹聚类','每个点代表一段实测轨迹。点击查看双手速度、最近邻和相似候选。'],
  ['gradient','样本梯度','样本梯度与冲突','用小型位移预测模型计算每段训练轨迹的梯度，比较它与验证目标的方向。'],
  ['mix','数据配比','训练数据配比','比较采样配方，调整技能和数据源的权重，导出可复跑的采样概率。'],
@@ -154,7 +155,14 @@ function tags(){
  const dist=multi?groups(rs.flatMap(r=>unique(r.tags[tagDim]||[]).map(k=>({k,r}))),item=>item.k).map(([k,items])=>[k,items.map(item=>item.r)]):group(rs,tagDim);
  const distOpts=[['skills','全部技能候选'],['objects','全部物体候选'],['contexts','全部环境线索'],['scenes','全部场景候选'],...opts];
  const bar=panel('类别频次',multi?'同一片段可命中多个类别，每类最多计一次。':'每片段只计一次，可点击筛选',`<div style="max-height:437px;overflow:auto">${bars(dist,{color:colors[0]})}</div>`,choose('tagDim',distOpts,tagDim,'分布维度'));
- return `<div class="row" style="justify-content:space-between;margin-bottom:13px;flex-wrap:wrap"><div class="slots">${badge('指令候选','blue')}${badge('轨迹测量','good')}${badge('视觉核验','orange')}${small(D.tag_version)}</div>${ctrl}</div>`+content+grid(top,bar)
+ const diversity=D.diversity?.dimensions||{};
+ const diversityFields=[['skill','技能'],['object','物体'],['context','环境线索'],['scene','场景'],['cluster','轨迹簇']];
+ const diversityRows=diversityFields.filter(([k])=>diversity[k]).map(([k,label])=>{
+  const d=diversity[k];
+  return tr([esc(label),n(d.known_category_count??d.category_count),f(d.entropy_nats,3),f(d.effective_number,2),pct(d.coverage),pct(d.missing_share)],filterAction(label,rs.filter(r=>r[k]&&r[k]!=='未知')));
+ });
+ const diversityPanel=panel('多样性指标','熵衡量分布展开程度，有效类别数为 exp(熵)，缺失率单独列出。',diversityRows.length?table(['维度','已知类别','熵（nats）','有效类别数','词典覆盖','未知比例'],diversityRows):blank('暂无多样性统计'));
+ return `<div class="row" style="justify-content:space-between;margin-bottom:13px;flex-wrap:wrap"><div class="slots">${badge('指令候选','blue')}${badge('轨迹测量','good')}${badge('视觉核验','orange')}${small(D.tag_version)}</div>${ctrl}</div>`+content+diversityPanel+grid(top,bar)
  +panel('证据覆盖率','场景仅在指令明确写出地点时识别。夹爪和运动形式取自测量，均不推断任务已成功。',
  table(['维度','依据','有标签','未知','覆盖率'],Object.keys(dims).slice(0,8).map((k,i)=>{
   const known=rs.filter(r=>r[k]!=='未知');
@@ -321,8 +329,18 @@ function feedback(){
  return tr([esc(w.skill),n(train.filter(r=>r.skill===w.skill).length),n(w.pairs),f(w.loss,3),`<span class="track" style="min-width:100px"><span class="bar" style="--mark:#dc9252;width:${pct(w.loss,weakest[0].loss||1)}"></span></span>`,`<button class="flat" ${filterAction('验证 · '+w.skill,rs)}>查看样本</button>`])
  })),dot('priorities','导出排查表'))
 }
-const pages={source,align,qa,annotation,robot,tags,trajectory,gradient,mix,feedback};
-const stageFile={tags:['tags.jsonl','片段标签'],trajectory:['trajectories.jsonl','轨迹特征'],gradient:['scores.jsonl','梯度与权重'],mix:['train.jsonl','验证优选清单'],feedback:['draws.jsonl','验证优选抽样']};
+function diversity(){
+ const dims=D.diversity?.dimensions||{};
+ const entries=Object.entries(dims);
+ if(!entries.length)return blank('当前分析运行没有多样性指标。');
+ const label={dataset:'数据集',kind:'数据类型',skill:'技能',object:'物体',scene:'场景',context:'环境',cluster:'轨迹簇'};
+ const cluster=dims.cluster||{}, missing=entries.reduce((s,[,m])=>s+(m.missing_count||0),0), total=entries.reduce((s,[,m])=>s+(m.count||0),0);
+ return cards(['统计片段',n(dims.dataset?.count||0),'同一分析批次'],['标签维度',n(entries.length),'离散标签与轨迹簇'],['轨迹有效类别',n(cluster.effective_number||0),'exp(熵)'],['缺失标签',pct(missing,total),'跨维度合计'])
+  +panel('离散域多样性','熵越高表示分布越均衡，有效类别数为 exp(Shannon entropy)，覆盖率按词表或已拟合簇数计算。',table(['维度','类别数','熵 · nats','有效类别数','覆盖率','缺失率','最大占比'],entries.map(([key,m])=>tr([label[key]||key,n(m.category_count),f(m.entropy_nats,3),f(m.effective_number,2),pct(m.coverage),pct(m.missing_share),pct(m.top_share)]))))
+  +panel('主要类别','点击此处查看原始计数，缺失标签保持为“未知”。',entries.map(([key,m])=>`<div class="soft"><b>${esc(label[key]||key)}</b>　${Object.entries(m.counts||{}).slice(0,8).map(([k,v])=>esc(k)+' '+n(v)).join('　·　')}</div>`).join(''));
+}
+const pages={source,align,qa,annotation,robot,tags,diversity,trajectory,gradient,mix,feedback};
+const stageFile={tags:['tags.jsonl','片段标签'],diversity:['diversity.json','多样性指标'],trajectory:['trajectories.jsonl','轨迹特征'],gradient:['scores.jsonl','梯度与权重'],mix:['train.jsonl','验证优选清单'],feedback:['draws.jsonl','验证优选抽样']};
 function library(reset=false){
  if(reset){page=0;query=''}
  const holder=$('library');
