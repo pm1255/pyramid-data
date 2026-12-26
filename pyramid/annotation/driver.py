@@ -16,7 +16,7 @@ import av
 import numpy as np
 
 from ..storage import DATA, digest, read_unit, save, slug
-from . import geometry, jobs, language, motion, quality
+from . import domains, geometry, jobs, language, motion, quality
 from .config import Settings
 
 
@@ -117,7 +117,20 @@ def process(unit, folder, row, cfg, engines):
     tracks = {}
     hints = []
     issues = []
+    # Simulator state is authoritative. Keep the synchronized video for audit,
+    # but never replace simulator fields with RGB tracker proposals.
+    direct_sim = ep.kind == "sim"
     for name, frames in videos.items():
+        if direct_sim:
+            tracks[name] = {
+                "status": "direct_read",
+                "backend": "simulator",
+                "tracks": [],
+                "issues": [],
+                "frames": len(frames),
+                "resolution": [int(frames[0].shape[1]), int(frames[0].shape[0])] if frames else [0, 0],
+            }
+            continue
         events += vision.visual_events(frames, ep.timestamps, camera=name)
         from .tracking import track
 
@@ -145,7 +158,7 @@ def process(unit, folder, row, cfg, engines):
     goals = vision.goal_images(videos, tasks, folder)
     if not videos:
         issues.append("缺少同步视频，仅提取可测运动")
-    elif not engines[0]:
+    elif not engines[0] and not direct_sim:
         issues.append("视觉语言模型未启用，未生成语义")
     if any(s.get("rejection") for s in spans) or any(t["status"] == "rejected" for t in tasks):
         issues.append("部分语义未通过核验，相关字段已隔离")
@@ -178,6 +191,7 @@ def process(unit, folder, row, cfg, engines):
         inference=log,
         issues=issues,
     )
+    result["domain_annotation"] = domains.annotate(ep, result)
     return store_record(ep, folder, result)
 
 
@@ -325,6 +339,9 @@ def _annotate(root, cfg, source, only, limit, progress, engines, before_commit=N
             summary = dict(
                 id=row["id"],
                 kind=row["kind"],
+                annotation_mode=r["domain_annotation"]["mode"],
+                annotation_status=r["domain_annotation"]["status"],
+                annotation_missing=r["domain_annotation"]["missing_fields"],
                 grade=r["grade"],
                 task=r["task"],
                 source_status=r["source_status"],
@@ -409,6 +426,7 @@ def publish(folder, summary):
                 "goals",
                 "contacts",
                 "spatial_candidates",
+                "domain_annotations",
                 "quarantine",
             )
         }
@@ -421,6 +439,16 @@ def publish(folder, summary):
         for row in summary["rows"]:
             write("all", row)
             r = json.loads((folder / row["path"] / "record.json").read_bytes())
+            write(
+                "domain_annotations",
+                {
+                    "episode_id": row["id"],
+                    "path": row["path"],
+                    "kind": row["kind"],
+                    "source_status": r["source_status"],
+                    **r["domain_annotation"],
+                },
+            )
             for camera, tracks in r["tracking"].items():
                 if tracks["tracks"]:
                     write(

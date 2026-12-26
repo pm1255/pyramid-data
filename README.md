@@ -21,7 +21,7 @@ If you are bringing your own data, start with the [user guide](guides/user-guide
 
 The [platform diagram and module index](https://pm1255.github.io/pyramid-data/?lang=en#pipeline) trace data through four local workspaces. Data and QA, automatic annotation and sampling share an episode index. Ego2Robot generates and checks simulated replays separately. The public site displays measured results. Use the [Linux service](guides/quickstart.md) to process your own data.
 
-The runtime has three mandatory layers. The first handles intake, batch orchestration and the visual workbench. The second handles domain annotation and publication. The third handles canonical conversion, source QA and post-annotation integrity checks. Every batch writes `platform.json` with the three layer states. Sampling and Remix remain an independent experiment workflow.
+The runtime has four mandatory layers. Intake and orchestration register the batch. Conversion and source QA establish the canonical parent. Semantic annotation publishes evidence-gated fields. Domain annotation then routes robot, UMI, simulation and Ego episodes to their modality-specific policies. Every batch writes `platform.json` with four layer states. Sampling and Remix remain an independent experiment workflow.
 
 ## Release and reproducibility
 
@@ -93,7 +93,7 @@ python -m scripts.verify_tags demo-output
 python -m pyramid serve --output demo-output --config configs/offline.json
 ```
 
-On a Linux server, start the complete three-layer service with one command. The script checks dependencies, processes `sources/` and `inbox/`, starts the local visual workbench and forces all three layers.
+On a Linux server, start the complete four-layer service with one command. The script checks dependencies, processes `sources/` and `inbox/`, starts the local visual workbench and forces all four layers.
 
 ```sh
 bash scripts/start_linux.sh
@@ -105,7 +105,7 @@ For a one-shot batch without the server, use:
 python -m pyramid platform --input umi sources/umi --input ego sources/ego --output workspace
 ```
 
-The workbench shows the status of intake/orchestration, annotation/publication and conversion/QA. Ray is an optional future executor. The default deployment uses the local thread pool to keep the Linux setup small and reproducible.
+The workbench shows the status of intake/orchestration, conversion/QA, semantic annotation/publication and domain annotation. Ray is an optional future executor. The default deployment uses the local thread pool to keep the Linux setup small and reproducible.
 
 In a second terminal on your laptop, replace `gpu-server` with your SSH host alias and run `ssh -N -L 127.0.0.1:8741:127.0.0.1:8741 gpu-server`. Open [Pyramid](http://127.0.0.1:8741/). The service listens on loopback. See [Linux CI](https://github.com/pm1255/pyramid-data/actions/workflows/linux.yml) for the latest checks.
 
@@ -140,7 +140,7 @@ flowchart TD
 
 **Conversion and QA.** Each episode has a LeRobot v3-style directory with Parquet tables, timing, metadata, checksums and available video. [Checks](pyramid/checks.py) cover timing and integrity across sources. Video checks include decoding and synchronization. Robot and simulation checks include joint units, command freezes and gripper limits. Supported bimanual UMI poses share a [reversible frame](pyramid/frames.py) anchored at the first valid right-hand pose. Uncertain axes trigger review.
 
-**Automatic annotation.** The [driver](pyramid/annotation/driver.py) uses motion, gripper and visual events to place boundaries without manual frame labeling. A visual model proposes a subtask goal, object, completion criterion and outcome. A separate request verifies the proposal. Within supported subtasks, **Motion CoT** describes each hand's action, coordination and intended change. The verifier checks timing, visible evidence and consistency with measured motion. Numeric measurements remain usable without video. Contact labels require sensor or simulator evidence.
+**Automatic annotation.** The [driver](pyramid/annotation/driver.py) uses motion, gripper and visual events to place boundaries without manual frame labeling. A visual model proposes a subtask goal, object, completion criterion and outcome. A separate request verifies the proposal. Within supported subtasks, **Motion CoT** describes each hand's action, coordination and intended change. The verifier checks timing, visible evidence and consistency with measured motion. Numeric measurements remain usable without video. Contact labels require sensor or simulator evidence. The [fourth-layer domain policies](guides/reference/annotation-domains.md) then route robot, UMI, simulation and Ego records. Simulation reads exported state directly and Ego keeps unavailable hand, skeleton and depth sidecars explicit.
 
 **Discrete labels.** [The tagger](pyramid/analysis_tags.py) extracts **skill, object, explicit scene and environmental context** from instructions. Published motion windows supply **motion type, hand activity, dominant direction and gripper change**. A microwave suggests cooking equipment, but the room stays unknown unless the text names it. Verified subtasks and Motion CoT keep their evidence frames separately.
 

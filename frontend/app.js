@@ -16,7 +16,7 @@ const subset=k=>rows.filter(r=>r.kind===k), byStatus=k=>rows.filter(r=>r.status=
 let page='home',kind='',status='',dataset='',q='',selected=rows,dispose=null,auth='';
 const umis=subset('umi'),verified=umis.filter(r=>r.aligned);
 const percent=(n,t)=>t?(n*100/t).toFixed(1)+'%':'—';
-const platformNames={entry_orchestration:'接入与编排',annotation_publication:'标注与发布',conversion_quality:'转换与质检'};
+const platformNames={entry_orchestration:'接入与编排',annotation_publication:'标注与发布',conversion_quality:'转换与质检',domain_annotation:'域标注与多模态监督'};
 const platformStatusText=s=>s==='succeeded'?'已完成':s==='succeeded_with_quarantine'?'完成，含隔离':'未完成';
 async function mountPlatformStatus(){
  if(!/^https?:$/.test(location.protocol))return;
@@ -28,7 +28,7 @@ async function mountPlatformStatus(){
   const report=await response.json();
   if(!report.layers)return;
   host.hidden=false;
-  host.innerHTML=`<div class="platform-head"><div><strong>三层强制流程</strong><span>每个批次必须完成接入、标注和转换质检</span></div><small>${esc(report.status||'')}</small></div><div class="platform-stages">${Object.entries(report.layers).map(([key,value])=>`<div class="platform-stage ${value.status}"><i></i><div><b>${platformNames[key]||key}</b><span>${platformStatusText(value.status)}</span></div></div>`).join('')}</div>`;
+  host.innerHTML=`<div class="platform-head"><div><strong>四层强制流程</strong><span>每个批次必须完成接入、标注、转换质检和域标注</span></div><small>${esc(report.status||'')}</small></div><div class="platform-stages">${Object.entries(report.layers).map(([key,value])=>`<div class="platform-stage ${value.status}"><i></i><div><b>${platformNames[key]||key}</b><span>${platformStatusText(value.status)}</span></div></div>`).join('')}</div>`;
  }catch(_){/* file:// reports do not expose the local API */}
 }
 function nav(){

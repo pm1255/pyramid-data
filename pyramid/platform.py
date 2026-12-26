@@ -1,8 +1,8 @@
-"""Single-entry, three-layer platform workflow.
+"""Single-entry, four-layer platform workflow.
 
 The public entry point is intentionally small. Every submitted batch must pass
-the entry/orchestration layer, annotation/publication layer and conversion/QA
-layer. The conversion/QA layer has a pre-annotation gate and a post-annotation
+the entry/orchestration layer, annotation/publication layer, conversion/QA
+layer and domain annotation layer. The conversion/QA layer has a pre-annotation gate and a post-annotation
 integrity gate because annotations can only run after a readable canonical unit
 exists.
 """
@@ -22,6 +22,7 @@ PLATFORM_SCHEMA = "pyramid.platform.v1"
 LAYER_ENTRY = "entry_orchestration"
 LAYER_ANNOTATION = "annotation_publication"
 LAYER_CONVERSION_QA = "conversion_quality"
+LAYER_DOMAIN = "domain_annotation"
 
 
 class PlatformRunError(RuntimeError):
@@ -29,7 +30,7 @@ class PlatformRunError(RuntimeError):
 
     def __init__(self, report):
         self.report = report
-        super().__init__(report.get("error", "平台三层流程失败"))
+        super().__init__(report.get("error", "平台四层流程失败"))
 
 
 def _token():
@@ -69,13 +70,14 @@ def run(
     engines=None,
     progress=None,
 ):
-    """Run the mandatory three-layer workflow.
+    """Run the mandatory four-layer workflow.
 
     Layer 1 registers and orchestrates the batch. Layer 3 performs the
     conversion and source QA gate before annotation, then verifies the complete
-    lineage after annotation. Layer 2 creates domain annotations and publishes
-    only accepted fields. A batch with quarantined records is successful with
-    quarantine, while a skipped or failed layer raises ``PlatformRunError``.
+    lineage after annotation. Layer 2 generates evidence-backed labels and
+    Layer 4 records the domain-specific policy and modality status. A batch
+    with quarantined records is successful with quarantine, while a skipped or
+    failed layer raises ``PlatformRunError``.
     """
 
     from .annotation.config import Settings
@@ -99,6 +101,7 @@ def run(
                 "name": "转换与质检",
                 "phases": {"pre_annotation": "pending", "post_annotation": "pending"},
             },
+            LAYER_DOMAIN: {"status": "pending", "name": "域标注与多模态监督"},
         },
     }
 
@@ -146,6 +149,23 @@ def run(
         }
         report["layers"][LAYER_ANNOTATION]["status"] = (
             "succeeded_with_quarantine" if annotation["errors"] or annotation.get("totals", {}).get("quarantine") else "succeeded"
+        )
+
+        # The fourth layer is explicit in the report even though its routing is
+        # performed while each annotation record is being built.
+        from collections import Counter
+
+        modes = Counter(row.get("annotation_mode") for row in annotation["rows"] if row.get("annotation_mode"))
+        missing = Counter(field for row in annotation["rows"] for field in row.get("annotation_missing", []))
+        domain_complete = len(modes) > 0 and len(annotation["rows"]) == sum(modes.values())
+        report["domain_annotation"] = {
+            "rows": len(annotation["rows"]),
+            "modes": dict(modes),
+            "missing_fields": dict(missing),
+            "policies": {row["id"]: row.get("annotation_mode") for row in annotation["rows"]},
+        }
+        report["layers"][LAYER_DOMAIN]["status"] = (
+            "succeeded" if domain_complete and not annotation["errors"] else "succeeded_with_quarantine"
         )
 
         # Final gate verifies source checksums, annotation checksums and the

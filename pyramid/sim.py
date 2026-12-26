@@ -47,6 +47,41 @@ def _split(table, features: dict) -> dict[str, np.ndarray]:
         # Do not clip grippers: real values sometimes exceed the nominal range.
         signals[f"{key}.joint_position"] = data[:, [names.index(n) for n in JOINTS]]
         signals[f"{key}.gripper"] = data[:, [names.index(n) for n in GRIPPERS]]
+
+    # Preserve numeric simulator-side fields when a snapshot exports them.
+    # These fields are the authoritative fourth-layer source. Video inference
+    # must not be used as a substitute when a field is absent.
+    fixed = {"episode_index", "frame_index", "timestamp", "index", "task_index"}
+    for key, spec in features.items():
+        if key in fixed or key in ("observation.state", "action") or key.startswith("observation.images."):
+            continue
+        if key not in table.column_names or spec.get("dtype") == "video":
+            continue
+        try:
+            values = table[key].to_numpy()
+            data = np.asarray(values) if np.asarray(values).dtype.kind != "O" else np.stack(values)
+        except (TypeError, ValueError):
+            continue
+        if len(data) != len(table) or data.ndim not in (1, 2) or data.dtype.kind not in "buif":
+            continue
+        if not np.isfinite(data).all():
+            continue
+        lower = key.lower()
+        if key == "next.done":
+            name = "simulator.done"
+        elif "object" in lower and "pose" in lower:
+            name = "simulator.object_pose"
+        elif "contact" in lower:
+            name = "simulator.contact"
+        elif "collision" in lower:
+            name = "simulator.collision"
+        elif "success" in lower:
+            name = "simulator.success"
+        elif "reward" in lower:
+            name = "simulator.reward"
+        else:
+            name = "simulator." + key.replace(".", "_")
+        signals[name] = data.astype(np.float32 if data.dtype.kind != "b" else bool, copy=False)
     return signals
 
 

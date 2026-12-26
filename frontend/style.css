@@ -90,7 +90,7 @@ tbody tr:hover{background:#f8fbff}
 .platform-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:13px}
 .platform-head div{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap}
 .platform-head strong{font-size:15px}.platform-head span,.platform-head small{color:var(--tone);font-size:12px}
-.platform-stages{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.platform-stages{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
 .platform-stage{display:flex;align-items:center;gap:10px;border:1px solid #e2e8f1;border-radius:9px;padding:10px 12px;background:#fff}
 .platform-stage i{width:9px;height:9px;border-radius:50%;background:#94a6bd;flex:none}
 .platform-stage.succeeded i{background:#0c9a7d}.platform-stage.succeeded_with_quarantine i{background:#d69a23}.platform-stage.failed i{background:#c5485a}

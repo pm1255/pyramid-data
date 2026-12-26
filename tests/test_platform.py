@@ -1,4 +1,4 @@
-"""Mandatory three-layer platform workflow tests."""
+"""Mandatory four-layer platform workflow tests."""
 
 import json
 from pyramid.annotation.config import Settings
@@ -19,12 +19,15 @@ def test_platform_runs_all_layers_and_writes_status(tmp_path):
         "entry_orchestration",
         "annotation_publication",
         "conversion_quality",
+        "domain_annotation",
     }
     assert report["layers"]["entry_orchestration"]["status"] == "succeeded"
     assert report["layers"]["conversion_quality"]["phases"] == {
         "pre_annotation": "succeeded",
         "post_annotation": "succeeded",
     }
+    assert report["layers"]["domain_annotation"]["status"] == "succeeded"
+    assert report["domain_annotation"]["modes"]["umi_trajectory_annotation"] == 1
     assert report["verification"]["status"] == "passed"
     assert (output / "platform.json").is_file()
     saved = json.loads((output / "platform.json").read_bytes())

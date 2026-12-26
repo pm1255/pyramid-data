@@ -88,6 +88,7 @@ _EXPORTS = {
     "motion_cot": "动作语义",
     "contacts": "传感器接触",
     "spatial_candidates": "空间候选（诊断）",
+    "domain_annotations": "域标注策略",
     "goals": "子目标图像",
     "subtasks": "子任务",
 }
@@ -532,7 +533,7 @@ def write_detail(folder, r, *, unit=None):
     c = r["counts"]
     body = f"""<div class="line heading"><div><h1>{_e(title)}</h1><p>{_e(r.get("task") or "未提供任务描述")}</p></div>
 <div class="actions"><a class="btn" href="record.json">完整记录</a><a class="btn" href="checksums.json">文件校验</a></div></div>
-<div class="line"><div class="tags">{_badge(r["grade"], _GRADES)}<span>源质检</span>{_badge(r["source_status"], _STATUS)}</div>
+<div class="line"><div class="tags">{_badge(r["grade"], _GRADES)}<span>源质检</span>{_badge(r["source_status"], _STATUS)}<span class="tag">{_e(r.get("domain_annotation", {}).get("mode", "未分域"))}</span></div>
 <small>{int(r["frames"]):,} 帧　·　{float(r["fps"]):g} Hz　·　{len(r["cameras"])} 个视角　·　{_e(r.get("license"))}</small></div>"""
     body += _metrics(
         [

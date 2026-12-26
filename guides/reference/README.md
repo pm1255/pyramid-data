@@ -78,7 +78,7 @@ BATCH=workspace/runs/EXTERNAL_RUN
 |---|---|
 | 数据接入 | [真机 SO-101](robot.md) · [仿真 ALOHA](sim.md) · [第一视角 Ego](ego.md) |
 | UMI | [归档准备](../umi-preparation.md) · [统一坐标、逆变换和原生分片](umi.md) · [补齐 HiFi 主视角](hifi-video.md) |
-| 标注架构 | [设计依据与字段示例](annotation_research.md) · [P0、P1 运行与发布规则](automatic-annotation.md) |
+| 标注架构 | [设计依据与字段示例](annotation_research.md) · [P0、P1 运行与发布规则](automatic-annotation.md) · [四类数据域标注](annotation-domains.md) |
 | 标注算子 | [轨迹和动作原语](annotation-motion.md) · [边界融合与目标帧](annotation-vision.md) · [检测、分割和跟踪](annotation-tracking.md) |
 | 视觉推理 | [Linux 四卡生成与复审](gpu-annotation.md) · [2B 对照实验](annotation-validation.md) |
 | 本体转换 | [运动学预览](ego2robot.md) · [RGB 合成](ego2robot-rgb.md) · [上游输入包](ego2robot-raw.md) · [渲染结果导入](ego2robot-import.md) |
