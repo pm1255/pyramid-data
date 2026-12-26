@@ -86,6 +86,15 @@ tbody tr:hover{background:#f8fbff}
 .status:before{width:6px;height:6px;vertical-align:1.5px}
 .textlabel{max-width:clamp(180px,24vw,330px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .notice{font-size:13px;padding:14px 18px;color:#3a547d;background:#ebf2ff;border-radius:9px;margin:12px 0;overflow-wrap:anywhere}
+.platform-status{margin:0 0 18px;padding:15px 20px;background:#fbfcff;border-color:#dbe5f2}
+.platform-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:13px}
+.platform-head div{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap}
+.platform-head strong{font-size:15px}.platform-head span,.platform-head small{color:var(--tone);font-size:12px}
+.platform-stages{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.platform-stage{display:flex;align-items:center;gap:10px;border:1px solid #e2e8f1;border-radius:9px;padding:10px 12px;background:#fff}
+.platform-stage i{width:9px;height:9px;border-radius:50%;background:#94a6bd;flex:none}
+.platform-stage.succeeded i{background:#0c9a7d}.platform-stage.succeeded_with_quarantine i{background:#d69a23}.platform-stage.failed i{background:#c5485a}
+.platform-stage b,.platform-stage span{display:block}.platform-stage b{font-size:13px}.platform-stage span{font-size:11px;color:var(--tone);margin-top:2px}
 .empty{text-align:center;color:var(--tone);padding:42px}
 footer{font-size:12px;color:#75869b;padding:20px 3px 28px}
 dialog{border:none;border-radius:18px;padding:0;color:var(--ink);width:min(720px,95vw);max-height:92vh;box-shadow:0 18px 100px #0d193b3b;overscroll-behavior:contain}
@@ -115,6 +124,7 @@ fieldset input{display:block;width:100%;margin:14px 0}
 #trace{margin:12px 0}
 @media(max-width:1000px){.bar{gap:26px}nav{gap:18px}.cards{grid-template-columns:1.55fr 1fr}.icon{width:35px;height:35px}.metric{gap:10px;padding:0 6%}.metric b{font-size:24px}.layer span small{display:none}.hero{height:225px}.layer{padding:14px 0}.ringarea{padding:22px 5%}}
 @media(max-width:790px){.wrap{width:93%}.bar{flex-wrap:wrap;gap:0;height:auto;padding-top:14px}.mode{order:1}.logo{font-size:20px}nav{order:2;flex-basis:100%;height:49px;justify-content:space-between;gap:2px}nav a{font-size:13px}nav svg{display:none}.head{align-items:flex-start;flex-direction:column;gap:12px;margin:19px 0}.head h1{font-size:23px}.head p{font-size:12px}.actions{gap:8px}.head button{font-size:13px}.summary{grid-template-columns:1fr 1fr;row-gap:20px}.metric:nth-child(3){border:0}.metric span{font-size:12px}.metric b{font-size:21px}.metric small{font-size:11px}.cards,.matrix{grid-template-columns:1fr}.cards,.summary{margin-bottom:12px;gap:12px 0}.hero{padding:0 14px;height:200px}.layer{gap:4px;padding:11px 0;font-size:12px}.layer b{font-size:14px}.layer .point{width:7px;height:7px}.ringarea{padding:10px 7%}.ring{width:120px}.ring strong{font-size:21px}.section,.cap{padding:15px}.cap input{width:140px}.mbody{padding:15px}.help{padding:14px}footer{font-size:10px}.mhead{padding:12px 16px}.layer svg{width:12px}.pyr{width:43%}}
+@media(max-width:790px){.platform-stages{grid-template-columns:1fr}.platform-status{padding:13px 15px}.platform-head{align-items:flex-start;flex-direction:column;gap:5px}}
 @media (max-width:790px){
   .scroll{overflow:visible}
   table,tbody{display:block}

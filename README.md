@@ -21,6 +21,8 @@ If you are bringing your own data, start with the [user guide](guides/user-guide
 
 The [platform diagram and module index](https://pm1255.github.io/pyramid-data/?lang=en#pipeline) trace data through four local workspaces. Data and QA, automatic annotation and sampling share an episode index. Ego2Robot generates and checks simulated replays separately. The public site displays measured results. Use the [Linux service](guides/quickstart.md) to process your own data.
 
+The runtime has three mandatory layers. The first handles intake, batch orchestration and the visual workbench. The second handles domain annotation and publication. The third handles canonical conversion, source QA and post-annotation integrity checks. Every batch writes `platform.json` with the three layer states. Sampling and Remix remain an independent experiment workflow.
+
 ## Release and reproducibility
 
 - [Eleven format checks](guides/format-checks.md) run by default with no separate QA installation. The 1,139 historical motion records all passed both format inspectors. [Fault-injection tests](tests/test_contract.py) cover malformed inputs separately.
@@ -90,6 +92,20 @@ python -m scripts.demo_release
 python -m scripts.verify_tags demo-output
 python -m pyramid serve --output demo-output --config configs/offline.json
 ```
+
+On a Linux server, start the complete three-layer service with one command. The script checks dependencies, processes `sources/` and `inbox/`, starts the local visual workbench and forces all three layers.
+
+```sh
+bash scripts/start_linux.sh
+```
+
+For a one-shot batch without the server, use:
+
+```sh
+python -m pyramid platform --input umi sources/umi --input ego sources/ego --output workspace
+```
+
+The workbench shows the status of intake/orchestration, annotation/publication and conversion/QA. Ray is an optional future executor. The default deployment uses the local thread pool to keep the Linux setup small and reproducible.
 
 In a second terminal on your laptop, replace `gpu-server` with your SSH host alias and run `ssh -N -L 127.0.0.1:8741:127.0.0.1:8741 gpu-server`. Open [Pyramid](http://127.0.0.1:8741/). The service listens on loopback. See [Linux CI](https://github.com/pm1255/pyramid-data/actions/workflows/linux.yml) for the latest checks.
 

@@ -21,6 +21,8 @@
 
 [平台架构与十个模块](https://pm1255.github.io/pyramid-data/?lang=zh#pipeline)展示了四个工作区如何协作。数据与质检、自动标注、分析与配比共用片段索引。Ego2Robot 独立生成和检查仿真回放。主页可以交互查看实测结果，导入自己的数据请按[服务器指南](guides/reference/README.md)启动平台。
 
+平台运行入口分成三层。第一层负责数据接入、批次编排和可视化，第二层负责 Ego、UMI、真机和仿真的标注与发布，第三层负责统一转换、源数据质检和标注后完整性检查。每批数据都必须生成三层状态文件 `platform.json`。配比属于独立实验工作流，不会修改历史标注。
+
 ## 开源范围与复现
 
 - [11 组格式检查](guides/format-checks.md)已内置，默认运行。历史 1,139 条运动记录的格式判定全部一致。历史格式报告都为通过，另有[逐组故障注入测试](tests/test_contract.py)验证拒绝逻辑。
@@ -90,6 +92,20 @@ python -m scripts.demo_release
 python -m scripts.verify_tags demo-output
 python -m pyramid serve --output demo-output --config configs/offline.json
 ```
+
+Linux 服务器可以直接运行三层平台入口。它会检查依赖，处理 `sources/` 和 `inbox/` 中的数据，启动本地可视化界面，并强制执行三层流程。
+
+```sh
+bash scripts/start_linux.sh
+```
+
+只运行一次三层批处理时使用：
+
+```sh
+python -m pyramid platform --input umi sources/umi --input ego sources/ego --output workspace
+```
+
+页面中的“三层强制流程”面板会显示接入与编排、标注与发布、转换与质检的状态。Ray 当前属于可选扩展，单机默认使用本地线程池，避免增加服务器依赖。
 
 在自己的电脑另开终端，将 `gpu-server` 换成 SSH 主机别名，运行 `ssh -N -L 127.0.0.1:8741:127.0.0.1:8741 gpu-server`，再打开 [Pyramid](http://127.0.0.1:8741/)。服务只监听回环地址。可用 [Linux 自动测试](https://github.com/pm1255/pyramid-data/actions/workflows/linux.yml) 查看最新验证结果。
 

@@ -56,8 +56,24 @@ def _analysis_recipe(raw):
 def serve(args):
     base = args.output.resolve()
     bootstrap = not (base / "index.html").exists()
+    strict_platform = bool(getattr(args, "platform", False))
     if bootstrap:
-        if not run(queue(), base, args.qa_dir)["rows"]:
+        if strict_platform:
+            from .annotation.config import Settings
+            from .platform import PlatformRunError, run as run_platform
+
+            try:
+                report = run_platform(
+                    queue(),
+                    base,
+                    args.qa_dir,
+                    config=Settings.load(getattr(args, "config", None)),
+                )
+            except PlatformRunError as exc:
+                raise RuntimeError(exc.report.get("error", "三层流程启动失败")) from exc
+            if report["status"] not in ("succeeded", "succeeded_with_quarantine"):
+                raise RuntimeError("三层流程没有生成可浏览的结果")
+        elif not run(queue(), base, args.qa_dir)["rows"]:
             raise RuntimeError(
                 "No converted episodes. Run python -m pyramid run --input ADAPTER PATH "
                 "or python -m scripts.demo_release and serve --output demo-output."
@@ -71,7 +87,7 @@ def serve(args):
     from .annotation.driver import annotate, source_dir
 
     cfg = Settings.load(getattr(args, "config", None))
-    auto = bool(getattr(args, "annotate", False))
+    auto = bool(getattr(args, "annotate", False)) or strict_platform
     job = {"state": "idle"}
     from . import ego2robot
 
@@ -134,6 +150,7 @@ def serve(args):
             **(jobs.active(base) or job),
             sources=choices,
             auto=auto,
+            strict_platform=strict_platform,
             mode=cfg.mode,
             tracker=cfg.tracker,
             model=cfg.model,
@@ -152,6 +169,11 @@ def serve(args):
             nonlocal job
             try:
                 result = annotate(base, cfg, source, progress=progress)
+                verified = None
+                if strict_platform:
+                    from .annotation.driver import verify
+
+                    verified = verify(base)
                 job = dict(
                     state="complete" if result["rows"] else "error",
                     source=source,
@@ -159,6 +181,7 @@ def serve(args):
                     totals=result["totals"],
                     errors=len(result["errors"]),
                     warnings=len(result.get("warnings", [])),
+                    verified=verified,
                     error=result["errors"][0]["error"] if result["errors"] else "",
                 )
             except Exception as exc:
@@ -302,6 +325,10 @@ def serve(args):
                 return self.data({"key": key})
             if self.path == "/api/annotation-status" and self.headers.get("Host") == host:
                 return self.data(status())
+            if self.path == "/api/platform-status" and self.headers.get("Host") == host:
+                from .platform import read as read_platform
+
+                return self.data(read_platform(base) or {"status": "idle"})
             super().do_GET()
 
         def do_POST(self):
@@ -419,7 +446,7 @@ def serve(args):
                     lock.release()
 
     server = ThreadingHTTPServer(("127.0.0.1", args.port), Handler)
-    if bootstrap and auto:
+    if bootstrap and auto and not strict_platform:
         lock.acquire()
         start_annotation("current")
     print("http://" + host + "/", flush=True)

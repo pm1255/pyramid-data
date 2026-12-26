@@ -13,6 +13,7 @@ def main():
         "command",
         choices=[
             "run",
+            "platform",
             "check",
             "contract",
             "serve",
@@ -38,6 +39,11 @@ def main():
     p.add_argument("--unit", type=Path)
     p.add_argument("--port", type=int, default=8741)
     p.add_argument("--open", action="store_true")
+    p.add_argument(
+        "--platform",
+        action="store_true",
+        help="服务启动时启用三层强制流程，并在标注后执行最终质检",
+    )
     p.add_argument("--config", type=Path, help="标注 JSON 配置")
     p.add_argument(
         "--source", choices=["current", "merged", "hifi-part"], default="current"
@@ -58,6 +64,39 @@ def main():
         report = result["proxy"]
         print(a.output / "analysis/index.html")
         print(result["run"], report["splits"], report["selected"] or report["reason"])
+        return 0
+    if a.command == "platform":
+        from .annotation.config import Settings
+        from .platform import PlatformRunError, run as run_platform
+
+        try:
+            report = run_platform(
+                a.input or queue(),
+                a.output,
+                a.qa_dir,
+                config=Settings.load(a.config),
+                only=a.only,
+                limit=a.limit,
+                progress=lambda stage, done, total, name: print(
+                    f"[{stage}] {done}/{total} {name}", flush=True
+                ),
+            )
+        except PlatformRunError as exc:
+            print(json.dumps(exc.report, ensure_ascii=False, indent=2), file=sys.stderr)
+            return 2
+        print(
+            json.dumps(
+                {
+                    "status": report["status"],
+                    "run_id": report["run_id"],
+                    "conversion": report["conversion"],
+                    "annotation": report["annotation"],
+                    "verification": report["verification"],
+                    "platform_manifest": str(a.output / "platform.json"),
+                },
+                ensure_ascii=False,
+            )
+        )
         return 0
     if a.command == "recheck-annotations":
         from .annotation.driver import recheck
