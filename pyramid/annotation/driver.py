@@ -112,6 +112,17 @@ def process(unit, folder, row, cfg, engines):
     ep = replace(ep, videos={**ep.videos, **extra_cameras(ep, cfg, e)})
     events = motion.events(ep)
     videos = videos_for(ep, cfg)
+    # Simulator events are read from state arrays. They become temporal
+    # evidence without invoking a visual tracker or a language model.
+    direct_sim = ep.kind == "sim"
+    if direct_sim:
+        for key, values in ep.signals.items():
+            if not key.startswith("simulator.") or not any(token in key for token in ("contact", "collision", "success", "done")):
+                continue
+            active = np.asarray(values).reshape(len(ep.timestamps), -1).any(axis=1)
+            starts = np.flatnonzero(active & np.r_[True, ~active[:-1]])
+            for frame in starts.tolist():
+                events.append(dict(frame=int(frame), source="simulator_state", score=1.0, reason=key))
     from . import vision
 
     tracks = {}
@@ -119,7 +130,6 @@ def process(unit, folder, row, cfg, engines):
     issues = []
     # Simulator state is authoritative. Keep the synchronized video for audit,
     # but never replace simulator fields with RGB tracker proposals.
-    direct_sim = ep.kind == "sim"
     for name, frames in videos.items():
         if direct_sim:
             tracks[name] = {
@@ -145,16 +155,19 @@ def process(unit, folder, row, cfg, engines):
         tracks[name] = result
         hints.extend([f"{name} {o['label']}" for o in result["tracks"]])
         issues.extend(result["issues"])
-    if videos and cfg.abd_cache:
+    if videos and not direct_sim and cfg.abd_cache:
         events += vision.abd_cached(ep, cfg.abd_cache)
-    elif videos and cfg.abd:
+    elif videos and not direct_sim and cfg.abd:
         events += vision.abd_events(ep, Path(cfg.abd))
     for item in e.get("contacts", []):
         events.append(dict(frame=item["frame"], source="contact", score=1.0, reason=item["side"]))
     contacts = geometry.spatial(ep, tracks, folder / "objects", e)
     bounds = vision.fuse(ep.timestamps, events)
     spans = windows(ep, bounds, cfg)
-    tasks, log = language.label(ep, videos, spans, cfg, engines, track_hints=hints)
+    if direct_sim:
+        tasks, log = [], [{"stage": "domain", "source": "simulator_state", "result": "direct_read"}]
+    else:
+        tasks, log = language.label(ep, videos, spans, cfg, engines, track_hints=hints)
     goals = vision.goal_images(videos, tasks, folder)
     if not videos:
         issues.append("缺少同步视频，仅提取可测运动")
