@@ -8,7 +8,7 @@
 <meta property="og:image" content="https://pm1255.github.io/pyramid-data/media/platform-architecture-v4.png">
 <link rel="icon" href="mark.svg">
 <link rel="stylesheet" href="publication.css?v=2">
-<link rel="stylesheet" href="home.css?v=9">
+<link rel="stylesheet" href="home.css?v=10">
 <script src="publication.js?v=9" defer></script>
 
 <link rel="stylesheet" href="platform.css?v=2">
@@ -25,22 +25,22 @@
 <script src="mixing.js" defer></script>
 
 <script src="map-data.js" defer></script>
-<script src="home.js?v=9" defer></script>
+<script src="home.js?v=10" defer></script>
 </head>
 <body class="home">
 <header id="mast"></header>
 <nav class="chapter-rail" aria-label="Pyramid reading path">
   <p data-zh="阅读路径">Reading path</p>
-  <a href="#why" data-layer="overview"><span>00</span><b data-zh="问题与边界">Question</b></a>
-  <a href="#platform-brief" data-layer="layer-1"><span>01</span><b data-zh="运行契约">Contract</b></a>
-  <a href="#architecture" data-layer="layer-1"><span>02</span><b data-zh="总体架构">Architecture</b></a>
-  <a href="#cases" data-layer="layer-3-4"><span>03</span><b data-zh="真实案例">Cases</b></a>
-  <a href="#pipeline" data-layer="all"><span>04</span><b data-zh="模块与产物">Modules</b></a>
-  <a href="#supervision" data-layer="layer-3-4"><span>05</span><b data-zh="标注与检查">Annotation</b></a>
-  <a href="#facets" data-layer="layer-5"><span>06</span><b data-zh="离散标签">Tags</b></a>
-  <a href="#atlas" data-layer="layer-5"><span>07</span><b data-zh="轨迹分析">Trajectories</b></a>
-  <a href="#study" data-layer="layer-5"><span>08</span><b data-zh="配比反馈">Sampling</b></a>
-  <a href="#run" data-layer="all"><span>09</span><b data-zh="服务器运行">Run</b></a>
+  <a href="#news" data-layer="overview"><span>01</span><b data-zh="动态">News</b></a>
+  <a href="#why" data-layer="overview"><span>02</span><b data-zh="摘要">Abstract</b></a>
+  <a href="#cases" data-layer="layer-3-4"><span>03</span><b data-zh="演示">Demo</b></a>
+  <a href="#architecture" data-layer="all"><span>04</span><b data-zh="方法">Method</b></a>
+  <a href="#inspection" data-layer="layer-2"><span>05</span><b data-zh="结果">Results</b></a>
+  <a href="#supervision" data-layer="layer-3-4"><span>06</span><b data-zh="标注与证据">Annotation</b></a>
+  <a href="#embodiment" data-layer="branch"><span>07</span><b data-zh="本体转换">Ego2Robot</b></a>
+  <a href="#facets" data-layer="layer-5"><span>08</span><b data-zh="离散标签与多样性">Labels &amp; Diversity</b></a>
+  <a href="#study" data-layer="layer-5"><span>09</span><b data-zh="配比实验">Sampling</b></a>
+  <a href="#run" data-layer="all"><span>10</span><b data-zh="资源与运行">Resources</b></a>
 </nav>
 <main>
 
@@ -60,6 +60,19 @@
         <p data-zh="Pyramid 是一个面向具身学习的数据平台。它将真机日志、UMI 双手轨迹、仿真状态和第一视角视频放入同一条可追溯的数据链路，但保留每种采集方式能够证明的事实边界。">Pyramid is a data platform for embodied learning. It places robot logs, bimanual UMI tracks, simulator state and first-person video on one traceable path while preserving what each capture process can actually establish.</p>
         <p data-zh="平台的目标不是把不同来源压成一张表，而是让每个训练字段都能回答三个问题。它从哪里来，用什么技术生成，为什么可以进入训练。统一 Episode、时间基准、坐标架、证据帧、质检报告和数据血缘共同构成这个答案。">The goal is not to flatten every source into one table. Each training field should answer where it came from, how it was produced and why it may enter training. A common Episode, time base, coordinate frame, evidence frame, QA report and lineage record provide that answer.</p>
         <p data-zh="下面按论文的方式介绍平台。先说明问题和架构，再逐层展示技术模块、真实样本和可视化结果，最后说明哪些结果已经发布，哪些结果仍然需要补充证据。">The rest of this page follows a paper-like structure. It introduces the problem and architecture, explains each layer with its methods and observed examples, and closes with the release boundary between measured results and evidence that still needs to be collected.</p>
+      </div>
+    </div>
+  </section>
+  <section class="article-board news-board" id="news" data-layer="overview" aria-labelledby="news-title">
+    <div class="board-shell">
+      <div class="layer-context" data-layer="overview"><span class="layer-context-kicker" data-zh="平台总览">Platform overview</span><strong data-zh="先给出可交付范围和当前研究批次，再进入具体章节。">Start with the current delivery scope and study batch before entering the detailed chapters.</strong><a href="#pipeline" data-zh="查看模块清单 ↗">View modules ↗</a></div>
+      <div class="section-head"><div><p class="eyebrow" data-zh="项目动态　/　当前版本">Project status / current release</p><h2 id="news-title" data-zh="先看平台现在交付了什么">What the platform delivers now</h2></div>
+        <p data-zh="这一页按文章章节组织。每个章节都把原理、技术入口、真实媒体和可复核结果放在同一块木板里。">This page follows an article structure. Each chapter keeps its rationale, implementation entry points, real media and verifiable result on one board.</p></div>
+      <div class="news-grid">
+        <article><b data-zh="四类输入">Four capture profiles</b><strong>4</strong><span data-zh="真机、UMI、仿真、Ego">robot · UMI · simulation · ego</span></article>
+        <article><b data-zh="五层主链">Five-layer chain</b><strong>11</strong><span data-zh="可独立核验的模块">independently auditable modules</span></article>
+        <article><b data-zh="研究批次">Study batch</b><strong>1,141</strong><span data-zh="去重片段 · 486,731 帧">deduplicated episodes · 486,731 frames</span></article>
+        <article><b data-zh="EgoTouch 905">EgoTouch 905</b><strong>0 / 20</strong><span data-zh="正式发布 Motion CoT / 动作窗">canonical Motion CoT / windows</span></article>
       </div>
     </div>
   </section>
