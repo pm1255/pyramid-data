@@ -40,7 +40,8 @@
   <a href="#embodiment" data-layer="branch"><span>07</span><b data-zh="本体转换">Ego2Robot</b></a>
   <a href="#facets" data-layer="layer-5"><span>08</span><b data-zh="离散标签与多样性">Labels &amp; Diversity</b></a>
   <a href="#study" data-layer="layer-5"><span>09</span><b data-zh="配比实验">Sampling</b></a>
-  <a href="#run" data-layer="all"><span>10</span><b data-zh="资源与运行">Resources</b></a>
+  <a href="#domain-ratio" data-layer="layer-5"><span>10</span><b data-zh="域级配比">Domain Remix</b></a>
+  <a href="#run" data-layer="all"><span>11</span><b data-zh="资源与运行">Resources</b></a>
 </nav>
 <main>
 
@@ -70,7 +71,7 @@
         <p data-zh="这一页按文章章节组织。每个章节都把原理、技术入口、真实媒体和可复核结果放在同一块木板里。">This page follows an article structure. Each chapter keeps its rationale, implementation entry points, real media and verifiable result on one board.</p></div>
       <div class="news-grid">
         <article><b data-zh="四类输入">Four capture profiles</b><strong>4</strong><span data-zh="真机、UMI、仿真、Ego">robot · UMI · simulation · ego</span></article>
-        <article><b data-zh="五层主链">Five-layer chain</b><strong>11</strong><span data-zh="可独立核验的模块">independently auditable modules</span></article>
+        <article><b data-zh="五层主链">Five-layer chain</b><strong>12</strong><span data-zh="可独立核验的模块">independently auditable modules</span></article>
         <article><b data-zh="研究批次">Study batch</b><strong>1,141</strong><span data-zh="去重片段 · 486,731 帧">deduplicated episodes · 486,731 frames</span></article>
         <article><b data-zh="EgoTouch 905">EgoTouch 905</b><strong>0 / 20</strong><span data-zh="正式发布 Motion CoT / 动作窗">canonical Motion CoT / windows</span></article>
       </div>
@@ -101,7 +102,7 @@
     </div>
     <div class="brief-grid">
       <article class="brief-card"><span class="brief-index">01</span><h3 data-zh="支持四类输入">Four input profiles</h3><p data-zh="真机日志、UMI 轨迹、第一视角 RGB 视频、仿真状态与动作。每类输入有独立的最小字段和质检规则。">Robot logs, UMI tracks, first-person RGB video, and simulation state/action. Each profile has a minimum schema and its own checks.</p><a href="https://github.com/pm1255/pyramid-data/blob/main/guides/data-sources.md" data-zh="查看数据来源和最小字段 ↗">Minimum fields ↗</a></article>
-      <article class="brief-card"><span class="brief-index">02</span><h3 data-zh="五层主链，十一个模块">Five layers, eleven modules</h3><p data-zh="接入与编排、转换与质检、多域标注、证据审计与发布，以及离散标签和配比实验构成主链，内部拆成十一个可独立复核的模块。每层都保留输入摘要、参数与输出哈希。">Intake, conversion and QA, domain annotation, evidence release, and diversity and sampling experiments form the main chain. It is split into eleven independently auditable modules with input summaries, parameters and output hashes.</p><a href="#pipeline" data-zh="查看模块图和产物 ↘">Modules and artifacts ↘</a></article>
+      <article class="brief-card"><span class="brief-index">02</span><h3 data-zh="五层主链，十二个模块">Five layers, twelve modules</h3><p data-zh="接入与编排、转换与质检、多域标注、证据审计与发布，以及离散标签、域级配比和训练反馈构成主链，内部拆成十二个可独立复核的模块。每层都保留输入摘要、参数与输出哈希。">Intake, conversion and QA, domain annotation, evidence release, discrete labels, domain Remix and training feedback form the main chain. It is split into twelve independently auditable modules with input summaries, parameters and output hashes.</p><a href="#pipeline" data-zh="查看模块图和产物 ↘">Modules and artifacts ↘</a></article>
       <article class="brief-card"><span class="brief-index">03</span><h3 data-zh="可审计的发布规则">Auditable release rules</h3><p data-zh="源文件通过，不等于语义字段通过。轨迹、深度、框、掩码、骨架和接触都按字段独立放行，缺证据就留空或隔离。">A valid source does not make every semantic field valid. Trajectory, depth, boxes, masks, skeletons and contact are released field by field, with missing evidence kept empty or quarantined.</p><a href="https://github.com/pm1255/pyramid-data/blob/main/guides/format-checks.md" data-zh="查看质检契约 ↗">QA contract ↗</a></article>
     </div>
     <div class="brief-columns">
@@ -155,7 +156,7 @@ python -m pyramid analyze --output /data/pyramid/workspace \
     <div class="architecture-frame"><div class="system-map"></div></div>
     <div class="architecture-foot">
       <p data-zh="阅读方式。左侧是采集层，中央是可复用的数据与证据工作区，右侧是面向训练的分析输出。图中的数字是当前研究批次的片段数，不是上游数据集的总规模。">How to read it. The left side is the capture layer, the centre contains reusable data and evidence workspaces, and the right side contains training-oriented analysis. Counts refer to the current study batch, not the size of the upstream datasets.</p>
-      <a href="#pipeline" data-zh="查看十一个模块的输入、判断和产物 ↘">Inspect the eleven modules and their artifacts ↘</a>
+      <a href="#pipeline" data-zh="查看十二个模块的输入、判断和产物 ↘">Inspect the twelve modules and their artifacts ↘</a>
     </div>
   </section>
   <section id="cases" data-layer="layer-3-4" aria-labelledby="film-library">
@@ -167,13 +168,13 @@ python -m pyramid analyze --output /data/pyramid/workspace \
     <div id="case-film"></div>
   </section>
   <section class="chapter" id="pipeline" data-layer="all">
-    <div class="layer-context" data-layer="all"><span class="layer-context-kicker" data-zh="五层主链 · 11 个模块">Five-layer chain · 11 modules</span><strong data-zh="此处的每一行都是可运行模块，输入、技术、判断、可视化、产物和所属层级一并列出。">Every row is a runnable module with its input, method, decision, visualization, artifact and layer.</strong><a href="#pipeline" data-zh="回到模块清单 ↗">Back to modules ↗</a></div>
+    <div class="layer-context" data-layer="all"><span class="layer-context-kicker" data-zh="五层主链 · 12 个模块">Five-layer chain · 12 modules</span><strong data-zh="此处的每一行都是可运行模块，输入、技术、判断、可视化、产物和所属层级一并列出。">Every row is a runnable module with its input, method, decision, visualization and artifact.</strong><a href="#pipeline" data-zh="回到模块清单 ↗">Back to modules ↗</a></div>
     <div class="chapter-head">
       <div><p class="eyebrow" data-zh="系统架构　/　五层数据链">Architecture　/　Five-layer chain</p><h2 data-zh="同一条记录，五层可追溯判断">Five traceable decisions on one episode</h2></div>
       <p data-zh="源文件是否可用、某个字段能否发布、这个样本是否适合当前训练任务，由五层链路中的不同模块依次判断。本体转换走独立支路。上方架构图展示五层主链，本节列出每个模块的输入、技术、判断、可视化和产物。">Different modules in the five-layer chain decide whether a recording is readable, a field can be released and an example suits the current training objective. Retargeting runs independently. The architecture map above shows the main chain, followed here by each module's input, method, decision, visualization and artifact.</p>
     </div>
     <div class="chapter-prose"><p data-zh="系统架构的核心取舍是把不同风险放在不同位置处理。数据工作区负责格式、来源和可读性；标注工作区负责证据与语义；分析工作区负责覆盖、梯度和配比。本体转换不进入这条训练主线，因为合成回放的可信度需要单独验证。">The central architectural choice is to place different risks in different workspaces. The data workspace handles format, provenance and readability. The annotation workspace handles evidence and semantics. The analysis workspace handles coverage, gradients and sampling. Retargeting stays outside the training path because a synthetic replay needs its own validation.</p><p data-zh="模块之间只传递带身份的清单和摘要，而不是一串无法解释的最终分数。这样做的好处是，任何可视化都能回到输入、参数和产物；失败样本也能保留在系统里，成为下一轮质检或补采的依据。">Modules pass manifests and summaries with identities, rather than unexplained final scores. Every visualization can therefore return to its inputs, parameters and artifacts, while failed samples remain available for the next QA or collection round.</p></div>
-    <div class="subhead"><h3 data-zh="十一个模块的输入、判断和产物">The eleven modules and their outputs</h3>
+    <div class="subhead"><h3 data-zh="十二个模块的输入、判断和产物">The twelve modules and their outputs</h3>
       <a href="method.html" data-zh="完整技术博客 ↗">Full technical article ↗</a></div>
     <div class="module-list"></div>
   </section>
@@ -412,6 +413,14 @@ python -m pyramid analyze --output /data/pyramid/workspace \
       <a href="recipes.csv" download data-zh="下载测量数据 CSV ↓">Download results CSV ↓</a>
       <a href="explorer.html#reproduce" data-zh="CPU 示例 ↗">CPU demo ↗</a>
     </div>
+  </section>
+  <section class="chapter" id="domain-ratio" data-layer="layer-5">
+    <div class="layer-context" data-layer="layer-5"><span class="layer-context-kicker" data-zh="第五层 · 域级配比">Layer 5 · Domain Remix ratio</span><strong data-zh="把真机和仿真的 loss、成功率与 benchmark 梯度变成有上限的自回归比例更新。">Turn robot and simulation loss, success and benchmark gradients into a bounded autoregressive ratio update.</strong><a href="#pipeline" data-zh="回到模块清单 ↗">Back to modules ↗</a></div>
+    <div class="chapter-head"><div><p class="eyebrow" data-zh="05　/　域级反馈配比">05 / Domain feedback ratio</p><h2 data-zh="哪里不熟悉，下一轮就增加哪里的数据">Increase the domain where the benchmark is still unfamiliar</h2></div>
+      <p data-zh="这一层在已有离散标签、聚类和样本梯度之后运行。它接收每个域的 loss、仿真成功率、质检通过率和域梯度，与 benchmark 梯度计算方向相似度，再在单域上限约束下生成下一轮比例。">This layer runs after discrete labels, clustering and episode gradients. It consumes domain loss, simulation success, QA pass rate and domain gradients, compares them with the benchmark gradient, then produces the next mixture under a per-domain cap.</p></div>
+    <div class="chapter-prose"><p data-zh="梯度相似度表示一个域的更新方向是否服务于当前 benchmark。loss 偏高或仿真成功率偏低会增加该域的需求信号。负相似度只进入冲突检查，不会直接增权。每轮重新训练并写回指标后，曲线才会成为真实反馈，而不是一次性预测。">Gradient similarity indicates whether a domain update serves the current benchmark. Higher loss or lower simulation success increases its need signal. Negative similarity enters conflict review and is never automatically boosted. The curve becomes feedback only after each round writes back new training metrics.</p><p data-zh="当前批次尚未提供真实的真机/仿真 benchmark JSON，所以页面同时展示返回第一层的状态和一组可复现的 smoke example。演示曲线用于检查更新逻辑，不能替代真实机器人结果。">The current batch has no robot/simulation benchmark JSON. The page therefore shows the return-to-layer-1 state alongside a reproducible smoke example. The demo curve validates the update logic and does not stand in for measured robot results.</p></div>
+    <div class="domain-ratio-figure"></div>
+    <div class="routes"><a href="https://github.com/pm1255/pyramid-data/blob/main/docs/domain-ratio.md" data-zh="域级配比契约 ↗">Domain ratio contract ↗</a><a href="https://github.com/pm1255/pyramid-data/blob/main/pyramid/domain_mixing.py" data-zh="配比实现 ↗">Implementation ↗</a><a href="https://github.com/pm1255/pyramid-data/blob/main/docs/examples/domain-metrics.example.json" data-zh="指标示例 JSON ↗">Metrics example JSON ↗</a></div>
   </section>
   <section id="run" class="chapter" data-layer="all">
     <div class="layer-context" data-layer="all"><span class="layer-context-kicker" data-zh="平台运行入口 · 全链路">Platform entry · Full chain</span><strong data-zh="Linux 命令会生成并验证五层主链的产物，失败样本进入隔离而不丢失。">Linux commands generate and verify artifacts across the five-layer chain. Failed samples are quarantined with their evidence.</strong><a href="#pipeline" data-zh="回到模块清单 ↗">Back to modules ↗</a></div>

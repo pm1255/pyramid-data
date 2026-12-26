@@ -74,9 +74,12 @@
       [t('Sampling','数据配比'),t('Multiply → cap → normalize','组合倍率 → 限幅 → 重新分配'),
        t('Combine skill, cluster and gradient factors. Cap mass at three times baseline and sample a pair.','主技能和簇的覆盖系数叠加梯度因子。片段概率至多为基线三倍，再在片段内均匀抽窗对。'),
        'analysis_proxy.py','train.jsonl','study','sampling'],
+      [t('Domain Remix ratio','域级 Remix 配比'),t('Loss + success + gradient → bounded autoregressive mix','Loss + 成功率 + 梯度 → 有上限的自回归配比'),
+       t('Rank robot and simulation domains against the benchmark gradient, then update proportions round by round.','用 benchmark 梯度比较真机与仿真域，按 loss、成功率和方向相似度逐轮更新比例。'),
+       'domain_mixing.py','domain_mix.json','domain-ratio','domain-ratio'],
       [t('Feedback','实验反馈'),t('Validation choice → held-out test','验证选型 → 留出测试'),
        t('Compare four recipes under equal compute. Read error beside validation counts before deciding what to collect.','等预算对比四种配方。把验证误差和样本量放在一起看，确定下一轮补采方向。'),
-       'analysis.py','summary.json','feedback-loop','results']
+       'analysis.py','summary.json','study','results']
     ];
     const bands={
       0:[t('Layer 1 · Intake and orchestration','第一层 · 接入与编排'),t('Register source identity, clocks and batch state before any downstream decision.','先登记来源身份、时钟和批次状态，再交给下游判断。')],
@@ -97,14 +100,29 @@
       t('Effect: clusters reveal trajectory variation while preserving source and split identity.','效果：聚类展示轨迹差异，同时保留来源和数据划分身份。'),
       t('Effect: gradient views show local alignment with the benchmark objective.','效果：梯度视图展示样本与 benchmark 目标的局部方向一致性。'),
       t('Effect: sampling choices remain experimental and can be checked on held-out data.','效果：配比保持为实验变量，并在留出数据上检查。'),
+      t('Effect: domain loss, simulation success and gradient agreement become a bounded feedback curve; missing metrics return to intake.','效果：域 loss、仿真成功率和梯度一致性形成有上限的反馈曲线，缺少指标时返回接入层。'),
       t('Effect: feedback becomes a collection priority instead of an unexplained score.','效果：结果转成补采优先级，而不是无法解释的分数。')
+    ];
+    const visuals=[
+      t('Visualization: source inventory and episode counts','可视化：来源清单与片段计数'),
+      t('Visualization: shared-frame XY/XZ/YZ paths and round-trip readout','可视化：公共坐标 XY/XZ/YZ 轨迹与回算读数'),
+      t('Visualization: per-source QA sparklines and review states','可视化：分来源质检条形图与复核状态'),
+      t('Visualization: modality contract table and annotation timeline','可视化：模态契约表与标注时间线'),
+      t('Visualization: accepted/quarantine gates and field audit','可视化：accepted/quarantine 门控与字段审计'),
+      t('Visualization: synchronized replay and three-arm error curves','可视化：同步回放与三种机械臂误差曲线'),
+      t('Visualization: discrete-label facets and distribution bars','可视化：离散标签矩阵与分布条形图'),
+      t('Visualization: PCA scatter, cluster colors and point inspector','可视化：PCA 散点、轨迹簇和点选检查'),
+      t('Visualization: gradient-cosine histogram and sample drill-down','可视化：梯度余弦直方图与样本回溯'),
+      t('Visualization: recipe allocation and validation loss curves','可视化：配方分配与验证 loss 曲线'),
+      t('Visualization: domain ratio table and autoregressive curve','可视化：域级比例表与自回归曲线'),
+      t('Visualization: held-out comparison and next-collection card','可视化：留出对比与下一轮补采卡片')
     ];
     root.innerHTML=rows.map(([name,flow,rule,path,file,dest,section],i)=>{
       const code=path.startsWith('../')?path.slice(3):'pyramid/'+path;
       const band=bands[i]?'<div class="module-layer-band"><b>'+bands[i][0]+'</b><span>'+bands[i][1]+'</span></div>':'';
       const layerKey=i<1?'layer-1':i<3?'layer-2':i<5?'layer-3-4':i===5?'branch':'layer-5';
       return band+'<div class="module-row" id="module-'+pad(i+1)+'" data-layer="'+layerKey+'"><a href="'+home(dest)+'"><small>'+pad(i+1)+'</small>'+name+' ↗</a>'+
-        '<div><b>'+flow+'</b><span>'+rule+'</span><em>'+effects[i]+'</em></div><div>'+link(src(code),code.split('/').pop()+' ↗')+
+        '<div><b>'+flow+'</b><span>'+rule+'</span><em>'+effects[i]+'</em><small class="module-visual">'+visuals[i]+'</small></div><div>'+link(src(code),code.split('/').pop()+' ↗')+
         '<code>'+file+'</code>'+link(method(section),t('Read method','原理与实现'))+'</div></div>';
     }).join('');
   }
@@ -201,7 +219,26 @@
     select(6);
   }
 
-  const widgets={ 'system-map':system,'module-list':modules,'coord-figure':coordinates,'qa-plot':qa,'facet-figure':facets };
+  function domainRatio(root){
+    const rows=[
+      {name:t('Robot','真机'),base:.50,recommended:.2463,cosine:.200,action:t('decrease','降低')},
+      {name:t('Simulation','仿真'),base:.50,recommended:.7537,cosine:.995,action:t('increase','提升')}
+    ];
+    const curve=[
+      [.50,.50], [.4112,.5888], [.3535,.6465], [.3164,.6836], [.2923,.7077], [.2761,.7239]
+    ];
+    const W=520,H=190,L=42,R=18,T=16,B=32;
+    const x=i=>L+(W-L-R)*i/(curve.length-1), y=v=>T+(1-v)*(H-T-B);
+    const lines=curve.map((p,j)=>p.map((v,i)=>(x(i))+','+y(v)).join(' '));
+    root.innerHTML='<div class="ratio-grid">'+
+      '<div class="ratio-status"><b>'+t('Current batch','当前批次')+'</b><strong>'+t('fallback_first_layer','返回第一层')+'</strong><span>'+t('No robot/simulation benchmark JSON was supplied. The planner requests new domain metrics.','当前批次没有真机/仿真 benchmark JSON，配比器请求补充域级指标。')+'</span><a href="https://github.com/pm1255/pyramid-data/blob/main/docs/domain-ratio.md">'+t('Input contract ↗','输入契约 ↗')+'</a></div>'+
+      '<div class="ratio-status ratio-demo"><b>'+t('Executable smoke example','可运行示例')+'</b><strong>'+t('Simulation is increased','仿真域提升')+'</strong><span>'+t('Illustrative robot/simulation metrics. These values validate the update path and are not measured robot results.','演示用真机/仿真指标，用于验证更新路径，不代表真实机器人测量结果。')+'</span><code>domain-ratio --rounds 5</code></div>'+
+      '</div>'+ '<div class="ratio-table"><div class="ratio-row ratio-head"><span>'+t('Domain','域')+'</span><span>'+t('Gradient cosine','梯度余弦')+'</span><span>'+t('Base','基础')+'</span><span>'+t('Recommended','建议')+'</span><span>'+t('Action','动作')+'</span></div>'+rows.map(r=>'<div class="ratio-row"><b>'+r.name+'</b><span>'+r.cosine.toFixed(3)+'</span><span>'+Math.round(r.base*100)+'%</span><strong>'+Math.round(r.recommended*100)+'%</strong><em class="'+(r.action===t('increase','提升')?'up':'down')+'">'+r.action+'</em></div>').join('')+'</div>'+
+      '<figure class="ratio-curve"><figcaption>'+t('Autoregressive allocation curve','自回归配比曲线')+' · '+t('step 0 → 5','第 0 → 5 轮')+'</figcaption><svg viewBox="0 0 '+W+' '+H+'" role="img" aria-label="'+t('Robot and simulation proportions over rounds','真机与仿真比例随轮次变化')+'"><path d="M'+L+' '+(H-B)+'H'+(W-R)+'" stroke="#d8dfe6"/><path d="M'+L+' '+T+'V'+(H-B)+'" stroke="#d8dfe6"/>'+[0,.25,.5,.75,1].map(v=>'<line x1="'+L+'" x2="'+(W-R)+'" y1="'+y(v)+'" y2="'+y(v)+'" stroke="#e8edf2"/><text x="'+(L-8)+'" y="'+(y(v)+4)+'" text-anchor="end">'+Math.round(v*100)+'%</text>').join('')+lines.map((line,j)=>'<polyline points="'+line+'" fill="none" stroke="'+(j?'#14766d':'#b64c1b')+'" stroke-width="3" stroke-linejoin="round"/>'+curve.map((p,i)=>'<circle cx="'+x(i)+'" cy="'+y(p[j])+'" r="3.5" fill="'+(j?'#14766d':'#b64c1b')+'"/>').join('')).join('')+curve.map((_,i)=>'<text x="'+x(i)+'" y="'+(H-10)+'" text-anchor="middle">'+i+'</text>').join('')+'</svg>'+ '<div class="ratio-legend"><span><i class="robot"></i>'+t('Robot','真机')+'</span><span><i class="sim"></i>'+t('Simulation','仿真')+'</span></div></figure>'+
+      '<p class="ratio-note">'+t('The next round writes measured loss, simulation success and optimizer gradients back to the same JSON. If no eligible domain remains, the request returns to Layer 1.','下一轮把真实 loss、仿真成功率和优化器梯度写回同一份 JSON。如果没有合格域，需求返回第一层。')+'</p>';
+  }
+
+  const widgets={ 'system-map':system,'module-list':modules,'coord-figure':coordinates,'qa-plot':qa,'facet-figure':facets,'domain-ratio-figure':domainRatio };
   for(const [key,render] of Object.entries(widgets)){
     for(const root of document.querySelectorAll('.'+key)) if(!root.closest('article[hidden]')) render(root);
   }

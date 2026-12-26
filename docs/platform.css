@@ -186,6 +186,7 @@
 .module-layer-band b{font-size:16px;font-weight:600}
 .module-layer-band span{font-size:14px;color:var(--muted)}
 .module-row em{display:block;margin-top:8px;color:var(--link);font-style:normal;font-size:13px}
+.module-visual{display:block!important;margin-top:8px!important;color:#697686!important;font:12px/1.5 var(--ui)!important}
 @media(max-width:720px){.module-layer-band{display:block}.module-layer-band span{display:block;margin-top:3px}.module-row em{font-size:12px}}
 
 /* Every visible section names the layer that owns its evidence and links back to the module list. */
@@ -211,9 +212,23 @@
 .module-row[data-layer="layer-3-4"]{border-left:3px solid #7d5e8c;padding-left:13px}
 .module-row[data-layer="branch"]{border-left:3px solid #b55329;padding-left:13px;background:rgba(181,83,41,.03)}
 .module-row[data-layer="layer-5"]{border-left:3px solid #277b72;padding-left:13px}
+.domain-ratio-figure{margin-top:24px}
+.ratio-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-bottom:18px}
+.ratio-status{display:grid;gap:7px;padding:17px 19px;border:1px solid #d8e0e7;background:#f7f9fb}
+.ratio-status b{font:600 12px/1.4 var(--mono);color:#5a6574;text-transform:uppercase;letter-spacing:.04em}
+.ratio-status strong{font:600 20px/1.25 var(--ui);color:#b55329}
+.ratio-status span{font-size:14px;line-height:1.65;color:#495360}
+.ratio-status a{font-size:13px}
+.ratio-demo{background:#f2f7f5;border-color:#c4ddd5}.ratio-demo strong{color:#14766d}
+.ratio-status code{font-size:12px;color:#245d54}
+.ratio-table{border-top:1px solid var(--ink);border-bottom:1px solid var(--line)}
+.ratio-row{display:grid;grid-template-columns:1.3fr repeat(4,.8fr);gap:14px;align-items:center;padding:11px 12px;border-bottom:1px solid var(--line);font-variant-numeric:tabular-nums}
+.ratio-row:last-child{border-bottom:0}.ratio-head{font-size:12px;color:#586572;background:#f5f7f9}.ratio-row span,.ratio-row strong,.ratio-row em{text-align:right}.ratio-row em{font-style:normal;font-size:13px}.ratio-row em.up{color:#14766d}.ratio-row em.down{color:#b55329}
+.ratio-curve{margin:20px 0 0;padding:16px 18px;border:1px solid var(--line);background:#fbfcfd}.ratio-curve figcaption{font-size:14px;font-weight:600;color:var(--ink);margin-bottom:9px}.ratio-curve svg{width:100%;height:auto;overflow:visible}.ratio-curve svg text{font:11px var(--mono);fill:#66717d}.ratio-legend{display:flex;gap:20px;font-size:12px;color:#586572;margin-top:6px}.ratio-legend span{display:inline-flex;align-items:center;gap:6px}.ratio-legend i{width:16px;height:3px;display:inline-block}.ratio-legend i.robot{background:#b64c1b}.ratio-legend i.sim{background:#14766d}.ratio-note{margin:14px 0 0;color:#5b6672;font-size:13px;line-height:1.65}
 @media(max-width:720px){
   .layer-context{grid-template-columns:1fr;gap:4px;margin-bottom:18px}
   .layer-context-kicker,.layer-context a{white-space:normal}
+ .ratio-grid{grid-template-columns:1fr}.ratio-row{grid-template-columns:1.2fr repeat(4,.75fr);gap:6px;padding:10px 7px;font-size:12px}.ratio-row em{font-size:12px}.ratio-curve{padding:13px 10px}
 }
 
 /* The long-form technical article uses the same ownership markers as the homepage. */

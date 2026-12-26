@@ -55,7 +55,7 @@
       </tbody></table></div>
     </div>
     <p>本体转换另存关节估计、合成视频和跟踪诊断。一次成功的仿真复验不会改写原片的动作列，也不会让它自动进入动作训练池。</p>
-    <details class="technical-index"><summary>展开十一个模块、输入输出与实现文件</summary><div class="module-list"></div></details>
+    <details class="technical-index"><summary>展开十二个模块、输入输出与实现文件</summary><div class="module-list"></div></details>
     <p><a href="index.html?lang=zh#run">Linux 服务器部署</a>　·　<a href="index.html?lang=zh#cases">查看八组原片与处理结果</a>　·　<a href="https://github.com/pm1255/pyramid-data/blob/main/pyramid/server.py">本地服务实现</a></p>
   </section>
   <section data-layer="layer-1">
@@ -205,6 +205,7 @@
     </div>
     <p>两条记录同属 C08，主技能也相同，覆盖项完全一样。B 的梯度方向更接近验证梯度，每个窗对被抽中的机会比 A 高约 31.8%。但 B 少了 7 个窗对，算到整条记录上，两者被抽中的概率几乎相等。<a href="explorer.html?lang=zh#trace">切换配方对比 A、B 和取牙刷的 C</a>。</p>
     <div class="mix-figure"></div>
+    <p id="domain-ratio"><strong>域级 Remix 配比。</strong> 当真机和仿真 benchmark 能提供域级 loss、仿真成功率和优化器梯度时，<a href="https://github.com/pm1255/pyramid-data/blob/main/pyramid/domain_mixing.py">域级规划器</a>计算域梯度与 benchmark 梯度的余弦相似度，综合 loss 缺口和成功率缺口生成建议比例。单域放大受上限约束，下一轮按平滑更新生成自回归曲线。缺少合格域级指标时，输出 <code>fallback_first_layer</code>，把需求返回接入与编排层。</p>
   </section>
 
   <section data-layer="layer-5">
@@ -268,7 +269,7 @@
     <p>Each import produces a batch. Files are decoded after writing. Merged episodes retain their origin and content checksum. Annotation reads the full manifest so held records can appear in diagnostics. Release checks the source decision again. Analysis verifies source and annotation digests before writing a new run. These links let us trace an individual draw back to its recording.</p>
     <div class="lineage">Window pair in <code>draws.jsonl</code> → episode probability in <code>train.jsonl</code> → frame interval in <code>measurements.jsonl</code> → original unit and quality report in <code>manifest.jsonl</code></div>
     <div class="layer-guide">
-      <h3>Four mandatory layers and the independent fifth study</h3>
+      <h3>Five layers and the independent replay branch</h3>
       <div class="table-wrap"><table><thead><tr><th>Layer</th><th>Technology and input</th><th>Output and visible effect</th></tr></thead><tbody>
       <tr><th>1　Intake and orchestration</th><td>Adapters, the Episode contract, batch state and content hashes</td><td>Source inventory and batch status show where every record came from</td></tr>
       <tr><th>2　Conversion and source QA</th><td>Parquet, timestamp read-back, coordinate/unit checks and video decoding</td><td>Round-trip plots and pass/quarantine manifests show whether files are usable</td></tr>
@@ -278,7 +279,7 @@
       </tbody></table></div>
     </div>
     <p>The replay workspace saves inferred joints, rendered video and tracking residuals separately. Even a passing simulation leaves the source action columns and training eligibility unchanged.</p>
-    <details class="technical-index"><summary>Eleven modules, outputs and implementation links</summary><div class="module-list"></div></details>
+    <details class="technical-index"><summary>Twelve modules, outputs and implementation links</summary><div class="module-list"></div></details>
     <p><a href="index.html?lang=en#run">Linux deployment</a>　·　<a href="index.html?lang=en#cases">Eight recordings and outcomes</a>　·　<a href="https://github.com/pm1255/pyramid-data/blob/main/pyramid/server.py">Local service</a></p>
   </section>
   <section data-layer="layer-1">
@@ -429,6 +430,7 @@
     </div>
     <p>Both demonstrations involve taking out a food container. They share a skill and cluster C08, so coverage is identical. B’s gradient aligns more closely with validation, giving each pair a 31.8% higher chance than A’s. B also has seven fewer pairs. The probabilities of drawing the two episodes end up almost identical. <a href="explorer.html?lang=en#trace">Switch recipes and compare A, B and the toothbrush example C</a>.</p>
     <div class="mix-figure"></div>
+    <p id="domain-ratio-en"><strong>Domain Remix ratios.</strong> When robot and simulation benchmarks provide domain loss, simulation success and optimizer gradients, the <a href="https://github.com/pm1255/pyramid-data/blob/main/pyramid/domain_mixing.py">domain planner</a> compares each domain gradient with the benchmark gradient and combines loss and success deficits into a bounded recommendation. Each round uses a smoothed autoregressive update. If no eligible domain exists, the planner emits <code>fallback_first_layer</code> and returns the request to intake and orchestration.</p>
   </section>
 
   <section data-layer="layer-5">
