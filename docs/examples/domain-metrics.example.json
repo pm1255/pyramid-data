@@ -1,0 +1,32 @@
+{
+  "schema": "pyramid-domain-ratio-v1",
+  "example": true,
+  "success_target": 0.8,
+  "benchmark_gradient": [0.8, -0.1, 0.2, 0.0],
+  "domains": [
+    {
+      "domain": "umi",
+      "kind": "umi",
+      "loss": 1.0,
+      "success_rate": null,
+      "gradient": [0.7, -0.1, 0.1, 0.0],
+      "sample_count": 1000
+    },
+    {
+      "domain": "sim",
+      "kind": "sim",
+      "loss": 1.4,
+      "success_rate": 0.63,
+      "gradient": [0.75, -0.08, 0.2, 0.02],
+      "sample_count": 300
+    },
+    {
+      "domain": "robot",
+      "kind": "robot",
+      "loss": 1.2,
+      "success_rate": null,
+      "gradient": [0.2, 0.1, 0.1, 0.0],
+      "sample_count": 120
+    }
+  ]
+}
