@@ -38,8 +38,9 @@
 loss_need     = max(0, (domain_loss - median_loss) / abs(median_loss))
 success_need  = max(0, success_target - success_rate)
 gradient_sim  = max(0, cosine(domain_gradient, benchmark_gradient))
-gain          = exp(0.9 * gradient_sim) * (1 + 0.75 * loss_need + 0.5 * success_need)
-p_next        = bounded_normalize(sample_count * gain, max_ratio)
+gain              = exp(0.9 * gradient_sim) * (1 + 0.75 * loss_need + 0.5 * success_need)
+p_recommended     = bounded_normalize(base_proportion * gain, max_ratio)
+p_next            = normalize((1 - learning_rate) * p_now + learning_rate * p_recommended)
 ```
 
 更新同时受最小样本数、质检通过率、单域最大放大倍数、有效样本量和总和约束。负梯度相似度不会自动增权，会标记为 `inspect_conflict`。

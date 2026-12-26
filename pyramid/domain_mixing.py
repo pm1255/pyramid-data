@@ -155,7 +155,11 @@ def plan(payload, *, steps=DEFAULT_STEPS, learning_rate=0.35, max_ratio=DEFAULT_
             "gradient_cosine": float(cos[i]), "gradient_signal": float(alignment[i]), "loss_need": float(loss_need[i]),
             "success_need": float(success_need[i]), "gain": float(gain[i]),
             "quality_pass_rate": float(x.get("quality_pass_rate", 1.0)),
-            "action": "increase" if gain[i] > 1.0 else ("inspect_conflict" if cos[i] < 0 else "hold"),
+            "action": (
+                "inspect_conflict" if cos[i] < 0 else
+                "increase" if recommended[i] > base[i] + 1e-12 else
+                "decrease" if recommended[i] < base[i] - 1e-12 else "hold"
+            ),
             "base_proportion": float(base[i]), "recommended_proportion": float(recommended[i]),
         })
     rows.sort(key=lambda x: (-x["recommended_proportion"], x["domain"]))

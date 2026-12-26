@@ -20,6 +20,9 @@ def test_domain_plan_uses_loss_success_and_gradient_with_bounded_curve():
     )
     assert result["status"] == "ok"
     assert result["recommended_proportions"]["sim"] > result["base_proportions"]["sim"]
+    actions = {row["domain"]: row["action"] for row in result["ranked_domains"]}
+    assert actions["sim"] == "increase"
+    assert actions["robot"] == "decrease"
     assert len(result["autoregressive_curve"]) == 5
     assert np.isclose(sum(result["recommended_proportions"].values()), 1.0)
     for name, value in result["recommended_proportions"].items():
