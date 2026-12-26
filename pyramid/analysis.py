@@ -15,6 +15,7 @@ from . import (
     analysis_proxy as proxy,
     analysis_tags as tags,
     analysis_trajectory as trajectory,
+    domain_mixing,
 )
 from .annotation.driver import verify
 from .storage import digest
@@ -379,6 +380,12 @@ def artifacts(folder, data, windows):
     if metrics is None:
         metrics = diversity_metrics(rows, data.get("trajectory"))
     (folder / "diversity.json").write_text(encode(metrics))
+    (folder / "domain_mix.json").write_text(
+        encode(data.get("domain_mix", domain_mixing.plan({
+            "schema": domain_mixing.SCHEMA,
+            "domains": [],
+        })))
+    )
     result = data["proxy"]
     if result["selected"]:
         selected = result["selected"]
@@ -427,7 +434,7 @@ def page(data):
     return source.replace("/*__DATA__*/", encode(data).replace("<", "\\u003c"))
 
 
-def build(root, seed=42, custom_path=None, progress=lambda msg: None):
+def build(root, seed=42, custom_path=None, domain_metrics_path=None, progress=lambda msg: None):
     root = Path(root).resolve()
     if not 0 <= seed <= 2**32 - 1:
         raise ValueError("随机种子应为 32 位非负整数")
@@ -439,6 +446,13 @@ def build(root, seed=42, custom_path=None, progress=lambda msg: None):
     progress("提取轨迹特征，按来源划分片段，训练并比较采样配方")
     traj, results = fit(rows, windows, seed, custom)
     diversity = diversity_metrics(rows, traj)
+    if domain_metrics_path:
+        payload = json.loads(Path(domain_metrics_path).read_text(encoding="utf8"))
+        domain_mix = domain_mixing.plan(payload)
+    else:
+        domain_mix = domain_mixing.plan(
+            {"schema": domain_mixing.SCHEMA, "domains": []}
+        )
     uid = uuid.uuid4().hex[:16]
     data = dict(
         run=uid,
@@ -457,6 +471,7 @@ def build(root, seed=42, custom_path=None, progress=lambda msg: None):
         rows=rows,
         trajectory=traj,
         diversity=diversity,
+        domain_mix=domain_mix,
         proxy=results,
         clips=replays(root, marker["token"]),
         models=[summary["model"], summary["judge"]],

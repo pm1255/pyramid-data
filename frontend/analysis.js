@@ -16,6 +16,7 @@ const sections=[
  ['diversity','多样性指标','标签多样性与有效覆盖','用熵、有效类别数、覆盖率和缺失率衡量离散域分布。'],
  ['trajectory','轨迹聚类','双臂轨迹聚类','每个点代表一段实测轨迹。点击查看双手速度、最近邻和相似候选。'],
  ['gradient','样本梯度','样本梯度与冲突','用小型位移预测模型计算每段训练轨迹的梯度，比较它与验证目标的方向。'],
+ ['domainmix','域级配比','loss、成功率与梯度配比','将真机和仿真 benchmark 的域级反馈转成有上限的比例更新。'],
  ['mix','数据配比','训练数据配比','比较采样配方，调整技能和数据源的权重，导出可复跑的采样概率。'],
  ['feedback','实验反馈','配比实验与补采线索','用验证集选择配方，单独报告留出测试集表现。下方按技能列出优先排查的样本。']
 ];
@@ -217,6 +218,20 @@ function gradient(){
  +panel('梯度冲突矩阵','每组按窗对数加权平均梯度。正值表示方向一致，负值表示存在局部冲突。',conflict+soft(group(train,dim).map(([k,rs])=>pretty(k)+' '+rs.length+' 条').join('　')),switcher('matrix',[['skills','按主技能'],['datasets','按数据源']],matrixKind))
  +soft(P.target+'。仅训练片段参与赋权。'+splitNote()+'。结果反映代理模型的局部梯度，不代表 VLA 训练收益。')
 }
+function domainmix(){
+ const M=D.domain_mix||{};
+ if(M.status!=='ok')return panel('域级配比','当前批次没有合格的域级 loss、成功率和梯度输入。',
+  cards(['状态','返回第一层','需要重新接入或补充 benchmark'],['原因',M.reason||M.request?.reason||'未提供','不生成比例'],['当前配比','—','保留原有方案'])+
+  soft('需要的字段　domain、loss、gradient、sample_count。仿真可额外提供 success_rate。')+
+  (M.request?soft('返回目标　'+M.request.target_layer+' · '+(M.request.message||'补充域级指标')):''));
+ const ranked=M.ranked_domains||[], curve=M.autoregressive_curve||[], names=ranked.map(x=>x.domain);
+ const lossCurve=curve.map(x=>names.map(k=>x.proxy_loss)), successCurve=curve.map(x=>names.map(k=>x.proxy_success_rate));
+ return cards(['有效域',n(ranked.length),'参与比例更新'],['首选域',ranked[0]?.domain||'—','由梯度、loss、成功率共同决定'],['迭代步数',n(curve.length-1),'自回归规划曲线'],['最大放大',f(M.config?.max_ratio??3,2)+'×','相对基础比例'])+
+ panel('域级排序','梯度越接近 benchmark、loss 越高或仿真成功率越低，优先级越高。',table(['域','梯度余弦','loss','成功率','基础比例','建议比例'],ranked.map(x=>tr([esc(x.domain),f(x.gradient_cosine,3),f(x.loss,3),x.success_rate==null?'—':pct(x.success_rate),pct(x.base_proportion),pct(x.recommended_proportion)]))))+
+ grid(panel('自回归 loss 曲线','这是基于域级统计的规划曲线，真实 benchmark 反馈后再更新。',curve.length?lines([curve.map(x=>x.proxy_loss)],['加权 proxy loss'],{range:curve.length-1}):blank('无曲线')),
+  panel('自回归成功率曲线','缺少成功率的域不参与该曲线。',curve.some(x=>x.proxy_success_rate!=null)?lines([curve.map(x=>x.proxy_success_rate)],['加权仿真成功率'],{range:curve.length-1,zero:true}):blank('当前没有成功率输入')),true)+
+ soft('下一轮将实际训练 loss、仿真成功率和梯度写回同一 metrics JSON，再生成新的比例曲线。');
+}
 function mixtureWeights(samples,name,multipliers){
  const original=samples.map(r=>r.score.probabilities[name]);
  const raw=original.map((p,i)=>p*['dataset','skill','cluster'].reduce((a,k)=>a*(multipliers.get(k+'|'+samples[i][k])??1),1));
@@ -339,8 +354,8 @@ function diversity(){
   +panel('离散域多样性','熵越高表示分布越均衡，有效类别数为 exp(Shannon entropy)，覆盖率按词表或已拟合簇数计算。',table(['维度','类别数','熵 · nats','有效类别数','覆盖率','缺失率','最大占比'],entries.map(([key,m])=>tr([label[key]||key,n(m.category_count),f(m.entropy_nats,3),f(m.effective_number,2),pct(m.coverage),pct(m.missing_share),pct(m.top_share)]))))
   +panel('主要类别','点击此处查看原始计数，缺失标签保持为“未知”。',entries.map(([key,m])=>`<div class="soft"><b>${esc(label[key]||key)}</b>　${Object.entries(m.counts||{}).slice(0,8).map(([k,v])=>esc(k)+' '+n(v)).join('　·　')}</div>`).join(''));
 }
-const pages={source,align,qa,annotation,robot,tags,diversity,trajectory,gradient,mix,feedback};
-const stageFile={tags:['tags.jsonl','片段标签'],diversity:['diversity.json','多样性指标'],trajectory:['trajectories.jsonl','轨迹特征'],gradient:['scores.jsonl','梯度与权重'],mix:['train.jsonl','验证优选清单'],feedback:['draws.jsonl','验证优选抽样']};
+const pages={source,align,qa,annotation,robot,tags,diversity,trajectory,gradient,domainmix,mix,feedback};
+const stageFile={tags:['tags.jsonl','片段标签'],diversity:['diversity.json','多样性指标'],trajectory:['trajectories.jsonl','轨迹特征'],gradient:['scores.jsonl','梯度与权重'],domainmix:['domain_mix.json','域级配比'],mix:['train.jsonl','验证优选清单'],feedback:['draws.jsonl','验证优选抽样']};
 function library(reset=false){
  if(reset){page=0;query=''}
  const holder=$('library');

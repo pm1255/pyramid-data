@@ -15,7 +15,6 @@ def main():
             "run",
             "platform",
             "check",
-            "contract",
             "serve",
             "render",
             "analyze",
@@ -23,6 +22,7 @@ def main():
             "annotate",
             "verify-annotations",
             "recheck-annotations",
+            "domain-ratio",
         ],
     )
     p.add_argument(
@@ -34,7 +34,7 @@ def main():
     )
     p.add_argument("--output", type=Path, default=DEFAULT_OUTPUT)
     p.add_argument(
-        "--qa-dir", type=Path, help="可选的本地外部合规检查模块目录"
+        "--qa-dir", type=Path, help="额外运行指定本地安装的 embody-data-qa 格式检查"
     )
     p.add_argument("--unit", type=Path)
     p.add_argument("--port", type=int, default=8741)
@@ -56,14 +56,43 @@ def main():
     )
     p.add_argument("--seed", type=int, default=42, help="分析实验的固定种子")
     p.add_argument("--recipe", type=Path, help="分析工作台导出的自定义配比 JSON")
+    p.add_argument(
+        "--domain-metrics",
+        type=Path,
+        help="域级 loss、仿真成功率和梯度指标 JSON",
+    )
+    p.add_argument("--rounds", type=int, help="域配比自回归更新轮数")
     a = p.parse_args()
     if a.command == "analyze":
         from .analysis import build
 
-        result = build(a.output, seed=a.seed, custom_path=a.recipe, progress=print)
+        result = build(
+            a.output,
+            seed=a.seed,
+            custom_path=a.recipe,
+            domain_metrics_path=a.domain_metrics,
+            progress=print,
+        )
         report = result["proxy"]
         print(a.output / "analysis/index.html")
         print(result["run"], report["splits"], report["selected"] or report["reason"])
+        return 0
+    if a.command == "domain-ratio":
+        if not a.domain_metrics:
+            print("domain-ratio 需要 --domain-metrics", file=sys.stderr)
+            return 2
+        from . import domain_mixing
+
+        report = domain_mixing.from_path(
+            a.domain_metrics,
+            steps=a.rounds or domain_mixing.DEFAULT_STEPS,
+        )
+        folder = a.output / "ratio"
+        folder.mkdir(parents=True, exist_ok=True)
+        (folder / "domain_mix.json").write_text(
+            json.dumps(report, ensure_ascii=False, indent=2), encoding="utf8"
+        )
+        print(json.dumps(report, ensure_ascii=False, indent=2))
         return 0
     if a.command == "platform":
         from .annotation.config import Settings
@@ -170,14 +199,6 @@ def main():
             audit = a.output / "audit.json"
         render(json.loads(audit.read_text()), a.output)
         return 0
-    if a.command == "contract":
-        from .contract import inspect_contract
-
-        if not a.unit:
-            p.error("contract 需要 --unit")
-        result = inspect_contract(a.unit)
-        print(json.dumps(result, ensure_ascii=False, indent=2))
-        return int(not result["compliant"])
     if a.command == "check":
         if not a.unit:
             p.error("check 需要 --unit")
@@ -185,8 +206,6 @@ def main():
         print(json.dumps(report, ensure_ascii=False, indent=2))
         return int(report["status"] != "pass")
     jobs = a.input or queue()
-    if not jobs:
-        p.error("No inputs. Use --input ADAPTER PATH or run python -m scripts.demo_release.")
     batch = run(jobs, a.output, a.qa_dir)
     n = len(batch["rows"])
     print(
