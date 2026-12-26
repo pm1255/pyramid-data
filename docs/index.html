@@ -7,11 +7,11 @@
 <meta name="description" content="Pyramid is an open platform for converting, checking and annotating embodied data. Explore one ego video across arms, trace a sample and compare four sampling experiments.">
 <meta property="og:image" content="https://pm1255.github.io/pyramid-data/media/platform-architecture-v4.png">
 <link rel="icon" href="mark.svg">
-<link rel="stylesheet" href="publication.css">
-<link rel="stylesheet" href="home.css?v=8">
-<script src="publication.js?v=8" defer></script>
+<link rel="stylesheet" href="publication.css?v=2">
+<link rel="stylesheet" href="home.css?v=9">
+<script src="publication.js?v=9" defer></script>
 
-<link rel="stylesheet" href="platform.css">
+<link rel="stylesheet" href="platform.css?v=2">
 <link rel="stylesheet" href="annotation-figure.css">
 <link rel="stylesheet" href="mixing.css">
 <script src="alignment-data.js" defer></script>
@@ -25,26 +25,27 @@
 <script src="mixing.js" defer></script>
 
 <script src="map-data.js" defer></script>
-<script src="home.js?v=8" defer></script>
+<script src="home.js?v=9" defer></script>
 </head>
 <body class="home">
 <header id="mast"></header>
 <nav class="chapter-rail" aria-label="Pyramid reading path">
   <p data-zh="阅读路径">Reading path</p>
-  <a href="#why"><span>00</span><b data-zh="问题与边界">Question</b></a>
-  <a href="#platform-brief"><span>01</span><b data-zh="运行契约">Contract</b></a>
-  <a href="#architecture"><span>02</span><b data-zh="总体架构">Architecture</b></a>
-  <a href="#cases"><span>03</span><b data-zh="真实案例">Cases</b></a>
-  <a href="#pipeline"><span>04</span><b data-zh="模块与产物">Modules</b></a>
-  <a href="#supervision"><span>05</span><b data-zh="标注与检查">Annotation</b></a>
-  <a href="#facets"><span>06</span><b data-zh="离散标签">Tags</b></a>
-  <a href="#atlas"><span>07</span><b data-zh="轨迹分析">Trajectories</b></a>
-  <a href="#study"><span>08</span><b data-zh="配比反馈">Sampling</b></a>
-  <a href="#run"><span>09</span><b data-zh="服务器运行">Run</b></a>
+  <a href="#why" data-layer="overview"><span>00</span><b data-zh="问题与边界">Question</b></a>
+  <a href="#platform-brief" data-layer="layer-1"><span>01</span><b data-zh="运行契约">Contract</b></a>
+  <a href="#architecture" data-layer="layer-1"><span>02</span><b data-zh="总体架构">Architecture</b></a>
+  <a href="#cases" data-layer="layer-3-4"><span>03</span><b data-zh="真实案例">Cases</b></a>
+  <a href="#pipeline" data-layer="all"><span>04</span><b data-zh="模块与产物">Modules</b></a>
+  <a href="#supervision" data-layer="layer-3-4"><span>05</span><b data-zh="标注与检查">Annotation</b></a>
+  <a href="#facets" data-layer="layer-5"><span>06</span><b data-zh="离散标签">Tags</b></a>
+  <a href="#atlas" data-layer="layer-5"><span>07</span><b data-zh="轨迹分析">Trajectories</b></a>
+  <a href="#study" data-layer="layer-5"><span>08</span><b data-zh="配比反馈">Sampling</b></a>
+  <a href="#run" data-layer="all"><span>09</span><b data-zh="服务器运行">Run</b></a>
 </nav>
 <main>
 
-  <section class="opening" id="abstract">
+  <section class="opening" id="abstract" data-layer="overview">
+    <div class="layer-context" data-layer="overview"><span class="layer-context-kicker" data-zh="平台总览">Platform overview</span><strong data-zh="把所有页面证据回到五层主链和独立回放支路。">Trace every page result to the five-layer chain and the independent replay branch.</strong><a href="#pipeline" data-zh="回到模块清单 ↗">Back to modules ↗</a></div>
     <figure class="opening-figure">
       <img src="media/platform-architecture-v4.png" alt="Pyramid 具身数据平台五层架构图" width="1344" height="756" decoding="async" fetchpriority="high">
       <figcaption data-zh="图 1　Pyramid 的五层平台架构。数据从接入与编排开始，经过转换与质检、多域自动标注、证据审计与发布，最后进入多样性衡量、配比和训练反馈。底部数据血缘把每个结果连接回原始文件。">Figure 1. Pyramid’s five-layer platform. Data moves from intake and orchestration through conversion and QA, multi-domain annotation, evidence audit and release, and finally diversity measurement, sampling and training feedback. Data lineage connects every result to its source file.</figcaption>
@@ -62,7 +63,8 @@
       </div>
     </div>
   </section>
-  <section class="article-lede" id="why" aria-labelledby="why-title">
+  <section class="article-lede" id="why" data-layer="overview" aria-labelledby="why-title">
+    <div class="layer-context" data-layer="overview"><span class="layer-context-kicker" data-zh="阅读契约">Reading contract</span><strong data-zh="先看数据来源和证据边界，再沿五层模块阅读结果。">Start with sources and evidence boundaries, then read the results through the five layers.</strong><a href="#pipeline" data-zh="回到模块清单 ↗">Back to modules ↗</a></div>
     <header class="article-lede-head">
       <p class="eyebrow" data-zh="平台说明　/　从问题开始">Platform note　/　Start with the problem</p>
       <h2 id="why-title" data-zh="先定义可观测量，再决定哪些监督可以进入训练">Define the observations before choosing the supervision</h2>
@@ -77,7 +79,8 @@
       <p data-zh="先看平台契约，再看六个数据集的准入结果。随后按格式转换、源质检、自动标注、离散标签、轨迹分析和数据配比的顺序阅读。深色模块给出可运行入口，浅色章节记录真实样本和失败原因。">Start with the platform contract, then inspect the admission results for six datasets. Continue through conversion, source QA, automatic annotation, discrete labels, trajectory analysis and sampling. The dark module gives runnable entry points. The light chapters record real samples and failure reasons.</p>
     </aside>
   </section>
-  <section id="platform-brief" class="platform-brief" aria-labelledby="brief-title">
+  <section id="platform-brief" class="platform-brief" data-layer="layer-1" aria-labelledby="brief-title">
+    <div class="layer-context" data-layer="layer-1"><span class="layer-context-kicker" data-zh="第一层 · 接入与编排">Layer 1 · Intake and orchestration</span><strong data-zh="登记来源、路径、批次和运行参数，所有下游模块从同一份 Episode 身份开始。">Register source identity, paths, batch state and run parameters before any downstream module starts.</strong><a href="#pipeline" data-zh="回到模块清单 ↗">Back to modules ↗</a></div>
     <div class="brief-kicker"><span data-zh="Pyramid / 使用者入口">Pyramid / user entry point</span><span>v0.1 · Linux · MIT</span></div>
     <div class="brief-intro">
       <div><p class="eyebrow" data-zh="运行前的接口约定">Interface contract before execution</p><h2 id="brief-title" data-zh="从原始记录到可追溯的训练单元">From a raw recording to a traceable training unit</h2></div>
@@ -127,7 +130,8 @@ python -m pyramid analyze --output /data/pyramid/workspace \
       </div>
     </div>
   </section>
-  <section class="architecture-overview" id="architecture" aria-labelledby="architecture-title">
+  <section class="architecture-overview" id="architecture" data-layer="layer-1" aria-labelledby="architecture-title">
+    <div class="layer-context" data-layer="layer-1"><span class="layer-context-kicker" data-zh="第一层 · 接入与编排">Layer 1 · Intake and orchestration</span><strong data-zh="架构图是平台入口。向下展开后，数据会按五层主链进入转换、标注、审计和配比。">The architecture map is the entry point. The five-layer chain below carries data through conversion, annotation, audit and sampling.</strong><a href="#pipeline" data-zh="回到模块清单 ↗">Back to modules ↗</a></div>
     <div class="architecture-lead">
       <div>
         <p class="eyebrow" data-zh="平台架构　/　从采集到发布">Platform architecture / capture to release</p>
@@ -141,14 +145,16 @@ python -m pyramid analyze --output /data/pyramid/workspace \
       <a href="#pipeline" data-zh="查看十一个模块的输入、判断和产物 ↘">Inspect the eleven modules and their artifacts ↘</a>
     </div>
   </section>
-  <section id="cases" aria-labelledby="film-library">
+  <section id="cases" data-layer="layer-3-4" aria-labelledby="film-library">
+    <div class="layer-context" data-layer="layer-3-4"><span class="layer-context-kicker" data-zh="第三、四层 · 标注与证据发布">Layers 3–4 · Annotation and evidence release</span><strong data-zh="原片、候选标注和发布状态都在同一段证据链上展示。">Raw video, annotation candidates and release states stay on one evidence chain.</strong><a href="#pipeline" data-zh="回到模块清单 ↗">Back to modules ↗</a></div>
     <div class="film-head">
       <h2 id="film-library" data-zh="八段原片与处理结果">Eight recordings and their outcomes</h2>
       <a href="#embodiment" data-zh="第一视角转三种机械臂 ↓">Three robot replays from ego video ↓</a>
     </div>
     <div id="case-film"></div>
   </section>
-  <section class="chapter" id="pipeline">
+  <section class="chapter" id="pipeline" data-layer="all">
+    <div class="layer-context" data-layer="all"><span class="layer-context-kicker" data-zh="五层主链 · 11 个模块">Five-layer chain · 11 modules</span><strong data-zh="此处的每一行都是可运行模块，输入、技术、判断、可视化、产物和所属层级一并列出。">Every row is a runnable module with its input, method, decision, visualization, artifact and layer.</strong><a href="#pipeline" data-zh="回到模块清单 ↗">Back to modules ↗</a></div>
     <div class="chapter-head">
       <div><p class="eyebrow" data-zh="系统架构　/　五层数据链">Architecture　/　Five-layer chain</p><h2 data-zh="同一条记录，五层可追溯判断">Five traceable decisions on one episode</h2></div>
       <p data-zh="源文件是否可用、某个字段能否发布、这个样本是否适合当前训练任务，由五层链路中的不同模块依次判断。本体转换走独立支路。上方架构图展示五层主链，本节列出每个模块的输入、技术、判断、可视化和产物。">Different modules in the five-layer chain decide whether a recording is readable, a field can be released and an example suits the current training objective. Retargeting runs independently. The architecture map above shows the main chain, followed here by each module's input, method, decision, visualization and artifact.</p>
@@ -158,7 +164,8 @@ python -m pyramid analyze --output /data/pyramid/workspace \
       <a href="method.html" data-zh="完整技术博客 ↗">Full technical article ↗</a></div>
     <div class="module-list"></div>
   </section>
-  <section class="chapter" id="inventory">
+  <section class="chapter" id="inventory" data-layer="layer-1">
+    <div class="layer-context" data-layer="layer-1"><span class="layer-context-kicker" data-zh="第一层 · 接入与编排">Layer 1 · Intake and orchestration</span><strong data-zh="来源清单、Episode 身份和批次状态是所有质检、标注和分析结果的上游依据。">The source manifest, episode identity and batch state are upstream evidence for every QA, annotation and analysis result.</strong><a href="#pipeline" data-zh="回到模块清单 ↗">Back to modules ↗</a></div>
     <div class="chapter-head">
       <div><p class="eyebrow" data-zh="01　/　数据来源">01　/　Sources</p><h2 data-zh="六个数据集，四种采集方式">Six datasets, four capture profiles</h2></div>
       <p data-zh="跨类型批次与 HiFi 分片中有 3 条记录重叠。逐一核对来源、任务、时间戳、位姿和有效位后，保留 1,141 条记录，共 486,731 帧。完整数据集的规模和分布可能不同。">Three HiFi recordings appeared in both inputs. Checking identity, task, timestamps, poses and validity masks left 1,141 unique episodes and 486,731 frames. These counts describe this sample.</p>
@@ -181,7 +188,8 @@ python -m pyramid analyze --output /data/pyramid/workspace \
 
     <div class="routes"><a href="explorer.html#datasets" data-zh="查看数据集与时长 ↗">Source details ↗</a><a href="https://github.com/pm1255/pyramid-data/blob/main/guides/data-sources.md" data-zh="原始出处与许可 ↗">Sources and credits ↗</a></div>
   </section>
-  <section class="chapter" id="align">
+  <section class="chapter" id="align" data-layer="layer-2">
+    <div class="layer-context" data-layer="layer-2"><span class="layer-context-kicker" data-zh="第二层 · 转换与质检">Layer 2 · Conversion and source QA</span><strong data-zh="时间、单位和坐标架被写入统一契约，并通过回算检查。">Time, units and coordinate frames are written to the common contract and checked by round trip.</strong><a href="#pipeline" data-zh="回到模块清单 ↗">Back to modules ↗</a></div>
     <div class="chapter-head"><div><p class="eyebrow" data-zh="02　/　格式与坐标">02　/　Format and coordinates</p>
       <h2 data-zh="为双手建立片段级公共坐标架">A shared episode frame for both hands</h2></div>
       <p data-zh="如果分别把两只手归零，就会丢掉它们之间的距离。这里把 HiFi 取餐盒片段的初始右手设为原点。切换投影或拖动端点，检查变换前后双手的相对位置。">Zeroing each hand separately erases their separation. We anchor both tracks to the initial right-hand pose in the HiFi microwave take. Switch projections or scrub through measured endpoints.</p></div>
@@ -190,7 +198,8 @@ python -m pyramid analyze --output /data/pyramid/workspace \
     <div class="coord-figure"></div>
     <div class="routes"><a href="explorer.html#conversion" data-zh="其他三种数据怎样转换 ↗">Other input profiles ↗</a><a href="method.html#coordinates" data-zh="坐标变换与回算 ↗">Transforms and round trip ↗</a></div>
   </section>
-  <section class="chapter" id="inspection">
+  <section class="chapter" id="inspection" data-layer="layer-2">
+    <div class="layer-context" data-layer="layer-2"><span class="layer-context-kicker" data-zh="第二层 · 转换与质检">Layer 2 · Conversion and source QA</span><strong data-zh="源文件逐帧回读，数值边界和隔离原因进入检查报告。">Read the saved files back frame by frame and record numeric limits and quarantine reasons.</strong><a href="#pipeline" data-zh="回到模块清单 ↗">Back to modules ↗</a></div>
     <div class="chapter-head"><div><p class="eyebrow" data-zh="02　/　转换与源质检">02　/　Conversion and source QA</p>
       <h2 data-zh="同一套索引，不同的检查项">Different checks for each signal</h2></div>
       <p data-zh="每张图取一个来源的首条记录，沿时间分成 20 段。视频查时钟，UMI 查工具速度和坐标依据，仿真与真机还要查关节和夹爪。各图单独定标，点击查看帧范围和阈值。">Each plot divides the first episode from a source into 20 intervals. We inspect clocks, tool motion, calibration, commands or gripper ranges as appropriate. Scales differ. Open a plot to inspect frame ranges and thresholds.</p></div>
@@ -199,7 +208,8 @@ python -m pyramid analyze --output /data/pyramid/workspace \
     <div class="qa-plot"></div>
     <div class="routes"><a href="https://github.com/pm1255/pyramid-data/blob/main/guides/format-checks.md" data-zh="11 组内置格式检查 ↗">11 built-in format checks ↗</a><a href="https://github.com/pm1255/pyramid-data/blob/main/tests/test_contract.py" data-zh="逐组故障注入测试 ↗">Fault-injection tests ↗</a></div>
   </section>
-  <section class="chapter" id="supervision">
+  <section class="chapter" id="supervision" data-layer="layer-3-4">
+    <div class="layer-context" data-layer="layer-3-4"><span class="layer-context-kicker" data-zh="第三、四层 · 多域标注与证据发布">Layers 3–4 · Annotation and evidence release</span><strong data-zh="标注候选、手部/骨架/框/掩码/深度等模态和逐字段发布规则都在此层落地。">Annotation candidates, hands, skeletons, boxes, masks, depth and field-level release rules meet here.</strong><a href="#pipeline" data-zh="回到模块清单 ↗">Back to modules ↗</a></div>
     <div class="chapter-head"><div><p class="eyebrow" data-zh="03–04　/　多域标注与证据发布">03–04　/　Domain annotation and evidence release</p>
       <h2 data-zh="从任务目标到短时动作">From a goal to individual motions</h2></div>
       <p data-zh="有轨迹时先量化运动。第一视角视频只有画面和指令时，先用视觉变化切分片段。Qwen3-VL-4B 提议子任务和 Motion CoT，8B 模型换一组证据帧复核。全程无需人工精标。">We measure motion when trajectories are available. For RGB and text alone, visual changes suggest boundaries. Qwen3-VL-4B proposes subtasks and Motion CoT. An 8B model checks new evidence frames. No manual frame labels were used.</p></div>
@@ -226,6 +236,32 @@ python -m pyramid analyze --output /data/pyramid/workspace \
       <p class="annotation-source-note" data-zh="这些模态对应仓库中的 pyramid.annotation.tracking、geometry、quality、e2r_rgb_hands.py 和 e2r_rgb_depth.py。旁路文件必须回到同一 episode_id，经过格式检查、时间对齐和发布规则后才能进入训练清单。">These modalities map to pyramid.annotation.tracking, geometry, quality, e2r_rgb_hands.py and e2r_rgb_depth.py. Sidecars must return to the same episode_id and pass format checks, temporal alignment and release rules before entering a training manifest.</p>
       <div class="routes"><a href="https://github.com/pm1255/pyramid-data/blob/main/guides/reference/modalities.md" data-zh="模态契约 ↗">Modality contract ↗</a><a href="https://github.com/pm1255/pyramid-data/blob/main/scripts/e2r_rgb_hands.py" data-zh="手部关键点入口 ↗">Hand landmark entry ↗</a><a href="https://github.com/pm1255/pyramid-data/blob/main/scripts/e2r_rgb_depth.py" data-zh="深度入口 ↗">Depth entry ↗</a></div>
     </div>
+    <div class="language-cot-panel" aria-labelledby="language-cot-title">
+      <div class="language-cot-head">
+        <div><p class="eyebrow" data-zh="真实输出　/　语言标注与 Motion CoT">Observed output / language labels and Motion CoT</p><h3 id="language-cot-title" data-zh="把模型原文、复核结果和本体结果放在一起">Keep the proposal, review and ontology result together</h3></div>
+        <p data-zh="下面是 EgoTouch 905 的真实导出。左侧保留模型看到的语言，右侧给出谓词、对象、目标和证据状态。所有候选都可以保留用于分析，只有证据充分的字段才会进入发布清单。">These rows are exported from EgoTouch 905. The left side keeps the model language, while the right side records predicate, object, target and evidence status. Candidates remain available for analysis, and only evidence-backed fields enter the release manifest.</p>
+      </div>
+      <div class="language-cot-summary"><b><span data-zh="3 个子任务">3 subtasks</span><strong>3</strong><small data-zh="候选 · 0 发布">candidates · 0 released</small></b><b><span>Motion CoT</span><strong>20</strong><small data-zh="动作窗 · 0 发布">windows · 0 released</small></b><b><span data-zh="证据">Evidence</span><strong>RGB</strong><small data-zh="无轨迹、无深度、无接触传感器">no tracks, depth or contact sensor</small></b></div>
+      <div class="language-cot-table-wrap">
+        <table class="language-cot-table">
+          <thead><tr><th data-zh="帧段">Frames</th><th data-zh="4B 语言提议">4B language proposal</th><th data-zh="8B 换帧复核">8B re-frame review</th><th data-zh="规范化本体">Canonical ontology</th><th data-zh="状态与原因">Status and reason</th></tr></thead>
+          <tbody>
+            <tr><th>F000–121</th><td><b>放回 / 柜子</b><span>柜门打开，物体已放入柜内</span><small>put back / cabinet · door open and item placed inside</small></td><td>左手戴手套打开柜门，右手戴手套伸入柜内，柜门打开且内部可见<span>Left hand opens the door, right hand reaches inside. The interior is visible.</span></td><td><code>open(cabinet_door, cabinet)</code><b>打开柜门</b><small>open the cabinet door</small></td><td><em class="held" data-zh="候选 / 未发布">candidate / withheld</em><span data-zh="对象身份、位移和落点未证实">object, displacement and final placement unverified</span></td></tr>
+            <tr><th>F121–236</th><td><b>收手 / 柜门</b><span>柜门关闭</span><small>withdraw hand / cabinet door · door closed</small></td><td>戴手套的手从柜内取出物品后关闭柜门<span>Gloved hands remove an item from the cabinet and close the door.</span></td><td><code>move(miscellaneous_items, cabinet_interior)</code><b>将杂物移动到柜内</b><small>move miscellaneous items into the cabinet</small></td><td><em class="held" data-zh="候选 / 未发布">candidate / withheld</em><span data-zh="只确认局部关门，未证明物体落点">local door closure only, object placement unverified</span></td></tr>
+            <tr><th>F236–352</th><td><b>放回 / 柜子</b><span>柜门关闭</span><small>put back / cabinet · door closed</small></td><td>手套打开柜门，放入物品后关闭柜门<span>Gloved hands open the door, place an item and close it.</span></td><td><code>place(miscellaneous_items, cabinet_interior)</code><b>将杂物放置在柜内</b><small>place miscellaneous items in the cabinet</small></td><td><em class="held" data-zh="候选 / 未发布">candidate / withheld</em><span data-zh="没有可见的最终落点证据">no visible final-placement evidence</span></td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="motion-cot-samples">
+        <div class="motion-cot-samples-head"><h4 data-zh="Motion CoT 真实动作窗">Observed Motion CoT windows</h4><span data-zh="20 个窗口全部保留，0 个进入本体发布">All 20 windows retained, 0 enter canonical release</span><a href="ego.html#motion" data-zh="逐窗查看 ↗">Inspect all windows ↗</a></div>
+        <div class="motion-cot-grid">
+          <article><b>F000–020</b><code>open(cabinet_door, cabinet)</code><strong data-zh="打开柜门">open the cabinet door</strong><p data-zh="左手抓取，右手保持静止，准备打开储物柜。">Left hand grasps while the right stays still. Prepare to open the cabinet.</p><em data-zh="候选 / RGB-only">candidate / RGB-only</em></article>
+          <article><b>F133–152</b><code>move(miscellaneous_items, cabinet_interior)</code><strong data-zh="将杂物移动到柜内">move miscellaneous items into the cabinet</strong><p data-zh="左手伸入，右手保持静止，调整物品位置。">Left hand reaches in while the right stays still. Adjust the item position.</p><em data-zh="候选 / 未发布">candidate / withheld</em></article>
+          <article><b>F199–221</b><code>close(cabinet_door, cabinet)</code><strong data-zh="关闭柜门">close the cabinet door</strong><p data-zh="右手靠近柜门锁扣，柜门开始关闭。">Right hand approaches the latch. The door starts closing.</p><em data-zh="候选 / 接触未证实">candidate / contact unverified</em></article>
+          <article><b>F152–174</b><code>move(miscellaneous_items, cabinet_interior)</code><strong data-zh="将杂物移动到柜内">move miscellaneous items into the cabinet</strong><p data-zh="左手伸入，右手保持静止，复核仍未发现物体位移。">Left hand reaches in while the right stays still. The review still finds no grounded object displacement.</p><em data-zh="已复核候选 / 未发布">verified candidate / withheld</em></article>
+        </div>
+      </div>
+    </div>
     <div class="annotation-audit">
       <div class="annotation-audit-head"><h3 data-zh="标注后的检查顺序">How annotation is checked after generation</h3><a href="https://github.com/pm1255/pyramid-data/blob/main/guides/reference/automatic-annotation.md" data-zh="查看完整规则 ↗">Read the full rules ↗</a></div>
       <ol>
@@ -248,7 +284,8 @@ python -m pyramid analyze --output /data/pyramid/workspace \
     <div class="annotation-figure"></div>
     <div class="routes"><a href="explorer.html#annotation" data-zh="逐窗核对运动量 ↗">Inspect motion windows ↗</a><a href="method.html#annotation" data-zh="边界融合、重试与发布规则 ↗">Boundaries, retries and release rules ↗</a></div>
   </section>
-  <section class="chapter" id="embodiment" aria-labelledby="replays">
+  <section class="chapter" id="embodiment" data-layer="branch" aria-labelledby="replays">
+    <div class="layer-context" data-layer="branch"><span class="layer-context-kicker" data-zh="独立支路 · 本体转换">Separate branch · Ego2Robot replay</span><strong data-zh="回放用于检查几何可达性和跟踪残差，独立保存，不改写主训练清单。">Replay checks reachability and tracking residuals. Its artifacts stay separate and never rewrite the training manifest.</strong><a href="#pipeline" data-zh="回到模块清单 ↗">Back to modules ↗</a></div>
     <p class="eyebrow" data-zh="05　/　本体转换 · 独立实验">05　/　Embodiment transfer · Separate study</p>
     <div class="chapter-prose"><p data-zh="本体转换回答的是另一个问题：同一段人类手部运动映射到不同机械臂后，几何回放会怎样变化。它不是把仿真画面当成真机成功的证明，所以转换、轨迹误差和接触事件被保存在独立实验区，训练权重设为零。">Retargeting asks a separate question. How does the same human hand motion change when mapped to different robot arms? A geometric replay is not proof of successful physical execution. Conversion, trajectory error and contact events therefore remain in a separate study with zero training weight.</p><p data-zh="这层隔离仍然有价值。Panda、UR5e 和 iiwa 的误差曲线可以暴露关节限制、目标不可达和接触风险，帮助我们决定下一轮需要实机验证哪些片段，而不会把合成回放误写成动作标签。">The isolation still has value. Error curves for Panda, UR5e and iiwa expose joint limits, unreachable targets and contact risk. They guide the next physical validation round without turning a synthetic replay into an action label.</p></div>
     <div class="film-head">
@@ -298,7 +335,8 @@ python -m pyramid analyze --output /data/pyramid/workspace \
     <div id="transfers"></div>
     <p class="footnote" data-zh="每段左侧为 Humanola 头戴相机实拍，右侧为掩去人手、补全背景后叠加的双臂仿真。三段都进行了状态与过渡复验。洗涤片段还在 1,071 个插值点中检测到 28 次接触，不能用关键帧无碰撞推断整段可执行。">Each clip pairs Humanola head-camera footage with simulated arms on the reconstructed background. We rechecked states and transitions. In the sink scene, 28 of 1,071 interpolated samples had contact. Discrete frames alone miss these events.</p>
   </section>
-  <section class="chapter" id="facets">
+  <section class="chapter" id="facets" data-layer="layer-5">
+    <div class="layer-context" data-layer="layer-5"><span class="layer-context-kicker" data-zh="第五层 · 多样性衡量与配比">Layer 5 · Diversity and mixture experiments</span><strong data-zh="离散标签把任务意图、对象、运动和手部状态变成可检查的分布。">Discrete labels turn task intent, objects, motion and hand state into inspectable distributions.</strong><a href="#pipeline" data-zh="回到模块清单 ↗">Back to modules ↗</a></div>
     <div class="chapter-head"><div><p class="eyebrow" data-zh="05　/　离散标签">05 / Discrete labels</p><h2 data-zh="任务意图和实际运动分开记录">Intent and motion at two time scales</h2></div>
       <p data-zh="HiFi A 指令说「取出」，测量却显示同一段里有多个方向。整段最常见的方向是 +X，右手伸入时是 −Z。选择下方任一维度，查看它在语料中的分布和缺失率。">“Take out” describes intent. The most frequent direction in HiFi A is +X, but the reach points along −Z. Select any of the eight dimensions to see the distribution and missing evidence.</p></div>
     <div class="chapter-prose"><p data-zh="离散标签把任务意图和实际运动分开记录。任务词可以说明“取出”，实测方向却可能是 −Z，手的活动侧和夹爪变化也可能与文字不同。如果只按任务名配比，这些差异会在统计中消失。">Discrete labels record intent and measured motion separately. A task word may say “take out” while the measured direction is −Z, and the active hand or gripper change may differ from the instruction. Sampling by task name alone would hide these differences.</p><p data-zh="我们保留词语来源、运动窗位置和缺失状态，再把它们汇总成八个可检查的维度。这样标签可以用来发现覆盖缺口，也可以成为配比条件，而不会冒充比原始证据更精确的语义真值。">We retain word provenance, window position and missingness before summarizing them into eight inspectable dimensions. The labels expose coverage gaps and can condition sampling without pretending to be more precise semantic truth than the source evidence.</p></div>
@@ -306,7 +344,8 @@ python -m pyramid analyze --output /data/pyramid/workspace \
     <div class="facet-figure"></div>
     <div class="routes"><a href="explorer.html#tags" data-zh="完整直方图与交叉统计 ↗">Full distributions and cross-tabs ↗</a><a href="explorer.html#tagCode" data-zh="可运行的打标代码 ↗">Run the tagger ↗</a></div>
   </section>
-  <section class="chapter" id="atlas">
+  <section class="chapter" id="atlas" data-layer="layer-5">
+    <div class="layer-context" data-layer="layer-5"><span class="layer-context-kicker" data-zh="第五层 · 多样性衡量与配比">Layer 5 · Diversity and mixture experiments</span><strong data-zh="聚类把轨迹形状与来源、数据划分连接起来，供后续配比检查。">Clustering connects trajectory shape to source and split identity for sampling checks.</strong><a href="#pipeline" data-zh="回到模块清单 ↗">Back to modules ↗</a></div>
     <div class="chapter-head">
       <div><p class="eyebrow" data-zh="05　/　轨迹聚类">05 / Clustering</p>
         <h2 data-zh="同一技能的轨迹差异">Different motions for the same skill</h2></div>
@@ -332,14 +371,16 @@ python -m pyramid analyze --output /data/pyramid/workspace \
     <div class="routes"><a href="explorer.html#trace" data-zh="对比三条取物轨迹 ↗">Compare three traces ↗</a><a href="explorer.html#gradient" data-zh="技能梯度矩阵 ↗">Gradient matrix ↗</a></div>
   </section>
 
-  <section class="chapter" id="alignment-score">
+  <section class="chapter" id="alignment-score" data-layer="layer-5">
+    <div class="layer-context" data-layer="layer-5"><span class="layer-context-kicker" data-zh="第五层 · 多样性衡量与配比">Layer 5 · Diversity and mixture experiments</span><strong data-zh="样本梯度余弦只表示当前模型状态下的方向关系，并回链到片段。">Episode gradient cosines describe local direction at one model state and link back to the source window.</strong><a href="#pipeline" data-zh="回到模块清单 ↗">Back to modules ↗</a></div>
     <div class="chapter-head"><div><p class="eyebrow" data-zh="05　/　样本梯度">05 / Episode gradients</p><h2 data-zh="从梯度方向追溯到样本">Which episodes disagree?</h2></div>
       <p data-zh="均匀预热 40 步，在同一组模型参数上计算每条训练轨迹与验证集的梯度余弦。下面的 904 个值来自下一窗位移预测器。余弦为负只说明当前更新方向存在分歧，不能用来判定数据质量。">After 40 warm-up steps, we compare each training episode’s gradient with the validation gradient at the same model state. These 904 cosines describe local agreement on next-window prediction. A negative value alone cannot identify bad data.</p></div>
     <div class="chapter-prose"><p data-zh="样本梯度把“这个片段是否有用”改写成一个依赖模型状态的问题。我们在同一组参数上比较训练片段与验证集的局部梯度余弦，因此它能提示方向分歧，却不能独立判定数据质量。">Episode gradients make usefulness conditional on a model state. We compare each training episode with the validation gradient at the same parameters. The cosine can flag directional disagreement, but it cannot determine data quality on its own.</p><p data-zh="把这个限制写在页面上很重要。梯度结果适合和来源、标签、聚类及留出误差一起决定下一轮采样，不适合直接删除负余弦样本。">The limitation matters. Gradient evidence is useful alongside provenance, labels, clusters and held-out error when planning the next sample. It is not a deletion rule for negative-cosine episodes.</p></div>
 
     <div id="gradient-plot"></div>
   </section>
-  <section class="chapter finale" id="study">
+  <section class="chapter finale" id="study" data-layer="layer-5">
+    <div class="layer-context" data-layer="layer-5"><span class="layer-context-kicker" data-zh="第五层 · 多样性衡量与配比">Layer 5 · Diversity and mixture experiments</span><strong data-zh="配方、梯度、验证和留出误差组成实验反馈，结果回写补采优先级。">Recipes, gradients, validation and held-out error turn into the next collection priorities.</strong><a href="#pipeline" data-zh="回到模块清单 ↗">Back to modules ↗</a></div>
     <div class="chapter-head">
       <div><p class="eyebrow" data-zh="05　/　数据配比与实验反馈">05 / Sampling and feedback</p>
         <h2 data-zh="四种配方的验证与留出结果">Four sampling recipes under test</h2></div>
@@ -359,7 +400,8 @@ python -m pyramid analyze --output /data/pyramid/workspace \
       <a href="explorer.html#reproduce" data-zh="CPU 示例 ↗">CPU demo ↗</a>
     </div>
   </section>
-  <section id="run" class="chapter">
+  <section id="run" class="chapter" data-layer="all">
+    <div class="layer-context" data-layer="all"><span class="layer-context-kicker" data-zh="平台运行入口 · 全链路">Platform entry · Full chain</span><strong data-zh="Linux 命令会生成并验证五层主链的产物，失败样本进入隔离而不丢失。">Linux commands generate and verify artifacts across the five-layer chain. Failed samples are quarantined with their evidence.</strong><a href="#pipeline" data-zh="回到模块清单 ↗">Back to modules ↗</a></div>
     <div class="chapter-head"><div><p class="eyebrow" data-zh="开源代码　/　Linux 服务器">Open source　/　Linux server</p><h2 data-zh="在服务器上运行五层数据链">Run the five-layer data chain</h2></div>
     <p data-zh="在 Linux 服务器上用 Python 3.12 安装依赖，运行下方 CPU 示例。它会生成 13 条合成轨迹，故意在其中一条加入 35 厘米的位置跳变，供你检查它如何被隔离。视觉推理和机器人回放另需视频、模型与相应环境。">Install Python 3.12 on Linux and try the CPU demo. It generates 13 synthetic trajectories with a deliberate 35 cm jump in one. Inspect why the platform quarantines that episode. Vision and robot replays need separate models, environments and recordings.</p></div>
     <div class="chapter-prose"><p data-zh="最后把这些判断变成服务器上可运行的命令。CPU 示例故意制造一条 35 厘米的位置跳变，让使用者看到文件如何写入、质检如何报告、异常如何隔离。真实视觉标注和机械臂回放需要额外模型与硬件环境，页面会明确列出这部分依赖。">The final section turns the decisions into commands that run on a server. The CPU demo deliberately creates a 35 cm position jump so a user can see how data is written, how QA reports it and how the episode is quarantined. Real visual annotation and robot replay need additional models and hardware, and those dependencies are stated explicitly.</p><p data-zh="从目录、运行日志和输出哈希可以重建本页的每个结果。Linux 路径、参数和产物都公开在仓库中，平台因此可以被复用、质疑和扩展，而不是只能观看。">The directory, run log and output hashes are enough to rebuild each result on this page. Linux paths, parameters and artifacts are public in the repository, so the platform can be reused, challenged and extended instead of merely viewed.</p></div>

@@ -7,9 +7,9 @@
 <meta name="description" content="Follow all 353 frames of EgoTouch 905, from source instruction to subtask proposals, Motion CoT, visual masks and release decisions.">
 <meta property="og:image" content="https://pm1255.github.io/pyramid-data/media/ego-905-review.jpg">
 <link rel="icon" href="mark.svg">
-<link rel="stylesheet" href="publication.css">
-<link rel="stylesheet" href="ego.css">
-<script src="publication.js?v=7" defer></script>
+<link rel="stylesheet" href="publication.css?v=2">
+<link rel="stylesheet" href="ego.css?v=2">
+<script src="publication.js?v=9" defer></script>
 <script src="media/ego-905/data.js" defer></script>
 <script src="ego-model.js" defer></script>
 <script src="ego.js" defer></script>
@@ -28,7 +28,7 @@
     </div>
   </header>
   <nav class="jump"><a href="#viewer" data-zh="逐帧回放">Player</a><a href="#tasks" data-zh="3 个子任务">3 subtasks</a><a href="#motion" data-zh="20 个动作窗">20 motions</a><a href="#space" data-zh="掩码与接触">Masks &amp; contact</a><a href="#modalities" data-zh="监督信号清单">Supervision inventory</a><a href="#labels" data-zh="8 维标签">8 labels</a><a href="#audit" data-zh="核验记录与下载">Audit &amp; files</a></nav>
-  <section id="viewer">
+  <section id="viewer" data-layer="layer-3-4">
     <div class="stage">
       <div class="screen">
         <div class="player">
@@ -69,20 +69,20 @@
     </div>
     <p class="deck" data-zh="这条视频能证明杂物都放好了吗？旧模型记录保留了两段动作描述，但本体层要求谓词、对象和目标都有证据，因此暂不发布正式 Motion CoT。画面只支持“移动杂物到柜内”和“关闭柜门”等候选，看不到物品最终落点。">Was everything put away? The legacy record kept two action descriptions, but the canonical layer requires a grounded predicate, object and target, so no canonical Motion CoT is released yet. The video only supports candidates such as moving items into the cabinet and closing the door.</p>
   </section>
-    <section id="tasks" class="part">
+    <section id="tasks" class="part" data-layer="layer-3-4">
     <header><div><p class="eyebrow" data-zh="01　/　子任务与目标帧">01　/　Subtasks &amp; goals</p><h2 data-zh="三个规范化候选，零个正式发布">Three canonical candidates, zero released</h2></div>
     <p data-zh="Qwen3-VL-4B 提出目标，8B 更换证据帧复核。下方三张图都是对应区间的真实终帧。原始模型记录保留用于追溯，但本体层要求谓词、对象、目标和证据同时成立，因此当前没有正式子任务进入发布层。">Qwen3-VL-4B proposed each goal and the 8B verifier checked other frames. The three images are observed endpoints. The legacy model record remains traceable, while the canonical layer releases no subtask until predicate, object, target and evidence agree.</p></header>
     <div id="goal-grid"></div>
     <p class="caution" data-zh="复核文字提到“取出”，与原始指令“放入”的方向相反。这里只确认了局部的关门结果。第 3 段即使通过了模型的终态检查，也因缺少放入证据被规则拒绝。">The second review mentions removal, the opposite of the requested placement. The door closure is a local outcome. The final subtask passed the model’s end-state check but failed the placement evidence rule.</p>
   </section>
-  <section id="motion" class="part">
+  <section id="motion" class="part" data-layer="layer-3-4">
     <header><div><p class="eyebrow" data-zh="02　/　Motion CoT">02　/　Motion CoT</p><h2 data-zh="全部动作窗的去留">All motion decisions</h2></div>
     <p data-zh="表中同时展示原始模型提议和本体层结果。每条动作都写成 predicate(object, target)，只有对象、目标和证据都成立才进入正式发布。展开一行可查起始关系、双手动作、每次复核和拒绝原因。">Rows show the model proposal and the canonical result together. Each action uses predicate(object, target), and only grounded object, target and evidence can be released. Expand any row for hand fields, reviews and rejection reasons.</p></header>
     <p class="funnel" data-zh="原始模型初审通过 15 条。复核撤回两个父任务及其 11 条动作，另有 1 条双手静止、1 条换帧复核未通过。第 09、10 窗作为候选保留，但本体发布数仍为 0。">15 motion proposals passed the initial model check. Parent rejection removed 11, one had two still hands and one failed re-review. Windows 09 and 10 remain as candidates, while canonical releases remain at 0.</p>
     <div class="split filters"><div id="filter"></div><output id="shown"></output></div>
     <div id="windows"></div>
   </section>
-  <section id="space" class="part">
+  <section id="space" class="part" data-layer="layer-3-4">
     <header><div><p class="eyebrow" data-zh="03　/　空间与接触">03　/　Spatial evidence</p><h2 data-zh="蓝色区域跟到了哪里？">Where did the mask go?</h2></div>
     <p data-zh="OpenCV 从颜色出发，跟踪到一块蓝色区域。它没有可靠的物体身份。后 271 帧缺少有效掩码，保留为空。">OpenCV tracked a blue region by color. Its identity is unverified. The remaining 271 frames have no masks and stay empty.</p></header>
     <div class="space-grid">
@@ -91,7 +91,7 @@
       <div id="spatial"></div>
     </div>
   </section>
-  <section id="modalities" class="part">
+  <section id="modalities" class="part" data-layer="layer-3-4">
     <header><div><p class="eyebrow" data-zh="04　/　监督信号清单">04　/　Supervision inventory</p><h2 data-zh="这条视频到底提供了哪些标注？">Which labels does this video actually provide?</h2></div>
       <p data-zh="可视化展示的是发布状态，不是把模型输出都当成真值。每个模态独立记录来源、覆盖率和是否能进入训练。">The page separates available evidence from model proposals. Each modality has its own source, coverage and release decision.</p></header>
     <div class="modality-grid">
@@ -107,12 +107,12 @@
     <p class="caution" data-zh="需要深度、框、SAM 或骨架时，按模态契约旁路接入同一 episode_id，再重新质检。参考使用者指南和监督信号说明。">To add depth, boxes, SAM or skeletons, attach a declared sidecar to the same episode_id and run QA again. See the user guide and modality contract.</p>
     <div class="routes"><a href="https://github.com/pm1255/pyramid-data/blob/main/guides/reference/modalities.md" data-zh="查看模态契约 ↗">Modality contract ↗</a><a href="https://github.com/pm1255/pyramid-data/blob/main/guides/user-guide.md" data-zh="查看输入路径和参数 ↗">Input paths and parameters ↗</a></div>
   </section>
-  <section id="labels" class="part">
+  <section id="labels" class="part" data-layer="layer-5">
     <header><div><p class="eyebrow" data-zh="05　/　离散标签">05　/　Discrete tags</p><h2 data-zh="指令提供了哪四个维度？">What can text alone tell us?</h2></div>
     <p data-zh="前四项来自原始英文指令。后四项需要实测运动。即使视觉标注说“单手操作”，也不能代替双手轨迹统计。这条视频没有进入位移预测训练集，没有样本梯度或采样概率。">The first four fields derive from the English instruction. The others need measured motion. A visual description such as “one hand” cannot substitute for trajectories. This episode has no displacement training pair, gradient or sampling probability.</p></header>
     <div id="tag-list"></div>
   </section>
-  <section id="audit" class="part">
+  <section id="audit" class="part" data-layer="layer-4">
     <header><div><p class="eyebrow" data-zh="06　/　核验与导出">06　/　Audit &amp; export</p><h2 data-zh="从标注回到原始记录">Trace the decisions</h2></div>
     <p data-zh="源记录等级 A 表示至少一个原始模型子任务通过初审，不等于本体动作已发布，也不衡量整片准确率。模型输出是自动标注，尚无人工精标作为参照。">Grade A means at least one raw model subtask passed an initial check. It does not mean a canonical action was released or estimate video-wide accuracy. No hand-labeled reference was used.</p></header>
     <div id="checks"></div>

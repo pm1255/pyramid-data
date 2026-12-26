@@ -187,3 +187,36 @@
 .module-layer-band span{font-size:14px;color:var(--muted)}
 .module-row em{display:block;margin-top:8px;color:var(--link);font-style:normal;font-size:13px}
 @media(max-width:720px){.module-layer-band{display:block}.module-layer-band span{display:block;margin-top:3px}.module-row em{font-size:12px}}
+
+/* Every visible section names the layer that owns its evidence and links back to the module list. */
+.layer-context{
+  display:grid;
+  grid-template-columns:max-content minmax(0,1fr) max-content;
+  align-items:baseline;
+  gap:12px 18px;
+  margin:0 0 24px;
+  padding:10px 14px;
+  border-top:2px solid var(--link);
+  border-bottom:1px solid var(--line);
+  background:linear-gradient(90deg,rgba(32,83,163,.07),transparent 70%);
+}
+.layer-context[data-layer="layer-2"]{border-top-color:#5275a8}
+.layer-context[data-layer="layer-3-4"]{border-top-color:#7d5e8c}
+.layer-context[data-layer="branch"]{border-top-color:#b55329;background:linear-gradient(90deg,rgba(181,83,41,.08),transparent 70%)}
+.layer-context[data-layer="layer-5"]{border-top-color:#277b72;background:linear-gradient(90deg,rgba(39,123,114,.08),transparent 70%)}
+.layer-context[data-layer="overview"]{border-top-color:#8b6d38;background:linear-gradient(90deg,rgba(139,109,56,.09),transparent 70%)}
+.layer-context-kicker{font:600 13px/1.4 var(--mono);color:var(--link);white-space:nowrap}
+.layer-context strong{font-size:14px;font-weight:400;color:var(--ink)}
+.layer-context a{font-size:13px;white-space:nowrap}
+.module-row[data-layer="layer-3-4"]{border-left:3px solid #7d5e8c;padding-left:13px}
+.module-row[data-layer="branch"]{border-left:3px solid #b55329;padding-left:13px;background:rgba(181,83,41,.03)}
+.module-row[data-layer="layer-5"]{border-left:3px solid #277b72;padding-left:13px}
+@media(max-width:720px){
+  .layer-context{grid-template-columns:1fr;gap:4px;margin-bottom:18px}
+  .layer-context-kicker,.layer-context a{white-space:normal}
+}
+
+/* The long-form technical article uses the same ownership markers as the homepage. */
+.story article section[data-layer]{position:relative}
+.story .layer-badge{margin:0 0 12px;color:var(--link);font:600 12px/1.4 var(--mono);letter-spacing:.04em;text-transform:uppercase}
+.story article section[data-layer] h2{margin-top:0}

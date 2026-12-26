@@ -49,8 +49,33 @@
     item(repo+'/blob/main/CITATION.cff',t('Cite','引用')) + item(repo+'/blob/main/LICENSE',t('Code · MIT','代码 · MIT')) +
     item('https://github.com/pm1255','pm1255 ↗');
   window.publication = {zh,t,repo,lang,lab};
-  if (!article) return;
   const current = document.querySelector('article[lang="'+lang+'"]');
+  const layerNames = {
+    'layer-1': ['Layer 1 · Intake and orchestration','第一层 · 接入与编排'],
+    'layer-2': ['Layer 2 · Conversion and source QA','第二层 · 转换与质检'],
+    'layer-3-4': ['Layers 3–4 · Annotation and evidence release','第三、四层 · 标注与证据发布'],
+    'layer-4': ['Layer 4 · Evidence audit and publication','第四层 · 标注证据审计与发布'],
+    'branch': ['Separate branch · Ego2Robot replay','独立支路 · Ego2Robot 回放'],
+    'layer-5': ['Layer 5 · Diversity and mixture experiments','第五层 · 多样性衡量与配比'],
+    'all': ['Five-layer chain · Full evidence path','五层主链 · 全链路证据']
+  };
+  current?.querySelectorAll('section[data-layer]').forEach(section => {
+    const labels = layerNames[section.dataset.layer];
+    if (!labels || section.querySelector(':scope > .layer-badge')) return;
+    const badge = document.createElement('p');
+    badge.className = 'layer-badge';
+    badge.textContent = labels[zh ? 1 : 0];
+    section.prepend(badge);
+  });
+  document.querySelectorAll('body.episode section[data-layer]').forEach(section => {
+    const labels = layerNames[section.dataset.layer];
+    if (!labels || section.querySelector(':scope > .layer-badge')) return;
+    const badge = document.createElement('p');
+    badge.className = 'layer-badge';
+    badge.textContent = labels[zh ? 1 : 0];
+    section.prepend(badge);
+  });
+  if (!article) return;
   const headings = [...current.querySelectorAll('h2[id]')];
   const contents = document.createElement('aside');
   contents.className = 'contents';

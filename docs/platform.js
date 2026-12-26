@@ -102,7 +102,8 @@
     root.innerHTML=rows.map(([name,flow,rule,path,file,dest,section],i)=>{
       const code=path.startsWith('../')?path.slice(3):'pyramid/'+path;
       const band=bands[i]?'<div class="module-layer-band"><b>'+bands[i][0]+'</b><span>'+bands[i][1]+'</span></div>':'';
-      return band+'<div class="module-row"><a href="'+home(dest)+'"><small>'+pad(i+1)+'</small>'+name+' ↗</a>'+
+      const layerKey=i<1?'layer-1':i<3?'layer-2':i<5?'layer-3-4':i===5?'branch':'layer-5';
+      return band+'<div class="module-row" id="module-'+pad(i+1)+'" data-layer="'+layerKey+'"><a href="'+home(dest)+'"><small>'+pad(i+1)+'</small>'+name+' ↗</a>'+
         '<div><b>'+flow+'</b><span>'+rule+'</span><em>'+effects[i]+'</em></div><div>'+link(src(code),code.split('/').pop()+' ↗')+
         '<code>'+file+'</code>'+link(method(section),t('Read method','原理与实现'))+'</div></div>';
     }).join('');

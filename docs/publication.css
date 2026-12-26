@@ -17,7 +17,11 @@ button:hover{color:var(--link)}
 :focus-visible{outline:2px solid var(--link);outline-offset:3px}
 img,svg,video,canvas{display:block;max-width:100%}
 video{background:#16181a;height:auto}
-body>main,#mast,#end{width:min(1280px,91vw);margin:auto}
+/* The platform canvas runs edge-to-edge. Individual article blocks keep their
+   reading measure through local max-width rules, while section backgrounds,
+   media and the architecture map use the full viewport width. */
+body>main,#mast,#end{width:100%;max-width:none;margin:0}
+#mast,#end{padding-inline:clamp(22px,4.5vw,72px)}
 #mast,#end,#mast nav,.utility,.brand{display:flex;align-items:center}
 #mast,#end{gap:32px;font-size:15px;min-height:77px}
 #mast{border-bottom:1px solid var(--line)}

@@ -6,10 +6,10 @@
   <title>Pyramid 具身数据平台 · 架构、自动标注与数据配比</title>
   <meta name="description" content="Pyramid 具身数据平台的系统架构、数据契约、分型质检、自动标注与训练配比实验。">
   <link rel="icon" href="mark.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="publication.css">
-  <script defer src="publication.js?v=7"></script>
+  <link rel="stylesheet" href="publication.css?v=2">
+  <script defer src="publication.js?v=9"></script>
 
-<link rel="stylesheet" href="platform.css">
+<link rel="stylesheet" href="platform.css?v=2">
 <link rel="stylesheet" href="annotation-figure.css">
 <link rel="stylesheet" href="mixing.css">
 <script src="alignment-data.js" defer></script>
@@ -31,21 +31,21 @@
     <h1>Pyramid 具身数据平台</h1>
     <p class="deck">如何让真机、仿真、手持 UMI 和第一视角视频进入同一套处理系统，同时保留它们各自能证明的事实？</p>
   </header>
-  <section>
+  <section data-layer="layer-1">
     <h2 id="overview">01　平台解决什么问题</h2>
     <p>一条真机记录里有电机指令，一段头戴视频里有动作和环境。采集端把它们写成表格和 MP4 后，训练端还要回答三个问题。同名的列是否使用同一坐标系？一次夹爪闭合能否证明已经接触？纯视频能贡献哪些监督？</p>
     <p>我们把这三类判断分别交给源质检、标注核验和训练样本选择。Pyramid 让各模块通过稳定的片段标识、时间区间和版本化清单传递结果。一个模型没有看懂场景时，可靠的位移测量仍然有用。更换配比也无须重新转换视频。</p>
     <p><strong>本次实验。</strong> 六个数据集清理后共有 1,141 条片段。1,132 条通过源质检，1,131 条至少保留一个监督字段，1,130 条满足本次双手位移预测的输入条件。联合采样在五次验证中四次领先，留出集没有出现收益。下文先说明平台如何产生这三个不同的样本集合，再讨论技术选择和实测结果。</p>
   </section>
-  <section>
+  <section data-layer="all">
     <h2 id="architecture">02　系统架构与模块分工</h2>
-    <p>平台有四层主链。第一层接入与编排，第二层完成统一转换和源质检，第三层按数据域生成自动标注，第四层进行字段级证据审计与发布。离散标签、聚类和配比属于独立的第五层实验，Ego2Robot 仍然单独把视频变成仿真回放。图中的宽度表示采集层级，不能据此分配训练比例。</p>
+    <p>平台有五层主链。第一层负责接入与编排，第二层完成统一转换和源质检，第三层按数据域生成自动标注，第四层进行字段级证据审计与发布，第五层负责离散标签、多样性、聚类、梯度和配比实验。Ego2Robot 仍然作为独立支路把视频变成仿真回放。图中的宽度表示采集层级，不能据此分配训练比例。</p>
     <div class="system-map"></div>
     <h3>工作区之间如何传递结果</h3>
     <p>一次导入产生一个转换批次。源数据按片段写入并回读，合并后保留来源批次和内容摘要。标注任务遍历完整清单，待复核记录可供诊断，发布时还会检查源状态。分析前重验来源和标注摘要，再把训练集合冻结到新的运行目录。由此可以从一次抽样反查到原片。</p>
     <div class="lineage"><code>draws.jsonl</code> 中的抽样窗对 → <code>train.jsonl</code> 中的片段概率 → <code>measurements.jsonl</code> 中的起止帧 → <code>manifest.jsonl</code> 中的源记录和质检报告</div>
     <div class="layer-guide">
-      <h3>四层主链与独立第五层</h3>
+      <h3>五层主链与独立回放支路</h3>
       <div class="table-wrap"><table><thead><tr><th>层</th><th>技术与输入</th><th>输出与可视化效果</th></tr></thead><tbody>
       <tr><th>第一层　接入与编排</th><td>适配器、统一 Episode、批次状态和内容哈希</td><td>来源清单、批次状态和四类输入概览，回答数据从哪里来</td></tr>
       <tr><th>第二层　转换与质检</th><td>Parquet、时间戳回读、坐标/单位检查、视频解码与隔离清单</td><td>轨迹回算图、质检分布和 pass/quarantine，回答文件能否稳定使用</td></tr>
@@ -58,7 +58,7 @@
     <details class="technical-index"><summary>展开十一个模块、输入输出与实现文件</summary><div class="module-list"></div></details>
     <p><a href="index.html?lang=zh#run">Linux 服务器部署</a>　·　<a href="index.html?lang=zh#cases">查看八组原片与处理结果</a>　·　<a href="https://github.com/pm1255/pyramid-data/blob/main/pyramid/server.py">本地服务实现</a></p>
   </section>
-  <section>
+  <section data-layer="layer-1">
     <h2 id="contract">03　数据契约与准入规则</h2>
     <p>五个适配器把真机、仿真、第一视角、通用 UMI 和原生 HiFi 输入映射到 <a href="https://github.com/pm1255/pyramid-data/blob/main/pyramid/model.py">Episode</a>。每条记录携带时钟、观测、相机、任务、元数据和有效位。按 LeRobot v3 风格保存，缺少的信号保持缺失。下游读取的是实际存在且通过检查的字段。</p>
     <p>在 <a href="https://github.com/pm1255/pyramid-data/blob/main/pyramid/merge.py">合并阶段</a>，先按采集身份定位潜在重复。对时钟、任务、夹爪、动作、有效位和位姿继续逐项比较。四元数 q 和 −q 可表示同一姿态，不能按分量直接断定冲突。比对一致的三条 HiFi 记录保留原生分片版本。</p>
@@ -76,7 +76,7 @@
     <p>本次从<a href="explorer.html?lang=zh#datasets">六个数据集</a>取样，合并时去掉 3 条重复的 HiFi 记录，得到 1,141 条、486,731 帧。其中 1,132 条通过源质检，1,131 条至少有一个可用标注字段。只有 1,130 条具备这次位移预测实验要求的双手轨迹。三个数字对应不同的准入条件。</p>
   </section>
 
-  <section>
+  <section data-layer="layer-2">
     <h2 id="coordinates">04　格式转换与分型质检</h2>
     <p>把这条来自 HiFi-UMI-2K 的记录叫作 A。操作员手持两个带定位标记的夹爪，采集设备以 25 Hz 记录位姿。即使没有摄像头，我们也能算出右夹爪移动了多少。要确认餐盒已经离开微波炉，就需要看画面。要确定夹爪接触到了什么，还需要另一种测量。</p>
   <figure>
@@ -118,7 +118,7 @@
     <p class="measure-note">每个来源单独定标。点图查看其 20 个区间的帧范围、数值与阈值。</p>
   </section>
 
-  <section>
+  <section data-layer="layer-3-4">
     <h2 id="annotation">05　自动标注与证据核验</h2>
     <h3>一条纯视频最终留下了什么</h3>
     <p>以 EgoTouch 905 为例，原指令要求把杂物放进柜子。胸前相机记录了 353 帧。算法从 91 个视觉事件中选出 19 个内部边界，得到 20 个动作窗。本体层把候选子任务写成 <code>open(cabinet_door, cabinet)</code>、<code>move(miscellaneous_items, cabinet_interior)</code> 和 <code>place(miscellaneous_items, cabinet_interior)</code>。RGB 只支持局部关门观察，物体身份、位移和最终落点都未被证实，因此这些对象级字段保持 <code>release=false</code>。</p>
@@ -151,7 +151,7 @@
     <p>运动原语和目标终帧的设计借鉴 <a href="https://github.com/qshou-coder/HALO">HALO</a>，定量运动与意图分离参考 <a href="https://ego-lap.github.io/">EgoLAP</a>，交互证据字段参考 <a href="https://github.com/Sage-PhysicalAI/RoboInter">RoboInter</a>。字段发布和交叉核验由 Pyramid 实现。</p>
   </section>
 
-  <section>
+  <section data-layer="layer-5">
     <h2 id="tags">06　离散标签与覆盖范围</h2>
     <p>从微波炉取出餐盒和取出牙刷都能匹配“取出”。如果只按任务名统计，左手主导的短动作和双手配合的长动作会被并在一起。我们把标签分成两组，保留词语在原指令中的位置和运动窗在原记录中的位置。</p>
     <div class="table-wrap">
@@ -170,7 +170,7 @@
     <div class="facet-figure"></div>
   </section>
 
-  <section>
+  <section data-layer="branch">
     <h2 id="embodiment">07　第一视角到机器人回放</h2>
     <p>如果把纯视频转换成机器人轨迹，能否加入位移预测？我们另取了一段 Humanola 切胡萝卜的实拍视频。仅输入左目 RGB，用 MediaPipe 跟踪双手，通过背景特征估计相机的平面运动，再用手在画面中的大小和近似水平的桌面估计深度。这个假设会受手部遮挡和高度变化影响。</p>
     <figure>
@@ -186,7 +186,7 @@
     <figure><video controls playsinline muted width="1536" height="480" preload="none" src="media/transfer/007.mp4" poster="media/transfer/007.jpg"></video><figcaption><a href="https://github.com/pm1255/pyramid-data/blob/main/docs/media/transfer/README.md">Humanola, Inc. · 007 · CC BY 4.0 · RGB / Panda · F1845–1964</a></figcaption></figure>
   </section>
 
-  <section>
+  <section data-layer="layer-5">
     <h2 id="sampling">08　聚类、梯度与采样概率</h2>
     <p><a href="https://www.spirit-ai.com/research/spirit-v1-8#section-2">Spirit v1.8</a> 从轨迹覆盖和梯度方向分析数据配比。我们把问题缩小到一个可以在 CPU 上验证的预测任务。输入当前窗双手各三维的位移和时长，经过 16 个 tanh 隐藏单元，预测下一窗的六个位移分量。损失是跨窗对、跨坐标轴的均方误差，单位 cm²。</p>
     <p>同一记录内首尾相接的两个有效窗构成一个样本。A 的 30 个连续窗给出 29 对。按源记录分组划分后，训练集有 904 条、20,103 对，验证集有 113 条、2,604 对，测试集有 113 条、2,434 对。训练中每个窗对均匀抽样的概率约为百万分之 49.74。</p>
@@ -207,7 +207,7 @@
     <div class="mix-figure"></div>
   </section>
 
-  <section>
+  <section data-layer="layer-5">
     <h2 id="results">09　留出测试与补采决策</h2>
     <p>主实验固定随机种子 42，四种配方从同一预热参数开始，重置 Adam 状态，学习率 0.01，每步抽 128 对，训练 200 步。配方之间共用随机分位数。我们按最终验证损失选出一种配方，只将它和均匀基线送入留出测试。</p>
     <figure>
@@ -254,15 +254,15 @@
     <h1>Pyramid for embodied data</h1>
     <p class="deck">How can a platform combine robot logs, simulation, handheld UMI and ego video while preserving what each recording can actually establish?</p>
   </header>
-  <section>
+  <section data-layer="layer-1">
     <h2 id="overview-en">01　The problem</h2>
     <p>A robot log contains motor commands. A head camera sees manipulation in context. Saving both as tables and video leaves a learner with three questions. Do similarly named columns share a coordinate frame? Does closing a gripper establish contact? Which supervision can a camera supply on its own?</p>
     <p>Pyramid separates source checks, field verification and training eligibility. Modules exchange episode identities, time intervals and versioned manifests. A failed visual review can leave displacement measurements intact. Changing a sampling rule does not require another video conversion.</p>
     <p><strong>Study summary.</strong> Across six datasets, 1,132 of 1,141 unique episodes passed source checks. At least one supervision field survived in 1,131. The bimanual prediction task could use 1,130. A combined sampler won four of five validation runs without improving held-out error. We explain how the platform produced these distinct populations before examining each algorithm.</p>
   </section>
-  <section>
+  <section data-layer="all">
     <h2 id="architecture-en">02　System architecture</h2>
-    <p>Four mandatory layers share a local service. Intake, conversion and source QA, domain annotation, and evidence publication form the main path. Diversity and sampling are an independent fifth study, while Ego2Robot produces a separate replay. Tier widths represent capture profiles and carry no training weights.</p>
+    <p>Five mandatory layers share a local service. Intake, conversion and source QA, domain annotation, evidence publication, and diversity experiments form the main path. Ego2Robot produces a separate replay. Tier widths represent capture profiles and carry no training weights.</p>
     <div class="system-map"></div>
     <h3>What crosses each boundary</h3>
     <p>Each import produces a batch. Files are decoded after writing. Merged episodes retain their origin and content checksum. Annotation reads the full manifest so held records can appear in diagnostics. Release checks the source decision again. Analysis verifies source and annotation digests before writing a new run. These links let us trace an individual draw back to its recording.</p>
@@ -281,7 +281,7 @@
     <details class="technical-index"><summary>Eleven modules, outputs and implementation links</summary><div class="module-list"></div></details>
     <p><a href="index.html?lang=en#run">Linux deployment</a>　·　<a href="index.html?lang=en#cases">Eight recordings and outcomes</a>　·　<a href="https://github.com/pm1255/pyramid-data/blob/main/pyramid/server.py">Local service</a></p>
   </section>
-  <section>
+  <section data-layer="layer-1">
     <h2 id="contract-en">03　Data contracts and admission</h2>
     <p>Five adapters map robot, simulation, ego, UMI and native HiFi inputs to an <a href="https://github.com/pm1255/pyramid-data/blob/main/pyramid/model.py">Episode</a>. Each carries a clock, observations, cameras, task, metadata and validity masks. Storage follows a LeRobot v3-style layout. Missing signals remain absent. A downstream job selects only available and verified fields.</p>
     <p>During <a href="https://github.com/pm1255/pyramid-data/blob/main/pyramid/merge.py">merging</a>, source identity flags possible duplicates. We compare tasks, clocks, grippers, actions, masks and poses, accounting for equivalent quaternions q and −q. We retained the native shard for three equivalent HiFi records.</p>
@@ -299,7 +299,7 @@
     <p>We sampled <a href="explorer.html?lang=en#datasets">six datasets</a>. Removing three duplicate HiFi episodes left 1,141 episodes and 486,731 frames. Of these, 1,132 passed the source checks, 1,131 contributed at least one accepted annotation field, and 1,130 had the bimanual trajectories required by our displacement experiment.</p>
   </section>
 
-  <section>
+  <section data-layer="layer-2">
     <h2 id="coordinates-en">04　Conversion and source checks</h2>
     <p>We’ll call this HiFi-UMI-2K recording A. An operator holds two tracked grippers, with poses recorded at 25 Hz. We can measure how far the right gripper moved even if we turn the camera off. To see the container clear the microwave, we need images. Establishing physical contact takes another kind of measurement.</p>
   <figure>
@@ -341,7 +341,7 @@
     <p class="measure-note">Each source uses its own scale. Open any series to inspect its 20 time bins.</p>
   </section>
 
-  <section>
+  <section data-layer="layer-3-4">
     <h2 id="annotation-en">05　Automatic annotation</h2>
     <h3>What survives from one camera-only episode?</h3>
     <p>The instruction for EgoTouch 905 calls for placing items in a cabinet. On 353 chest-camera frames, the system combined 91 visual events into 19 interior boundaries and 20 windows. The canonical layer represents the candidate actions as <code>open(cabinet_door, cabinet)</code>, <code>move(miscellaneous_items, cabinet_interior)</code> and <code>place(miscellaneous_items, cabinet_interior)</code>. RGB supports only a local door-closing observation, so object identity, displacement and final placement remain ungrounded and the object-level fields stay <code>release=false</code>.</p>
@@ -374,7 +374,7 @@
     <p><a href="https://github.com/qshou-coder/HALO">HALO</a> informed the primitive and terminal-frame design. <a href="https://ego-lap.github.io/">EgoLAP</a> informed the separation of measured motion and intent. <a href="https://github.com/Sage-PhysicalAI/RoboInter">RoboInter</a> informed interaction fields. Pyramid implements its own release checks.</p>
   </section>
 
-  <section>
+  <section data-layer="layer-5">
     <h2 id="tags-en">06　Labels and coverage</h2>
     <p>Removing a food container and retrieving a toothbrush both match “take out”. Counting by task alone merges a short left-handed movement and a long coordinated sequence. We retain two sets of labels, with offsets into the instruction for one and frame ranges for the other.</p>
     <div class="table-wrap">
@@ -393,7 +393,7 @@
     <div class="facet-figure"></div>
   </section>
 
-  <section>
+  <section data-layer="branch">
     <h2 id="embodiment-en">07　Retargeting ego video</h2>
     <p>Could a robot trajectory derived from video enter the displacement experiment? We took a separate Humanola clip of a person slicing carrots. Using only the left RGB camera, we tracked both hands with MediaPipe and estimated planar camera motion from background features. Apparent hand size and an approximately horizontal work surface supplied depth estimates. Occlusion and changes in hand height can upset these assumptions.</p>
     <figure>
@@ -409,7 +409,7 @@
     <figure><video controls playsinline muted width="1536" height="480" preload="none" src="media/transfer/007.mp4" poster="media/transfer/007.jpg"></video><figcaption><a href="https://github.com/pm1255/pyramid-data/blob/main/docs/media/transfer/README.md">Humanola, Inc. · 007 · CC BY 4.0 · RGB / Panda · F1845–1964</a></figcaption></figure>
   </section>
 
-  <section>
+  <section data-layer="layer-5">
     <h2 id="sampling-en">08　Clustering, gradients and sampling</h2>
     <p><a href="https://www.spirit-ai.com/research/spirit-v1-8#section-2">Spirit v1.8</a> examines trajectory coverage and gradient directions to inform data mixtures. We tested a narrower question on a CPU. Given each hand’s 3D displacement in the current window and its duration, a network with 16 tanh hidden units predicts six displacement components for the next window. We average squared error across pairs and axes in cm².</p>
     <p>Two adjacent valid windows in the same episode form one sample. A’s 30 windows yield 29 pairs. Grouping by source recording gave 904 training episodes with 20,103 pairs, 113 validation episodes with 2,604 pairs and 113 test episodes with 2,434 pairs. Under uniform sampling each training pair has about 49.74 chances per million draws.</p>
@@ -431,7 +431,7 @@
     <div class="mix-figure"></div>
   </section>
 
-  <section>
+  <section data-layer="layer-5">
     <h2 id="results-en">09　Evaluation and collection priorities</h2>
     <p>For seed 42 all four recipes started at the same warm-up weights with fresh Adam moments. Each ran for 200 updates at a learning rate of 0.01, drawing 128 pairs per step with shared random quantiles. Final validation loss selected one candidate. Only that candidate and uniform sampling went to the held-out test.</p>
     <figure>
