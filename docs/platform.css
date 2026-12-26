@@ -182,3 +182,8 @@
 .story main{margin-top:52px}
 @media(max-width:680px){.story main{margin-top:32px}.story article h2{margin-top:38px}}
 @media(max-width:430px){#mast nav{gap:8px;font-size:13px}.entry-links{gap:8px 12px}.entry-links a{font-size:13px}}
+.module-layer-band{display:flex;align-items:baseline;gap:14px;margin-top:22px;padding:11px 0 8px;border-top:2px solid var(--link);color:var(--ink)}
+.module-layer-band b{font-size:16px;font-weight:600}
+.module-layer-band span{font-size:14px;color:var(--muted)}
+.module-row em{display:block;margin-top:8px;color:var(--link);font-style:normal;font-size:13px}
+@media(max-width:720px){.module-layer-band{display:block}.module-layer-band span{display:block;margin-top:3px}.module-row em{font-size:12px}}

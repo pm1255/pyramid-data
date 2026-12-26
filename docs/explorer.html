@@ -32,6 +32,13 @@
     <a href="#conversion" data-profile="3"><svg viewBox="0 0 28 24"><path d="M2 22h14m-11 0 2-5h4l2 5M6 13l4-8m2 10 3-7 5 3m-6-9 10 5m-2 5v4m-3 4 3-4 3 4"/><circle cx="9" cy="15" r="3"/><circle cx="12" cy="5" r="3"/><circle cx="22" cy="9" r="3"/></svg><span data-zh="真机">Physical robot</span></a>
    </div>
   </div>
+  <div class="layer-strip" aria-label="Pyramid layers">
+   <a href="#conversion"><b data-zh="第一层 · 接入与编排">Layer 1 · Intake</b><span data-zh="适配器、Episode、批次状态">Adapters, Episode and batch state</span><em data-zh="效果：所有记录共享可追溯身份">Effect: traceable episode identity</em></a>
+   <a href="#quality"><b data-zh="第二层 · 转换与质检">Layer 2 · Conversion &amp; QA</b><span data-zh="Parquet、时间戳、坐标和单位回读">Parquet, clocks, coordinates and units</span><em data-zh="效果：损坏和越界记录被隔离">Effect: damaged and out-of-range records are held</em></a>
+   <a href="#annotation"><b data-zh="第三层 · 多域自动标注">Layer 3 · Domain annotation</b><span data-zh="真机、UMI、仿真直读和 Ego 证据">Robot, UMI, direct simulation and Ego evidence</span><em data-zh="效果：每类数据只生成有依据的字段">Effect: each domain emits supported fields</em></a>
+   <a href="#annotation"><b data-zh="第四层 · 证据审计与发布">Layer 4 · Evidence release</b><span data-zh="逐字段核验、accepted 与 quarantine">Field gates, accepted and quarantine</span><em data-zh="效果：训练清单保留发布理由">Effect: release reasons remain visible</em></a>
+   <a href="#results"><b data-zh="第五层 · 多样性与配比">Layer 5 · Diversity &amp; mixtures</b><span data-zh="离散标签、聚类、梯度与 Remix">Tags, clusters, gradients and Remix</span><em data-zh="效果：采样决策能回到验证结果">Effect: sampling returns to held-out evidence</em></a>
+  </div>
   <div class="stagePath" id="route">
    <button aria-pressed="true" aria-controls="routeDetail">
     <span>01</span><strong data-zh="转换与对齐">Convert &amp; align</strong>

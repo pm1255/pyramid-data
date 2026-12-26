@@ -18,8 +18,14 @@
  .chapter-rail b{font-weight:500}
 }
 .opening,.chapter-head,.pair,.architecture,#atlas-body,.sample-reader{display:grid;grid-template-columns:1.16fr 1fr;gap:7%;align-items:start}
-.opening{padding:clamp(56px,6vw,95px) 6% clamp(45px,5vw,80px);align-items:center;grid-template-columns:1.5fr 1fr;gap:5%;margin-inline:0;background:radial-gradient(circle at 22% 12%,#263d70 0,transparent 42%),linear-gradient(120deg,#0a1429,#121e37 58%,#0a1120);color:#f1f5ff;border-bottom:1px solid #334668}
+.opening{display:block;padding:clamp(56px,6vw,95px) 6% clamp(45px,5vw,80px);align-items:center;grid-template-columns:1.5fr 1fr;gap:5%;margin-inline:0;background:radial-gradient(circle at 22% 12%,#263d70 0,transparent 42%),linear-gradient(120deg,#0a1429,#121e37 58%,#0a1120);color:#f1f5ff;border-bottom:1px solid #334668}
 .opening .summary p{color:#c8d5ee}
+.opening-figure{margin:0 auto clamp(30px,4vw,54px);max-width:1160px;padding:12px;background:#f9fbff10;border:1px solid #708ab844;box-shadow:0 14px 50px #02061166}
+.opening-figure img{display:block;width:100%;height:auto;background:#f7f1e4}
+.opening-figure figcaption{padding:12px 4px 2px;color:#aebed8;font-size:13px;line-height:1.7}
+.opening-body{display:grid;grid-template-columns:1.5fr 1fr;gap:5%;align-items:start;max-width:1160px;margin:0 auto}
+.opening-body .summary{padding-top:22px}
+.opening-body .summary p+p{margin-top:13px}
 .opening .entry-links a{color:#a9c7ff}
 .opening .eyebrow{color:#77e4d2}
 .opening h1{font:normal clamp(52px,5vw,76px)/1.04 var(--serif);letter-spacing:-.053em;text-wrap:balance}
@@ -119,6 +125,7 @@ a.minor{color:var(--link);display:inline-block;margin-top:7px}
 }
 @media(max-width:780px){
  .opening,.pair,.chapter-head,.architecture,.sample-reader,#atlas-body{grid-template-columns:1fr;gap:24px}
+ .opening-body{grid-template-columns:1fr;gap:18px}.opening-body .summary{padding-top:0}
  .opening{padding:42px 0}.opening h1{font-size:46px}.opening h1:lang(zh){font-size:clamp(30px,6.7vw,44px)}
  .chapter{margin-top:69px;padding-top:28px}.chapter-head{margin-bottom:26px;gap:15px}
  .chapter-head h2{font-size:32px}

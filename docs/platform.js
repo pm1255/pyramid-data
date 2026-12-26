@@ -56,6 +56,9 @@
       [t('Annotation','自动标注'),t('Measure → propose → review','测量 → 提议 → 独立复核'),
        t('Fuse signals at boundaries. Verify subtask, motion, spatial and contact evidence separately.','融合动作边界，按字段核验子任务、Motion CoT、空间与接触，拒绝的语义不抹去有效测量。'),
        'annotation/driver.py','subtasks.jsonl','supervision','annotation'],
+      [t('Release audit','标注证据审计与发布'),t('Evidence → gate → manifest','证据核验 → 发布门控 → 清单'),
+       t('Re-read source hashes and verify each field before writing accepted, quarantine and domain manifests.','回读源哈希，逐字段核验后写入 accepted、quarantine 和域标注清单。'),
+       'annotation/quality.py','accepted.jsonl + domain_annotations.jsonl','supervision','annotation'],
       [t('Robot replay','本体转换'),t('RGB → hand targets → simulated joints','RGB → 双手目标 → 仿真关节'),
        t('A parallel route checks joint steps, contact and tracking error. Its estimates remain separate.','独立支路检查关节步长、碰撞和跟踪残差。估计动作单独保存。'),
        '../scripts/e2r_rgb_render.py','quality.json','embodiment','embodiment'],
@@ -75,10 +78,32 @@
        t('Compare four recipes under equal compute. Read error beside validation counts before deciding what to collect.','等预算对比四种配方。把验证误差和样本量放在一起看，确定下一轮补采方向。'),
        'analysis.py','summary.json','feedback-loop','results']
     ];
+    const bands={
+      0:[t('Layer 1 · Intake and orchestration','第一层 · 接入与编排'),t('Register source identity, clocks and batch state before any downstream decision.','先登记来源身份、时钟和批次状态，再交给下游判断。')],
+      1:[t('Layer 2 · Conversion and source QA','第二层 · 转换与质检'),t('Canonicalize units and coordinates, then read the saved files back.','统一单位和坐标，并回读写出的文件。')],
+      3:[t('Layer 3 · Multi-domain annotation','第三层 · 多域自动标注'),t('Choose the evidence path for robot, UMI, simulation or Ego records.','按真机、UMI、仿真或 Ego 选择证据路径。')],
+      4:[t('Layer 4 · Evidence audit and publication','第四层 · 标注证据审计与发布'),t('Keep candidates traceable while only field-level evidence enters the release manifest.','保留候选的追溯链，只让字段级证据进入发布清单。')],
+      5:[t('Separate branch · Ego2Robot replay','独立支路 · 本体转换'),t('Use robot replay to inspect geometry without changing training labels.','用机器人回放检查几何，不改写训练标签。')],
+      6:[t('Layer 5 · Diversity and mixture experiments','第五层 · 多样性衡量与配比'),t('Use labels, trajectories and gradients to test sampling under a fixed budget.','在固定预算下用标签、轨迹和梯度检验配比。')]
+    };
+    const effects=[
+      t('Effect: one episode ID and one source manifest for every downstream module.','效果：下游模块共享同一个片段身份和来源清单。'),
+      t('Effect: the saved Parquet, video and coordinate frame can be reproduced from disk.','效果：Parquet、视频和坐标系都能从磁盘回读复现。'),
+      t('Effect: pass, review and quarantine explain whether a file is usable before annotation.','效果：pass、review 和 quarantine 先说明文件能否进入标注。'),
+      t('Effect: measurements survive a failed semantic proposal, while unsupported claims stay withheld.','效果：语义提议失败时仍保留运动测量，缺证据的判断保持隔离。'),
+      t('Effect: accepted and quarantine files explain exactly why a field entered or left the training pool.','效果：accepted 和 quarantine 说明字段为何进入或离开训练池。'),
+      t('Effect: three arm models expose reachability and tracking residuals with training weight zero.','效果：三种机械臂模型暴露可达性和跟踪残差，训练权重为零。'),
+      t('Effect: label distributions expose intent, object, hand state and motion coverage.','效果：标签分布展示意图、物体、手型和运动覆盖范围。'),
+      t('Effect: clusters reveal trajectory variation while preserving source and split identity.','效果：聚类展示轨迹差异，同时保留来源和数据划分身份。'),
+      t('Effect: gradient views show local alignment with the benchmark objective.','效果：梯度视图展示样本与 benchmark 目标的局部方向一致性。'),
+      t('Effect: sampling choices remain experimental and can be checked on held-out data.','效果：配比保持为实验变量，并在留出数据上检查。'),
+      t('Effect: feedback becomes a collection priority instead of an unexplained score.','效果：结果转成补采优先级，而不是无法解释的分数。')
+    ];
     root.innerHTML=rows.map(([name,flow,rule,path,file,dest,section],i)=>{
       const code=path.startsWith('../')?path.slice(3):'pyramid/'+path;
-      return '<div class="module-row"><a href="'+home(dest)+'"><small>'+pad(i+1)+'</small>'+name+' ↗</a>'+
-        '<div><b>'+flow+'</b><span>'+rule+'</span></div><div>'+link(src(code),code.split('/').pop()+' ↗')+
+      const band=bands[i]?'<div class="module-layer-band"><b>'+bands[i][0]+'</b><span>'+bands[i][1]+'</span></div>':'';
+      return band+'<div class="module-row"><a href="'+home(dest)+'"><small>'+pad(i+1)+'</small>'+name+' ↗</a>'+
+        '<div><b>'+flow+'</b><span>'+rule+'</span><em>'+effects[i]+'</em></div><div>'+link(src(code),code.split('/').pop()+' ↗')+
         '<code>'+file+'</code>'+link(method(section),t('Read method','原理与实现'))+'</div></div>';
     }).join('');
   }

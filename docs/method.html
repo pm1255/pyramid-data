@@ -39,13 +39,23 @@
   </section>
   <section>
     <h2 id="architecture">02　系统架构与模块分工</h2>
-    <p>平台有四个工作区。数据与质检、自动标注、分析与配比共享主流程。Ego2Robot 单独把视频变成仿真回放。图中的宽度表示采集层级，不能据此分配训练比例。</p>
+    <p>平台有四层主链。第一层接入与编排，第二层完成统一转换和源质检，第三层按数据域生成自动标注，第四层进行字段级证据审计与发布。离散标签、聚类和配比属于独立的第五层实验，Ego2Robot 仍然单独把视频变成仿真回放。图中的宽度表示采集层级，不能据此分配训练比例。</p>
     <div class="system-map"></div>
     <h3>工作区之间如何传递结果</h3>
     <p>一次导入产生一个转换批次。源数据按片段写入并回读，合并后保留来源批次和内容摘要。标注任务遍历完整清单，待复核记录可供诊断，发布时还会检查源状态。分析前重验来源和标注摘要，再把训练集合冻结到新的运行目录。由此可以从一次抽样反查到原片。</p>
     <div class="lineage"><code>draws.jsonl</code> 中的抽样窗对 → <code>train.jsonl</code> 中的片段概率 → <code>measurements.jsonl</code> 中的起止帧 → <code>manifest.jsonl</code> 中的源记录和质检报告</div>
+    <div class="layer-guide">
+      <h3>四层主链与独立第五层</h3>
+      <div class="table-wrap"><table><thead><tr><th>层</th><th>技术与输入</th><th>输出与可视化效果</th></tr></thead><tbody>
+      <tr><th>第一层　接入与编排</th><td>适配器、统一 Episode、批次状态和内容哈希</td><td>来源清单、批次状态和四类输入概览，回答数据从哪里来</td></tr>
+      <tr><th>第二层　转换与质检</th><td>Parquet、时间戳回读、坐标/单位检查、视频解码与隔离清单</td><td>轨迹回算图、质检分布和 pass/quarantine，回答文件能否稳定使用</td></tr>
+      <tr><th>第三层　多域自动标注</th><td>真机状态、UMI 轨迹、仿真状态直读、Ego RGB 与 sidecar</td><td>域分支标注卡、Motion CoT 时间线和候选模态，回答每个域提供哪些监督</td></tr>
+      <tr><th>第四层　证据审计与发布</th><td>字段级 evidence gate、规则复核、源哈希绑定和版本化清单</td><td>accepted、quarantine、domain_annotations.jsonl，回答哪些字段可以进入训练</td></tr>
+      <tr><th>第五层　多样性与配比</th><td>离散标签、轨迹聚类、互信息、优化器梯度、Remix 和留出测试</td><td>标签分布、聚类散点、梯度图和配方曲线，回答下一轮应该采什么</td></tr>
+      </tbody></table></div>
+    </div>
     <p>本体转换另存关节估计、合成视频和跟踪诊断。一次成功的仿真复验不会改写原片的动作列，也不会让它自动进入动作训练池。</p>
-    <details class="technical-index"><summary>展开十个分析模块、输入输出与实现文件</summary><div class="module-list"></div></details>
+    <details class="technical-index"><summary>展开十一个模块、输入输出与实现文件</summary><div class="module-list"></div></details>
     <p><a href="index.html?lang=zh#run">Linux 服务器部署</a>　·　<a href="index.html?lang=zh#cases">查看八组原片与处理结果</a>　·　<a href="https://github.com/pm1255/pyramid-data/blob/main/pyramid/server.py">本地服务实现</a></p>
   </section>
   <section>
@@ -252,13 +262,23 @@
   </section>
   <section>
     <h2 id="architecture-en">02　System architecture</h2>
-    <p>Four workspaces share a local service. Source inspection, annotation and analysis form the main path. Ego2Robot produces a separate replay. Tier widths represent capture profiles and carry no training weights.</p>
+    <p>Four mandatory layers share a local service. Intake, conversion and source QA, domain annotation, and evidence publication form the main path. Diversity and sampling are an independent fifth study, while Ego2Robot produces a separate replay. Tier widths represent capture profiles and carry no training weights.</p>
     <div class="system-map"></div>
     <h3>What crosses each boundary</h3>
     <p>Each import produces a batch. Files are decoded after writing. Merged episodes retain their origin and content checksum. Annotation reads the full manifest so held records can appear in diagnostics. Release checks the source decision again. Analysis verifies source and annotation digests before writing a new run. These links let us trace an individual draw back to its recording.</p>
     <div class="lineage">Window pair in <code>draws.jsonl</code> → episode probability in <code>train.jsonl</code> → frame interval in <code>measurements.jsonl</code> → original unit and quality report in <code>manifest.jsonl</code></div>
+    <div class="layer-guide">
+      <h3>Four mandatory layers and the independent fifth study</h3>
+      <div class="table-wrap"><table><thead><tr><th>Layer</th><th>Technology and input</th><th>Output and visible effect</th></tr></thead><tbody>
+      <tr><th>1　Intake and orchestration</th><td>Adapters, the Episode contract, batch state and content hashes</td><td>Source inventory and batch status show where every record came from</td></tr>
+      <tr><th>2　Conversion and source QA</th><td>Parquet, timestamp read-back, coordinate/unit checks and video decoding</td><td>Round-trip plots and pass/quarantine manifests show whether files are usable</td></tr>
+      <tr><th>3　Multi-domain annotation</th><td>Robot state, UMI trajectories, direct simulator state, Ego RGB and sidecars</td><td>Domain cards, Motion CoT timelines and candidate modalities show available supervision</td></tr>
+      <tr><th>4　Evidence audit and publication</th><td>Field-level evidence gates, rule checks, source hashes and versioned manifests</td><td>Accepted, quarantine and domain manifests explain what enters training</td></tr>
+      <tr><th>5　Diversity and mixtures</th><td>Discrete tags, trajectory clusters, mutual information, optimizer gradients, Remix and held-out tests</td><td>Tag charts, cluster maps, gradient views and recipe curves guide collection</td></tr>
+      </tbody></table></div>
+    </div>
     <p>The replay workspace saves inferred joints, rendered video and tracking residuals separately. Even a passing simulation leaves the source action columns and training eligibility unchanged.</p>
-    <details class="technical-index"><summary>Ten analysis modules, outputs and implementation links</summary><div class="module-list"></div></details>
+    <details class="technical-index"><summary>Eleven modules, outputs and implementation links</summary><div class="module-list"></div></details>
     <p><a href="index.html?lang=en#run">Linux deployment</a>　·　<a href="index.html?lang=en#cases">Eight recordings and outcomes</a>　·　<a href="https://github.com/pm1255/pyramid-data/blob/main/pyramid/server.py">Local service</a></p>
   </section>
   <section>

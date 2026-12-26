@@ -175,3 +175,10 @@
   .tagMenu button b {font-size:11px}
   .inputs a {font-size:11px}
 }
+.layer-strip{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:9px;margin:20px 0 18px}
+.layer-strip a{display:flex;flex-direction:column;gap:5px;padding:12px 11px;border-top:2px solid #255cc0;background:#f3f6fb;color:var(--ink);text-decoration:none;min-height:116px}
+.layer-strip a:nth-child(2){border-color:#ae531e;background:#fbf4ed}.layer-strip a:nth-child(3){border-color:#358b78;background:#eef8f5}.layer-strip a:nth-child(4){border-color:#7c5bb1;background:#f6f1fb}.layer-strip a:nth-child(5){border-color:#b28a2d;background:#fbf8eb}
+.layer-strip a:hover{box-shadow:0 0 0 2px var(--link)}
+.layer-strip b{font-size:14px;font-weight:650}.layer-strip span,.layer-strip em{font-size:12px;line-height:1.45;color:var(--muted)}.layer-strip em{margin-top:auto;font-style:normal;color:var(--ink)}
+@media(max-width:900px){.layer-strip{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:520px){.layer-strip{grid-template-columns:1fr}.layer-strip a{min-height:0}}
